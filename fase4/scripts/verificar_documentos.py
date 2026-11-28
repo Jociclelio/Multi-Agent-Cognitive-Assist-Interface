@@ -29,6 +29,9 @@ SECTIONS_WITH_PLACEHOLDER = REQUIRED_SECTIONS + [APPENDIX_TITLE]
 FILLED_SECTIONS: set[str] = {
     "Contexto da Avaliação",  # task 003
     "Resultados Experimentais",  # task 003
+    "Discussão",  # task 004
+    "Conclusão",  # task 004
+    "Apêndice",  # task 004 (preenchido com tabelas rastreáveis à evidência)
 }
 
 REQUIRED_LABELS = [

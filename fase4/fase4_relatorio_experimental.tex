@@ -100,7 +100,7 @@ Os \textbf{procedimentos de avaliação} foram definidos na Fase 2, no mapa da e
 
 Os \textbf{baselines considerados} no desenho são a condição multiagente completa (\code{MA_FULL}) contra um agente único equivalente (\code{SA_EQUIVALENT}, com o mesmo modelo, dados e ferramentas) e as ablações \code{MA_NO_LONG_MEMORY}, \code{MA_NO_COMPACTION}, \code{MA_ALL_SKILLS} e \code{MA_REDUCED_SKILL}. Essas condições foram especificadas, porém \textbf{não foram executadas}: o \textit{harness} comparativo da etapa 8 não foi implementado e a campanha comparativa está fora do escopo desta entrega, que não reporta, portanto, nenhum resultado comparativo entre condições.
 
-As \textbf{condições de execução reais} seguem o \code{manifest.json} congelado: modelo de linguagem Bonsai 2 27B (quantização PTQ1\_0, 1,75 bpw; SHA-256 \code{53107f...ee3}) em modo \textit{non-thinking} (sampling $0{,}7/0{,}8/20/\mathrm{min\_p}{=}0$, presence $1{,}5$), admitido pelo gate G1--G8 da Fase 3 \citeonline{bonsai2}; \textit{embedder} denso BGE-M3 com revisão pinada \citeonline{m3}; extração documental pelo Docling 2.141.0 \cite{docling}; solver CP-SAT do OR-Tools 9.15.6755 \cite{google2024cpsat}; persistência SQLite 3.53.1 em WAL \cite{sqlitewal}; Python 3.12.13, com dependências fixadas por \code{uv.lock}. A execução ocorreu em CPU/GPU locais (Intel i5-9400F, 32 GiB; GPU RTX 3060), sem rede externa --- o conector de busca permanece \code{CONNECTOR_DISABLED} por decisão registrada --- e com \code{timezone: null} (operação em UTC, pendente de confirmação explícita).
+As \textbf{condições de execução reais} seguem o \code{manifest.json} congelado: modelo de linguagem Bonsai 2 27B (quantização PTQ1\_0, 1,75 bpw; SHA-256 \code{53107f...ee3}) em modo \textit{non-thinking} (sampling $0{,}7/0{,}8/20/\mathrm{min\_p}{=}0$, presence $1{,}5$), admitido pelo gate G1--G8 da Fase 3 \citeonline{bonsai2}; \textit{embedder} denso BGE-M3 com revisão pinada \citeonline{m3}; extração documental pelo Docling 2.141.0 \cite{docling}; solver CP-SAT do OR-Tools 9.15.6755 \cite{google2024cpsat}; persistência SQLite 3.53.1 em WAL \cite{sqlitewal}; Python 3.12.13, com dependências fixadas por \code{uv.lock}. A execução ocorreu em hardware local registrado no relatório de testes do MVP (\code{eval/relatorio-testes-mvp.md}, §2; Intel i5-9400F, 32 GiB; GPU RTX 3060), sem rede externa --- o conector de busca permanece \code{CONNECTOR\_DISABLED} por decisão registrada --- e com \code{timezone: null} (operação em UTC, pendente de confirmação explícita).
 
 Três \textbf{cenários de teste} foram efetivamente executados e fundamentam a Seção~\ref{sec:resultados}: (i) a bateria determinística de agenda sobre 100 instâncias sintéticas com viabilidade e ótimo conhecidos por construção, mais 6 casos de borda estrutural; (ii) o ensaio longitudinal \textit{offline} protocolado em 16 passos (do \textit{setup} à auditoria de traces), incluindo recuperação de \textit{crash} por SIGKILL, \textit{checkpoint}, \textit{backup/restore} e gates de confirmação humana; e (iii) a suíte de testes automatizados \code{pytest} da raiz do repositório, que cobre contratos, gates de rota e invariantes de efeitos. A admissão do modelo pelo gate G1--G8 é precondition herdada da Fase 3 e não é recontabilizada como resultado desta fase.
 
@@ -203,23 +203,98 @@ Qualitativamente, a interface web local (\code{ui/}, no estado atual da branch) 
 \label{sec:discussao}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-%isso deve ser removido
-\textit{$<$Analisem criticamente os resultados apresentados na Seção \ref{sec:resultados}. Discutam o que funcionou bem, o que não funcionou conforme o esperado e possíveis explicações para isso, considerando aspectos próprios de sistemas multiagentes com modelos de linguagem, tais como falhas de orquestração, erros de uso de ferramentas, propagação de erros entre agentes, alucinações, sensibilidade aos \textit{prompts} e custo de execução. Façam uma comparação entre os resultados esperados e os alcançados, mencionando fatores que podem ter influenciado o funcionamento da solução. Se possível, referenciem a literatura ou projetos relacionados que fundamentam essa análise, retomando os trabalhos revisados na Fase 1. Sugiram melhorias e extensões possíveis para o projeto com base nos resultados observados e na análise crítica realizada.$>$}
+A discussão a seguir respeita o estatuto da evidência declarado na Seção~\ref{sec:contexto_avaliacao}: propriedades verificáveis contra oráculos conhecidos por construção, comportamento funcional observado sob protocolo mecanizado e ausências declaradas, que não são preenchidas por inferência. A pergunta orientadora não é ``o sistema é bom?'', para a qual a evidência de uma campanha parcial sem avaliadores humanos não autoriza resposta, mas sim o que a evidência existente sustenta afirmar, o que ela refuta e o que deixa em aberto.
+
+\textbf{O que funcionou, com explicação de mecanismo.} A concordância plena da bateria de agenda é esperada \emph{por construção} e não deve ser lida como desempenho do agente: o CP-SAT é um solver exato que devolve otimalidade comprovada por provas lexicográficas \cite{google2024cpsat}, e o modo emulado torna a entrada isomórfica ao oráculo EDF do gerador. O valor do resultado é mais restrito --- e por isso mais sólido --- do que uma taxa de acerto: ele valida que a função real do sistema, a mesma invocada pelo nó do solver do grafo do Planejador, preserva as garantias matemáticas do solver sob o contrato de entrada/saída do sistema, com latência compatível com uso interativo. A observação secundária do modo contíguo (96/100 inviáveis) reforça o ponto: a concordância desaparece quando a semântica de colocação do oráculo e a do sistema deixam de coincidir, um lembrete de que taxas de concordância medem a isomorfia entre oráculo e sistema, não ``corretude'' abstrata --- ameaça de validade de construto típica de conjuntos sintéticos.
+
+A recuperação de \emph{crash} e o \emph{checkpoint} longitudinal têm explicação de desenho análoga: a combinação de persistência em WAL \cite{sqlitewal}, \emph{checkpointers} com retomada de interrupção \cite{lgstate} e recibos idempotentes de escrita faz do SIGKILL em turno em voo um evento que o sistema absorve sem duplicação de \emph{commit} nem perda de sessão. Os gates \emph{fail-closed} --- abstenção tipada do Monitor, recusa de citação não resolvível, bloqueio de tutoria sem modelo admitido --- convertem o modo de falha dominante de sistemas com modelos de linguagem, produzir saída plausível em vez de correta, em erro tipado visível: quando o juiz determinístico não decide, nada é escrito no estado de competência.
+
+\textbf{O que não funcionou conforme o esperado.} As falhas reais registradas pelo ensaio --- sete achados corrigidos (\code{eval/relatorio-testes-mvp.md}, §2.1) --- concentram-se não no raciocínio do modelo, mas na camada de orquestração e de uso de ferramentas. O adaptador do extrator documental precisou ser reescrito contra a API real do Docling 2.141 \cite{docling}; a fiação deixava a versão do índice pendente silenciosamente, sem extrator configurado; o subprocesso de extração, derivado por \emph{fork} de um processo que já carregava o \emph{embedder} denso, herdava o estado pesado do pai e estourava o limite de memória de 4~GiB --- a correção foi isolar o filho por \emph{spawn}; o desalinhamento entre o evento de demanda e o enum de origem do pacote de memória faria \emph{todo} turno posterior com recuperação falhar; e o reuso de \code{operation\_id} entre turnos da mesma sessão quebrava a verificação de \emph{digest} na retomada. Esse padrão é consistente com a literatura de sistemas multiagentes: a engenharia de orquestração --- contratos entre papéis, passagem de estado e limites de recursos --- domina o custo de integração, e a padronização rígida de papéis e mensagens é justamente o que se propõe para contê-la \citeonline{hong2024metagpt}. Digna de nota é a direção da descoberta: essas falhas foram \emph{expostas}, e não mascaradas, pela própria arquitetura --- sem o Monitor determinístico e os terminais tipados, a publicação sistemática de itens não avaliáveis teria se propagado como qualidade aparente.
+
+A exceção instrutiva é a falha que passou pelo modelo. Para itens determinísticos, o Tutor gerava rubricas multi-critério que o Monitor sempre rejeitava (\code{FORMAL\_DIVERGENCE}) --- sensibilidade ao \emph{prompt} e ao contrato de saída do LLM, corrigida no ciclo de reparo ao exigir critério único e tornar o item avaliável. No turno \emph{explain}, o perfil congelado não emitiu nenhuma citação documental: o modelo preferiu abster-se de citação a inventar suporte (o validador recusa citação não resolvível), comportamento seguro por desenho, mas cuja qualidade de ancoragem --- \emph{recall} e precisão da recuperação com o \emph{embedder} denso \citeonline{m3} --- não é medido nesta campanha. O custo também delimita o escopo: o OCR de página inteira excede o orçamento de memória do subprocesso de extração (impedimento registrado, que restringe a cobertura documental a texto nativo neste ambiente) e o comparativo \emph{thinking} $\times$ \emph{non-thinking} não foi executado, de modo que a escolha do perfil congelado permanece decisão de ensaio, não resultado.
+
+\textbf{O que não pôde ser avaliado.} A qualidade pedagógica do tutor --- a razão de ser do sistema no ODS 4 --- não foi medida: sem ouro humano, consultas, tentativas e trajetórias têm contagem real zero, e nenhuma métrica de aprendizagem é alegável. O \emph{recall} e a precisão da recuperação, a propagação de erros entre agentes sob as falhas injetadas F01--F24 e o valor da orquestração multiagente contra um agente único equivalente (\code{MA\_FULL} contra \code{SA\_EQUIVALENT}) e das ablações de memória e \emph{skills} dependem do \emph{harness} da etapa 8, não implementado. O risco conhecido dessa lacuna é conceitual: propriedades estruturais desejáveis --- rastreabilidade, abstenção, recibo de escrita --- podem coexistir com eficácia pedagógica nula, e só uma campanha comparativa com ouro distinguiria os dois cenários; até lá, a ausência permanece declarada, não estimada.
+
+\textbf{Esperado $\times$ alcançado.} O protocolo da Fase 2 especificava uma campanha completa (oráculos O01--O18, baselines e ablações, anotação cega com dois especialistas, injeção de F01--F24 e gates com intervalo de confiança); alcançou-se uma campanha parcial sem avaliadores humanos, com uma evidência quantitativa nova (bateria de agenda), o ensaio longitudinal integral e a suíte automatizada. Os fatores que explicam o vão são organizacionais e de engenharia, não de desenho do protocolo: a indisponibilidade de dois avaliadores independentes cegos (anotadores inexistentes não foram simulados), o \emph{harness} comparativo pendente no plano 08 e a restrição de intocabilidade de \code{eduagent/}, que impediu exprimir a entrada sintética na superfície pública da CLI/API e motivou o desvio formalmente declarado da Seção~\ref{sec:res-bateria} --- invocação da camada de serviço por \emph{import} direto, sem LLM no laço. O desvio é, em si, um achado de desenho: a superfície pública não expõe canal para o problema de agendamento sintético, e a testabilidade de entradas controladas deveria ser tratada como requisito de primeira classe em iterações futuras do sistema.
+
+\textbf{Melhorias e extensões.} Em ordem de dependência: (i) implementar o \emph{harness} do plano 08 (oráculos O01--O18, \code{SUTAdapter}, \emph{FaultController}, \emph{bootstrap} pareado), que destrava simultaneamente a propagação de erros F01--F24, as ablações \code{MA\_NO\_*} e o comparativo contra \code{SA\_EQUIVALENT}; (ii) produzir o ouro humano com dois anotadores independentes cegos e piloto de rubricas --- pré-condição organizacional, não técnica, de qualquer métrica de qualidade; (iii) expor canal de entrada para problemas sintéticos na superfície pública, eliminando a classe de desvio registrada na bateria; (iv) resolver as decisões abertas documentadas, todas aguardando evidência própria: adoção de \emph{reranker} de segunda etapa (a fusão de rankings tipo RRF é a alternativa barata já discutida na Fase 1 \cite{rrf09}), conector de busca web hoje \code{CONNECTOR\_DISABLED}, perfil \emph{thinking} $\times$ \emph{non-thinking} e confirmação do fuso \code{America/Sao\_Paulo} (hoje \code{timezone: null}); (v) higiene contínua: corrigir as 6 falhas pré-existentes da suíte raiz --- herdadas do commit \code{cf263c5} sem atualização correlata dos testes --- e calibrar o OCR de página inteira contra o orçamento de memória do ambiente local.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Conclusão}
 \label{sec:conclusao}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-%isso deve ser removido
-\textit{$<$Sintetize os principais achados e aprendizados do projeto, incluindo as lições sobre o projeto e o uso de agentes baseados em modelos de linguagem. Finalizem destacando potenciais aplicações futuras ou melhorias que poderiam ser implementadas em trabalhos subsequentes.$>$}
+O EduAgent-OS v0.1 foi avaliado nesta fase naquilo que a evidência executável sustenta: um solver de agenda ótimo por construção, sob entrada isomórfica ao oráculo e com reexecução de confirmação estável; um ciclo longitudinal funcional completo --- ingestão documental com confirmação humana, tutoria com pistas graduadas, avaliação com abstenção, planejamento com \emph{interrupt} e aprovação commitada, exportação, cancelamento, recuperação de \emph{crash}, \emph{backup/restore} e auditoria de traces --- sobre modelo, \emph{embedder} e extrator locais e sem rede; e contratos e invariantes cobertos pela suíte automatizada. Nenhuma conclusão de qualidade pedagógica, eficácia comparativa ou generalização estatística é alegada: essa fronteira é um resultado do relatório, não uma omissão.
+
+O aprendizado central do projeto é sobre a natureza de agentes baseados em modelos de linguagem. O valor agregado pela arquitetura multiagente não esteve no poder de geração do modelo, mas nas estruturas que o cercam: contratos rígidos entre papéis, recibos e versionamento de toda escrita, gates de abstenção tipada, \emph{interrupts} de confirmação humana, memória persistente com \emph{checkpoint} e um solver determinístico para a parte combinatória do problema --- separação entre decisão exata e geração probabilística que rendeu a única propriedade verificável por construção da campanha. Foi essa infraestrutura, e não o modelo, que converteu as falhas observadas --- deriva de API de ferramenta, desalinhamento de esquemas entre agentes, reuso de identificadores, sensibilidade ao \emph{prompt} e ao contrato de saída --- em erros visíveis e corrigíveis, em vez de qualidade aparente. A lição de desenho é \emph{fail-closed} por padrão: abstenção tipada vale mais do que aprovação parcial, e a recusa verificável vale mais do que a saída plausível; orquestração é a fonte dominante de defeitos, e é nela que o investimento de engenharia rendeu.
+
+Como trabalho futuro, o caminho está delimitado pelo próprio protocolo: implementar o \emph{harness} da etapa 8 e a anotação humana cega para medir o que hoje só pode ser declarado como ausência --- qualidade pedagógica, \emph{recall} e precisão da recuperação, propagação de erros F01--F24, valor da orquestração contra o agente único; resolver as decisões abertas (\emph{reranker}, conector web, perfil de raciocínio, fuso); e, com evidência comparativa em mãos, avaliar a extensão do sistema para aplicações reais de apoio a estudos em contextos com conectividade restrita, onde a execução integralmente local e gratuita é o diferencial pretendido frente a tutores baseados em nuvem \cite{sun2025multitutor}.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section*{Apêndice}
 \label{sec:apendice}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\textit{$<$Use se necessário. Documentos e outras informações podem ser anexados para apoiar o entendimento dos resultados apresentados, como tabelas completas de métricas, exemplos de execução, \textit{logs} das interações entre os agentes e instrumentos de coleta de \textit{feedback}. $>$}
+Os apêndices abaixo consolidam, em forma compacta e rastreável, registros já publicados em \code{eval/RESULTADOS-FASE4.md} e \code{eval/relatorio-testes-mvp.md}; nenhum valor novo é introduzido. A Tabela~\ref{tab:apendice-bordas} detalha a concordância esperado $\times$ observado das bordas estruturais da bateria de agenda, complemento por caso da síntese por família da Seção~\ref{sec:res-bateria}; a Tabela~\ref{tab:apendice-correcoes} resume os sete achados corrigidos motivados pelo ensaio longitudinal, material primário da análise de falhas da Seção~\ref{sec:discussao}; a Tabela~\ref{tab:apendice-ausencias} registra as ausências declaradas com suas fontes, cuja versão integral está em \code{eval/RESULTADOS-FASE4.md}, §2.
+
+\begin{table}[htbp]
+\centering\scriptsize
+\caption{Bordas estruturais da bateria de agenda --- esperado estrutural $\times$ observado (evidência: \code{eval/RESULTADOS-FASE4.md}, §1.1).}
+\label{tab:apendice-bordas}
+\begin{tabular}{@{}p{3.4cm}p{4.6cm}p{6.2cm}@{}}
+\toprule
+\textbf{Caso} & \textbf{Observado} & \textbf{Concordância com o esperado estrutural} \\
+\midrule
+dev-01 (prazo em meio-\emph{slot}) & \code{OPTIMAL}, fim máximo 600 min & Concorda: o prazo 10:15 não aproveita o \emph{slot} 10:00--10:30 \\
+dev-02 (duração não múltipla do \emph{slot}) & \code{OPTIMAL}, 1 bloco, 30 min reservados & Concorda: reserva integral de 30 min; minutos nunca reduzidos \\
+val-01 (ciclo de dependências) & \code{SCHEMA\_INVALID} tipado & Concorda: rejeição com diagnóstico; nunca plano aprovado \\
+val-02 (\emph{incumbent}-UNKNOWN) & \code{OPTIMAL} na instância base e na sonda de orçamento & Ausência parcial: degradação com provas parciais não exercitada \\
+test-01 (zona DST) & \code{OPTIMAL} com zona \code{null} (parede $=$ UTC) & Ausência parcial: transição DST não exercitada (\code{timezone: null}) \\
+test-02 (prazo na borda, demanda exata) & \code{OPTIMAL}, único cronograma possível & Concorda: demanda 240 $=$ janela 240 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering\scriptsize
+\caption{Correções motivadas pelo ensaio longitudinal --- achado, mecanismo de falha e correção (evidência: \code{eval/relatorio-testes-mvp.md}, §2.1).}
+\label{tab:apendice-correcoes}
+\begin{tabular}{@{}p{2.9cm}p{6.3cm}p{5.0cm}@{}}
+\toprule
+\textbf{Achado} & \textbf{Mecanismo de falha} & \textbf{Correção} \\
+\midrule
+Adaptador Docling $\times$ API 2.141 & \code{convert} exige \code{DocumentStream}; \code{iterate\_items} devolve tuplas; proveniência é \code{page\_no} & Reescrita do adaptador contra a API real \\
+\emph{Fork} $\times$ RLIMIT\_AS & Filho herdava estado pesado do pai (\emph{embedder} carregado) e estourava 4 GiB & Extração por \emph{spawn} (filho limpo) \\
+Fiação do extrator & \code{RuntimeContext.open} sem extrator: versão de índice \code{pending} silenciosa & \code{DoclingExtractor} por \emph{default} na CLI/API \\
+CLI $\times$ manifesto & Capacidade \code{json\_schema} presumida sem verificação & Leitura do manifesto congelado; capacidade só com registro \\
+\code{MemoryPack.Origin} & Enum não aceitava origem do evento de demanda: todo turno com recuperação falharia & Mapeamento explícito para a origem do §7; desconhecido $\to$ \code{observed} \\
+Reuso de \code{operation\_id} & \code{setdefault} reusava o ID do turno anterior: \emph{digest} de replay divergia no 2º \emph{submit}/\code{plan} & IDs derivados do \code{turn\_id} (estáveis no turno, distintos entre turnos) \\
+Item determinístico não avaliável & Rubricas multi-critério geradas pelo modelo; Monitor sempre absteve (\code{FORMAL\_DIVERGENCE}) & Exigência de exatamente 1 critério, com ciclo de reparo \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering\scriptsize
+\caption{Ausências declaradas (valor e fonte; versão integral em \code{eval/RESULTADOS-FASE4.md}, §2).}
+\label{tab:apendice-ausencias}
+\begin{tabular}{@{}p{7.6cm}p{3.2cm}p{3.6cm}@{}}
+\toprule
+\textbf{Ausência} & \textbf{Valor} & \textbf{Fonte} \\
+\midrule
+Consultas / tentativas com ouro & 0 (meta proposta: 120/\emph{split}) & \code{contagens-vs-metas.md} \\
+Trajetórias longitudinais & 0 (meta proposta: 40) & \code{contagens-vs-metas.md} \\
+Casos de falha F01--F24 com ouro & 0 em cada uma das 24 falhas & \code{falhas/manifesto.json} \\
+Anotação humana cega, $\kappa$, ouro & não produzidos & \code{eval/annotation/README.md} \\
+Instâncias de agenda realistas & 0 (meta proposta: 100) & \code{agenda/manifesto.json} \\
+Ablações / baselines (\code{MA\_FULL}, \code{SA\_EQUIVALENT}, \code{MA\_NO\_*}) & não executados & plano 08 (tasks pendentes) \\
+\emph{Harness} da etapa 8 (O01--O18, \emph{FaultController}, \emph{bootstrap}/IC) & não implementado & plano 08 (tasks pendentes) \\
+Comparativo \emph{thinking} $\times$ \emph{non-thinking} & não executado & \code{relatorio-testes-mvp.md} §2.2 \\
+OCR seletivo de página inteira & impedimento registrado & \code{relatorio-testes-mvp.md} §2.2 \\
+Suíte raiz integral verde & 6 falhas pré-existentes & \code{RESULTADOS-FASE4.md} §1.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 
 
