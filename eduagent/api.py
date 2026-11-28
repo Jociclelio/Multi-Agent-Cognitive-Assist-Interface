@@ -2521,10 +2521,10 @@ class LoopbackAPI:
         (porta principal entre matérias) quando a ingestão acabou de
         produzir fatos de data ``candidate``. O card lista **todos** os
         fatos de data pendentes do usuário (fila única na Geral), com a
-        matéria de origem identificada em cada linha. Nunca dispara sem
-        fatos novos e não empilha um segundo gate no thread da Geral: se
-        já há interrupt pendente, o card atual continua valendo (a fila
-        de Gates §6.3 segue operável). Best-effort por design."""
+        matéria de origem identificada em cada linha. Com card já aguardando
+        resposta e proposta inalterada, não empilha outro gate (a fila de
+        Gates §6.3 segue operável); com proposta melhorada (horários do
+        relatório), o card é renovado. Best-effort por design."""
         graph = self.runtime.graph
         # Relatório de Matrícula enviado antes da confirmação: extrai o
         # horário de aula e sugere horário para as provas pendentes (§6.3).
@@ -2544,15 +2544,21 @@ class LoopbackAPI:
             str(entry.get("session_id")) == GERAL_SESSION_ID for entry in waiting
         )
         if gate_waiting and enriched == 0:
-            # Já há card aguardando resposta e nada mudou na proposta — não
-            # empilha outro gate no thread da Geral (a fila de Gates §6.3
-            # segue operável).
             return None
-        if gate_waiting:
-            # Proposta melhorada (horários do relatório): o card novo
-            # substitui o anterior — os antigos viram "resolvidos" no
-            # histórico antes do novo ser gravado.
-            self._mark_exam_gates_resolved(user_id, GERAL_SESSION_ID)
+        return self._refresh_exam_card(user_id)
+
+    def _refresh_exam_card(self, user_id: str) -> dict[str, Any] | None:
+        """Reemite o card de confirmação de provas com o estado atual dos
+        fatos pendentes (fila única na Geral). Card antigo vira "resolvido"
+        no histórico antes do novo ser gravado — é o que permite aceitar as
+        provas **individualmente**: cada decisão retomada reemite o card com
+        o restante; sem pendências, nenhum card novo é emitido. Retorna o
+        turno serializado do novo card ou ``None``."""
+        graph = self.runtime.graph
+        pending = graph._pending_exam_facts(user_id, course_id=None, doc_id=None)
+        if not pending:
+            return None
+        self._mark_exam_gates_resolved(user_id, GERAL_SESSION_ID)
         exam_turn = graph.run_turn(
             user_id=user_id,
             session_id=GERAL_SESSION_ID,
@@ -3439,6 +3445,23 @@ class LoopbackAPI:
                     "failed",
                 ):
                     self._mark_exam_gates_resolved(user_id, session_id)
+                    # Aceitação individual (§6.3): uma decisão no card de
+                    # provas reemite o card com as provas restantes — sem
+                    # pendências, nenhum card novo é emitido.
+                    if serialized.get("intent") == "exam_confirm":
+                        try:
+                            self._refresh_exam_card(user_id)
+                        except Exception as exc:  # noqa: BLE001
+                            print(
+                                json.dumps(
+                                    {
+                                        "status": "warning",
+                                        "where": "exam_card_refresh",
+                                        "error": str(exc)[:300],
+                                    }
+                                ),
+                                flush=True,
+                            )
                 self._send_json(handler, HTTPStatus.OK, serialized)
                 return
 

@@ -472,6 +472,9 @@ def _insert_exam_fact(
     time: str | None = None,
 ) -> None:
     value: dict[str, Any] = {
+        "entity_id": str(
+            uuid.uuid5(uuid.NAMESPACE_URL, f"test:{fact_id}")
+        ),
         "original_expression": expression,
         "normalized_value": normalized,
         "precision": "day",
@@ -767,6 +770,76 @@ def test_mark_exam_gates_resolved(tmp_path: Path) -> None:
         content = json.loads(str(rows[0]["content_json"]))
         assert content["resolved"] is True
     finally:
+        ctx.close()
+
+
+def test_exam_card_renewed_after_individual_confirm(tmp_path: Path) -> None:
+    ctx = open_ui_runtime(tmp_path)
+    server = LoopbackAPI(ctx, host="127.0.0.1", port=0)
+    host, port = server.start()
+    base_url = f"http://{host}:{port}"
+    try:
+        fact_1, fact_2 = str(uuid.uuid4()), str(uuid.uuid4())
+        _insert_exam_fact(
+            ctx.store,
+            fact_id=fact_1,
+            doc_id=str(uuid.uuid4()),
+            expression="10/09/26",
+            normalized="2026-09-10",
+        )
+        _insert_exam_fact(
+            ctx.store,
+            fact_id=fact_2,
+            doc_id=str(uuid.uuid4()),
+            expression="15/10/26",
+            normalized="2026-10-15",
+        )
+        # Gate inicial com as duas provas (como o gatilho pós-ingestão faz).
+        server._refresh_exam_card(UID)
+        status, data = _http_json(
+            f"{base_url}/turns/{GERAL_SESSION_ID}/resume",
+            method="POST",
+            headers={"X-EduAgent-User": UID},
+            body={
+                "resume": {
+                    "decisions": [{"fact_id": fact_1, "action": "confirm"}]
+                }
+            },
+        )
+        assert status == 200
+        # Decisão aplicada e gate consumido; a retomada é da rota de provas.
+        assert data["status"] == "completed"
+        assert data["intent"] == "exam_confirm"
+        # Histórico: card antigo resolvido + card novo só com a prova restante.
+        rows = ctx.store.fetch_user_rows(
+            "SELECT content_json FROM chat_messages WHERE user_id = ? "
+            "AND session_id = ? AND role = 'assistant' ORDER BY rowid",
+            (UID, GERAL_SESSION_ID),
+        )
+        cards = [
+            content
+            for content in (
+                json.loads(str(row["content_json"])) for row in rows
+            )
+            if isinstance(content.get("question"), dict)
+            and content["question"].get("kind") == "exam_confirmation"
+        ]
+        assert [bool(card.get("resolved")) for card in cards] == [True, False]
+        remaining = [
+            exam["fact_id"] for exam in cards[-1]["question"]["exams"]
+        ]
+        assert remaining == [fact_2]
+        # A decisão individual foi commitada no domínio (§6.3).
+        fact_rows = ctx.store.fetch_user_rows(
+            "SELECT status FROM facts WHERE id = ?", (fact_1,)
+        )
+        assert str(fact_rows[0]["status"]) == "confirmed"
+        fact_rows = ctx.store.fetch_user_rows(
+            "SELECT status FROM facts WHERE id = ?", (fact_2,)
+        )
+        assert str(fact_rows[0]["status"]) == "candidate"
+    finally:
+        server.stop()
         ctx.close()
 
 
