@@ -1,6 +1,6 @@
 # Task 002-3: Correção da 002-2 — gramática completa do `.blg` até o EOF
 
-Estado: aguardando revisão
+Estado: aguardando subtask (corrigir — subtask 002-4)
 Depende de: 002-2
 Origem: 002-2 (correção)
 
@@ -86,13 +86,13 @@ Restrições INVIOÁVEIS: `fase4/template-fase4.tex`, `fase4/fase4_relatorio_exp
 4/10 — A especificação era terminável e o `.blg` real se capturou de primeira com o bibtex 0.99e instalado. O trabalho real foi calibrar o limite da volatilização: caminhos de arquivo e contagens numéricas viram padrões, mas a tabela de 37 built-ins (e a ordem dela) ficou hardcoded, assim como `You've used 0 entries,` (ancorado em 0 por ser estrutura do caso tolerado). Duas dificuldades menores: (i) a extração automática da lista de built-ins do `.blg` real pegou a linha do resumo por engano (`rsplit` sem separador) — corrigido antes de gravar; (ii) o smoke inline inicial falhou por `BIBINPUTS` relativo (bibtex roda com `cwd` no diretório de saída) — o acidente virou evidência extra de fail-closed e o smoke foi refeito com path absoluto, como `build()` já faz. Custo residual aceito e documentado: atualização do TeX Live que mude a tabela de built-ins ou o formato do cabeçalho torna o build fatal até a gramática ser re-modelada — filosofia fail-closed exigida pela subtask.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: <SHAs da entrega e versão do registro revisado>
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: <síntese dos achados, evidências, divergências e Corretude pendente>
-- Decisão: <fechar | corrigir | reiniciar | repartir; pendente se bloqueada>
-- Reversão: <SHA ou não se aplica>
-- Próximo passo: <subtasks em ordem ou próxima task liberada>
+- Orquestrador: GLM-5.3-Flash (sd2), task-master da sessão `13-fase4 | master`; rodada paralela de 3 revisores independentes read-only.
+- Alvo: base `99319b3`; entrega `a43d27447042715172036ef924f3683106cfd4fd`; registro `0860efacd1b0845470b3aa1830b50c99a9f05595`.
+- Avaliações: GPT-6 Luna (openai/gpt-6-luna): 7/10; GLM-5.3-Flash (sd2/GLM-5.3-Flash): 9/10; GPT-5.6 Terra (openai/gpt-5.6-terra): 6/10.
+- Nota final: 7/10 — não é média automática. Os três buracos da 002-2 (a: sufixo do diagnóstico; b: conteúdo pós-`You've used`/resumo duplicado; c: plural inconsistente) foram demonstrados sanados por contraprova dos três revisores (aceitos em `e662572`, rejeitados em `a43d274`), com ~25-30 adversários novos rejeitados e o positivo real verde (GLM confirmou as estatísticas do `.blg` real — `592 strings with 4878 characters` — batendo com o registro).
+- Parecer: 2/3 (`corrigir`) contra 1/3 (`fechar`). Todos encontraram desvios do critério literal "só caminhos volatilizados; qualquer desvio → fatal": banner/versão com wildcard (`Version 7.77z (evil banner)` aceito; real é `0.99e` — Terra T1, Luna N2); `Database file #2`/`#999` e segundo `#1` aceitos (Terra, Luna); contagens de capacidade independentes (`max_strings=1` aceito — Luna N1); CRLF, EOF sem newline e linhas em branco extras normalizados/aceitos (Terra). GLM classificou todos como baixo/sem poder de smuggle (nenhuma linha de erro passa por esses campos) e recomendou fechar; Luna/Terra aplicaram o critério literal da subtask, que segue descumprido. Decisão: corrigir, com especificação terminável na 002-4 (template literal do `.blg` real; únicos voláteis = caminhos) para encerrar o regresso de buracos sintéticos de severidade decrescente. Observações documentais do GLM aceitas na consolidação: OBS-2 — o `.blg` real tem 48 linhas, não 49 (corrigido aqui); OBS-1 (contagem de built-ins não cruzada com o header — sem smuggle) e OBS-3 (caminhos com espaço seriam falsamente rejeitados — fail-closed) ficam como robustez opcional futura.
+- Decisão: corrigir
+- Reversão: não se aplica — entrega preservada; 002-4 ancora o predicado ao caso real observado.
+- Próximo passo: subtask `002-4-correcao-template-blg-literal.md` (pendente); após o quórum dela, família 002 fechada libera 003.
 
 Plano: [plan.md](../../plans/13-fase4-relatorio-experimental/plan.md)
