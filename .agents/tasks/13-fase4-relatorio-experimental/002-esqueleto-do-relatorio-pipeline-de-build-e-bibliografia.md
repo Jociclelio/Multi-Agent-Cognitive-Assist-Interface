@@ -1,6 +1,6 @@
 # Task 002: Esqueleto do relatório, pipeline de build e bibliografia
 
-Estado: aguardando revisão
+Estado: aguardando subtask (corrigir — subtask 002-1)
 Depende de: nenhuma
 Origem: nenhuma
 
@@ -41,13 +41,14 @@ Restrições: não alterar `fase4/template-fase4.tex` (manter como original da d
 3/10 — Adaptação do pipeline foi direta, mas o esqueleto sem citações revelou comportamento não documentado do bibtex (erro "I found no \citation commands" com exit code 2 e ainda gravando .bbl vazio válido), exigindo tolerância explícita e parametrizada no `gerar_entrega.py` para não mascarar erros reais de bibliografia; além disso, o `aasjournal.bst` não existe no TeX Live local (fallback para `plainnat` aplicado conforme a task) e a suíte raiz apresenta 6 falhas pré-existentes que exigiram prova de não-causalidade antes do commit.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: <SHAs da entrega e versão do registro revisado>
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: <síntese dos achados, evidências, divergências e Corretude pendente>
-- Decisão: <fechar | corrigir | reiniciar | repartir; pendente se bloqueada>
-- Reversão: <SHA ou não se aplica>
-- Próximo passo: <subtasks em ordem ou próxima task liberada>
+- Orquestrador: GLM-5.3-Flash (sd2), task-master da sessão `13-fase4 | master`; revisão em fluxo manual (sem ciclo plugin), rodada paralela de 3 revisores independentes read-only.
+- Alvo: base `b73ca88922914c76da943a7b4c46bed6d917cfaa`; entrega `04356843962200433a3c82dfa692a4470112d0e7`; registro `c88300533c236f956e1227de8d6532b9d0ea7d49`.
+- Avaliações: GPT-6 Luna (openai/gpt-6-luna): 9/10; GLM-5.3-Flash (sd2/GLM-5.3-Flash): 9/10; GPT-5.6 Terra (openai/gpt-5.6-terra): 7/10.
+- Substituições da rodada (falhas de transporte/provider): task-reviewer-glm-free (modelo indisponível) → task-reviewer-glm (sd2); task-reviewer-deepseek (limite gratuito) → task-reviewer-qwen/sorgan (ECONNREFUSED — servidor :8082 fora) → task-reviewer-pickle (limite gratuito) → task-reviewer-mimo (limite gratuito) → task-reviewer-minimax (indisponível) → Qwen3.6-35B via oraculo (backend llama-swap :8081 fora — "upstream exited prematurely" em todos os modelos locais) → task-reviewer-nemotron-super-vl (limite gratuito). Terceiro membro efetivo: GPT-5.6 Terra (OpenAI), fora do pool global por esgotamento documentado do pool e dos providers locais; os três pareceres são de modelos distintos e independentes.
+- Nota final: 8/10 — não é média automática. A infraestrutura está bem construída e dois revisores aprovaram com verificação independente (GLM sd2 recompilou o snapshot e reexecutou testes negativos básicos). A Terra, porém, demonstrou com reprodução dois escapes de validação no próprio instrumento de verificação — o núcleo desta entrega: R002-1 (alto) `gerar_entrega.py:53-59` aceita `.bib` malformado ("There were 2 error messages") como sucesso; R002-2 (médio) `verificar_documentos.py:94-103` não cobre argumentos opcionais (`\cite[a][b]{chave}` passa; `\citep[cf.]{x}` não é detectado). R002-2 contradiz literalmente o critério C2 (detecção negativa de citação não declarada), e R002-1 enfraquece C1 (rejeição de erros fatais de bibtex). Pendência essencial não pode ser escondida atrás da aprovação majoritária.
+- Parecer: convergência de 2/3 (Luna, GLM: fechar) contra 1/3 (Terra: corrigir) — resolvida como corrigir porque os achados da Terra são concretos, reproduzidos por ela mesma em cópia isolada, e da mesma família do ACHADO-1 (médio) do GLM sd2 (tolerância bibtex aceita "couldn't open database file" / "I found no database files"), que o próprio GLM recomendou sanar em subtask. Corretude: C1 verificado por 3 (smoke compila, 0 overfull/undefined, capa e seções corretas), com a ressalva R002-1; C2 falho no caso de argumentos opcionais (R002-2); C3 verificado por 3 (14 chaves únicas fiéis à Fase 3; `fase3/` e template intocados; `plainnat` fallback por ausência de `aasjournal.bst`). Achado menor do GLM (ACHADO-2, baixo): escrita duplicada de `verificacao_documental.json` — opcional na correção. Pendência ambiental registrada: suíte raiz com 6 falhas pré-existentes (Docling/chunking, `cf263c5`) — não atribuída à entrega.
+- Decisão: corrigir
+- Reversão: não se aplica — entrega preservada (correção delimitada sobre `fase4/scripts/gerar_entrega.py` e `fase4/scripts/verificar_documentos.py`).
+- Próximo passo: subtask `002-1-correcao-escapes-de-validacao.md` (pendente) deve fechar antes de liberar 003; 003 permanece dependente da família 002 (mãe + 002-1) e da família 001.
 
 Plano: [plan.md](../../plans/13-fase4-relatorio-experimental/plan.md)
