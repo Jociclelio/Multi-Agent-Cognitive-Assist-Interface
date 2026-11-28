@@ -1,0 +1,129 @@
+\documentclass[12pt]{article}
+\usepackage[a4paper, tmargin=3cm, lmargin=2.5cm, rmargin=2.5cm, bmargin=3cm]{geometry}
+\usepackage{hyperref}
+
+\usepackage[brazilian]{babel} % Remover linha em caso de escrita em inglês
+\usepackage[fixlanguage]{babelbib} % Remover linha em caso de escrita em inglês
+
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    filecolor=magenta,
+    urlcolor=blue,
+    citecolor=black,
+    pdftitle={EduAgent-OS v0.1: Fase 4 - Resultado Experimental},
+    pdfauthor={Rafael Attilio Agricola; Jociclelio Castro Macedo Junior},
+}
+
+\usepackage{natbib} % to cite references by surname and year
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\pagestyle{fancy} % Ativar o estilo fancy
+\fancyhf{} % Limpar cabeçalhos e rodapés
+\renewcommand{\headrulewidth}{0pt} % Remover a linha do cabeçalho
+\fancyfoot[C]{IC/UNICAMP \\ 2026 }
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% CONFIGURAÇÃO DA PRIMEIRA PÁGINA
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{document}
+
+\vspace{5mm}
+\hrule
+
+\vspace{3mm}
+
+\begin{center}
+    {\large\textbf{INSTITUTO DE COMPUTAÇÃO - UNICAMP}} \\
+    \vspace{3mm}
+    {\large\textbf{MO810A/MC959A - Sistemas Multiagentes com Modelos de Linguagem}} \\
+    \vspace{3mm}
+    {\large\textbf{Prof. Dr. Julio Cesar dos Reis}}
+\end{center}
+
+\vspace{3mm}
+\hrule
+
+\vspace{2.5cm}
+\begin{flushright}
+    \Large{\textbf{Fase 4 - Resultado Experimental}} \\
+    \vspace{1cm}
+    \textit{
+        EduAgent-OS v0.1: Sistema Multiagente Local para Tutoria Ativa e Gestão Longitudinal de Estudos \\
+    }
+    \vspace{5cm}
+    Rafael Attilio Agricola - 249245 \\
+    Jociclelio Castro Macedo Junior - 231722
+\end{flushright}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\newpage
+\pagestyle{fancy} % 2. Ativar o estilo fancy
+\fancyhf{} % 3. Limpar cabeçalhos e rodapés
+\renewcommand{\headrulewidth}{0pt} % Remover a linha do cabeçalho
+
+\fancyfoot[R]{\thepage}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%       INÍCIO DAS SEÇÕES
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Contexto da Avaliação}
+\label{sec:contexto_avaliacao}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%isso deve ser removido
+\textit{$<$Escreva o contexto em que a avaliação do projeto foi realizada. Explique brevemente como a solução proposta foi testada e avaliada, bem como os critérios utilizados para medir o sucesso, retomando os procedimentos de avaliação definidos na Fase 2. Indique os cenários de teste, os \textit{baselines} de comparação e as condições de execução dos agentes (modelos de linguagem empregados, ferramentas disponíveis e limites de execução). Reforce a relevância do problema abordado e como a solução se conecta aos Objetivos de Desenvolvimento Sustentável (ODS).$>$}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Resultados Experimentais}
+\label{sec:resultados}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%isso deve ser removido
+\textit{$<$Apresente os resultados experimentais obtidos. Utilize métricas quantitativas e qualitativas para demonstrar a efetividade da solução proposta. Resultados quantitativos podem incluir gráficos, tabelas e números que demonstram o impacto e a eficácia da solução (por exemplo, taxa de sucesso na tarefa, precisão, correção do uso de ferramentas, número de interações entre os agentes, custo e latência). Os resultados qualitativos podem incluir \textit{feedback} de usuários alvo, observações sobre o comportamento dos agentes, exemplos de execução e benefícios intangíveis percebidos no contexto da ODS escolhida. Descreva detalhadamente como esses resultados foram obtidos e o que eles indicam em relação ao cumprimento dos objetivos do projeto.$>$}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Discussão}
+\label{sec:discussao}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%isso deve ser removido
+\textit{$<$Analisem criticamente os resultados apresentados na Seção \ref{sec:resultados}. Discutam o que funcionou bem, o que não funcionou conforme o esperado e possíveis explicações para isso, considerando aspectos próprios de sistemas multiagentes com modelos de linguagem, tais como falhas de orquestração, erros de uso de ferramentas, propagação de erros entre agentes, alucinações, sensibilidade aos \textit{prompts} e custo de execução. Façam uma comparação entre os resultados esperados e os alcançados, mencionando fatores que podem ter influenciado o funcionamento da solução. Se possível, referenciem a literatura ou projetos relacionados que fundamentam essa análise, retomando os trabalhos revisados na Fase 1. Sugiram melhorias e extensões possíveis para o projeto com base nos resultados observados e na análise crítica realizada.$>$}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusão}
+\label{sec:conclusao}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%isso deve ser removido
+\textit{$<$Sintetize os principais achados e aprendizados do projeto, incluindo as lições sobre o projeto e o uso de agentes baseados em modelos de linguagem. Finalizem destacando potenciais aplicações futuras ou melhorias que poderiam ser implementadas em trabalhos subsequentes.$>$}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section*{Apêndice}
+\label{sec:apendice}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\textit{$<$Use se necessário. Documentos e outras informações podem ser anexados para apoiar o entendimento dos resultados apresentados, como tabelas completas de métricas, exemplos de execução, \textit{logs} das interações entre os agentes e instrumentos de coleta de \textit{feedback}. $>$}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%          BIBLIOGRAFIA
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\bibliographystyle{plainnat}
+\bibliography{references}{}
+
+
+
+\end{document}
