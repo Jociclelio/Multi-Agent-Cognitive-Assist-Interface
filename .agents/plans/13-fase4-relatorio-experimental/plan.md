@@ -48,4 +48,13 @@ Produzir a entrega da **Fase 4 — Resultado Experimental** (`fase4/MO810_2026-F
 4. [004-relatorio-secoes-3-e-4-discussao-e-conclusao-apendice.md](../../tasks/13-fase4-relatorio-experimental/004-relatorio-secoes-3-e-4-discussao-e-conclusao-apendice.md) — depende de: 003 — estado: resolvida por subtasks (nota 8,5/10, decisão corrigir preservada)
    - [004-1-correcao-enunciados-analiticos.md](../../tasks/13-fase4-relatorio-experimental/004-1-correcao-enunciados-analiticos.md) — subtask de correção da 004 — depende de: 004 — estado: fechada (corrigir → resolvida; nota final 8/10)
    - [004-2-correcao-dominancia-residual.md](../../tasks/13-fase4-relatorio-experimental/004-2-correcao-dominancia-residual.md) — subtask de correção da 004-1 — depende de: 004-1 — estado: fechada (unânime; nota final 9/10)
-5. [005-build-final-verificacao-nomeacao-e-pacote-de-submissao.md](../../tasks/13-fase4-relatorio-experimental/005-build-final-verificacao-nomeacao-e-pacote-de-submissao.md) — depende de: 004 (família fechada), 002 (família fechada) — estado: em execução
+5. [005-build-final-verificacao-nomeacao-e-pacote-de-submissao.md](../../tasks/13-fase4-relatorio-experimental/005-build-final-verificacao-nomeacao-e-pacote-de-submissao.md) — depende de: 004 (família fechada), 002 (família fechada) — estado: fechada (2/3 fechar; nota final 9/10)
+
+## Conclusão do plano
+Estado: **CONCLUÍDO (30/11/2026)** — todas as 5 famílias resolvidas (001: 2 tasks; 002: 7; 003: 1; 004: 3; 005: 1). Entrega final: `fase4/fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf` (11 páginas, nomeação do enunciado, checksums 10/10, verificador `passed` com `--check-delivery`).
+Ressalvas honestas registradas (ausências/impedimentos, nunca silenciados):
+1. Suíte raiz `uv run pytest tests/`: 635 passed / **6 failed pré-existentes** (`cf263c5`, 15/11 — Docling/chunking em `test_task006/007/017`) — fora do escopo do plano (`eduagent/` intocável); pendência para o usuário.
+2. README.md descreve o ensaio como "15 passos"; o PDF (fonte: tabela do documento de ensaio) registra 16 (0–15) — uniformizar antes da submissão (uma palavra; README não entra no SHA256SUMS).
+3. Residual R0042-01: `fase4_relatorio_experimental.tex:212` atribui à literatura a afirmação "domina o custo de integração" — formulação disputada entre revisores (GLM: atribuída à referência; Terra: dominância geral não estabelecida); ajuste opcional pré-submissão.
+4. Emenda documental opcional: evidência C3 do registro da 004-2 cita o verificador `fase2/` em vez do `fase4/` (ambos passam).
+5. Ação física de submissão (Classroom, um membro da dupla, até 30/11) cabe ao usuário.

@@ -1,6 +1,6 @@
 # Task 005: Build final, verificação, nomeação e pacote de submissão
 
-Estado: aguardando revisão
+Estado: fechada (fechar)
 Depende de: 004
 Origem: nenhuma
 
@@ -45,13 +45,13 @@ Restrições: nenhum dado novo gerado nesta task (só empacotamento/verificaçã
 2/10 — O pipeline da família 002 fechou o caminho crítico: o build final passou de primeira (o template literal do .blg, ancorado em "TeX Live 2026/Arch Linux", casou exatamente com o ambiente). As duas atenções reais: (i) `SHA256SUMS.txt` cobre `fase4/README-entrega.md`, exigindo reexecutar o build após o checklist (detectado antes do commit); (ii) a suíte raiz não é verde e a instrução era honestidade, não correção — registrar 6 failed sem contorná-las nem fabricar suíte verde, mantendo a fronteira de intocabilidade de `eduagent/`.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: <SHAs da entrega e versão do registro revisado>
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: <síntese dos achados, evidências, divergências e Corretude pendente>
-- Decisão: <fechar | corrigir | reiniciar | repartir; pendente se bloqueada>
-- Reversão: <SHA ou não se aplica>
-- Próximo passo: <subtasks em ordem ou próxima task liberada>
+- Orquestrador: GLM-5.3-Flash (sd2), task-master da sessão `13-fase4 | master`; rodada paralela de 3 revisores independentes read-only.
+- Alvo: base `99233f489de602a72d3ed58eaddb8eabbd6bf258`; entrega `bd41bc6a33a73fb900cea470db1b587ad62489c7`; registro `014a1c095c3d81ab17081a38c5b45cf7158d1aea`.
+- Avaliações: GPT-6 Luna (openai/gpt-6-luna): 8/10; GLM-5.3-Flash (sd2/GLM-5.3-Flash): 9/10; GPT-5.6 Terra (openai/gpt-5.6-terra): 10/10.
+- Nota final: 9/10 — não é média automática. Build final conformes: PDF de submissão com nomeação exata do enunciado (11 páginas, byte-idêntico ao PDF do relatório, padrão da Fase 3), checksums 10/10 da raiz, verificador `passed` com `--check-delivery`, PDF renderizado conferido contra o enunciado (capa, 4 seções + Apêndice, 0 marcadores de template), README com reprodutibilidade completa e interface descrita no estado atual da branch (conferida contra `ui/dist/app.js` pelos revisores), intocabilidade integral, checklist de submissão Classroom registrado, 6 falhas pré-existentes da suíte documentadas honestamente (não fabricadas como verdes).
+- Parecer: 2/3 (`fechar`) contra 1/3 (Luna: `corrigir`). Residual registrado (A1 Luna, médio): o README descreve o ensaio como "15 passos" enquanto o PDF diz "16 passos" — a tabela do ensaio no PDF foi verificada pelo quórum da 003 como "16 passos (0–15) idêntica à do documento-fonte"; o "15 passos" do README é resíduo da redação original da task. Como o README não entra no `SHA256SUMS.txt` nem no PDF submetido, registrado como recomendação pré-submissão ao usuário (uniformizar após confirmar em `eval/relatorio-testes-mvp.md`), sem reabrir a task. Nenhum outro achado; OBS-1 do GLM (não-rastreados pré-existentes na árvore) é higiene geral, fora da entrega.
+- Decisão: fechar
+- Reversão: não se aplica
+- Próximo passo: plano 13 concluído (todas as famílias resolvidas); ação física de submissão no Classroom cabe à dupla (prazo 30/11).
 
 Plano: [plan.md](../../plans/13-fase4-relatorio-experimental/plan.md)
