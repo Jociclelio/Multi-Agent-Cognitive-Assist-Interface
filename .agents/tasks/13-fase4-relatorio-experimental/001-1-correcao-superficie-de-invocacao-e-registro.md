@@ -1,6 +1,6 @@
 # Task 001-1: Correção da 001 — superfície de invocação e veracidade do registro
 
-Estado: aguardando revisão
+Estado: fechada (fechar)
 Depende de: 001
 Origem: 001 (correção)
 
@@ -44,13 +44,13 @@ Restrições INVIOÁVEIS: `eduagent/`, `ui/`, `schemas/`, `manifest.json`, `uv.l
 3/10 — A dificuldade esperada (3/10) se confirmou. O trabalho foi delimitado; a única incerteza real era a expressividade da superfície CLI/API, e foi sanada por execução direta, não por suposição: a tentativa do caminho (a) (CLI `plan --help`, `plan` com usuário não registrado, API loopback `POST /turns` com e sem `SchedulingProblem` sintético no payload) produziu evidência inequívoca de ausência de canal de entrada sintético — o payload é ignorado e as demandas derivam do domínio persistido. Ponto de atenção: `--user` é argumento global da CLI (vem antes do subcomando); a primeira tentativa falhou com `unrecognized arguments` e está preservada na transcrição como parte da evidência. A reexecução da bateria confirmou todos os agregados (mesmos 4 IDs do modo contíguo), o que reforça o estatuto dos números originais. Nenhum impedimento; nenhum número apresentado sem execução real.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: <SHAs da entrega e versão do registro revisado>
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: <síntese dos achados, evidências, divergências e Corretude pendente>
-- Decisão: <fechar | corrigir | reiniciar | repartir; pendente se bloqueada>
-- Reversão: <SHA ou não se aplica>
-- Próximo passo: <subtasks em ordem ou próxima task liberada>
+- Orquestrador: GLM-5.3-Flash (sd2), task-master da sessão `13-fase4 | master`; rodada paralela de 3 revisores independentes read-only.
+- Alvo: base `dc765bb`; entrega `94bdb5cf54de2970e8bd35bb3776815e3b42ce30`; registro `d1a82e8e0880c5b22993484f879549e8deca6ad8`.
+- Avaliações: GPT-6 Luna (openai/gpt-6-luna): 9/10; GLM-5.3-Flash (sd2/GLM-5.3-Flash): 9/10; GPT-5.6 Terra (openai/gpt-5.6-terra): 9,5/10.
+- Nota final: 9/10 — não é média automática. Correção delimitada executada exatamente pelo caminho (b) autorizado, com a tentativa do caminho (a) realmente executada e transcrita (4 sondas: CLI sem canal sintético, `SOURCE_UNRESOLVED`, API loopback `AMBIGUOUS_INPUT` com e sem payload), desvio declarado formalmente em §1.1, C1/C2 da task 001 reclassificados como parciais com honestidade, e reexecução de confirmação reproduzida de forma independente por dois revisores com agregados idênticos.
+- Parecer: unânime `fechar`. A inviabilidade do caminho (a) foi corroborada por inspeção de fonte independente (Luna, GLM, Terra: `eduagent/cli.py:177-178`, `eduagent/api.py:3420-3441`, `eduagent/graph.py:2229-2415` — demandas vêm do domínio persistido; nenhum canal para `SchedulingProblem` sintético; tocar `eduagent/` é proibido). Achados residuais, todos baixos e não bloqueantes: A-1 (GLM) — linha do `GET /health` citada sem transcrição correspondente; A-2 (GLM) — payload sintético não transcrito; Terra nota que a evidência das sondas vive em `/tmp` (temporária por desenho). Sanáveis em emenda documental opportunista; não afetam validade nem reprodutibilidade. Divergência de nota entre revisores da rodada anterior (parcial vs. atendido com ressalva) resolvida: C1 da task 001 permanece parcial para sempre no histórico — o documento agora diz exatamente o que foi medido.
+- Decisão: fechar
+- Reversão: não se aplica
+- Próximo passo: família 001 (001 + 001-1) resolvida; 003 segue dependente também da família 002 (002 + 002-1 + 002-2).
 
 Plano: [plan.md](../../plans/13-fase4-relatorio-experimental/plan.md)

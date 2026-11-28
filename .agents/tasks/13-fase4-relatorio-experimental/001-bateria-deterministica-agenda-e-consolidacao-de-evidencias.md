@@ -1,6 +1,6 @@
 # Task 001: Bateria determinística de agenda e consolidação de evidências
 
-Estado: aguardando subtask (corrigir — subtask 001-1)
+Estado: resolvida por subtasks (família 001 fechada: 001 + 001-1; nota final da entrega original 7/10 com decisão corrigir preservada no histórico)
 Depende de: nenhuma
 Origem: nenhuma
 
