@@ -1,6 +1,6 @@
 # Task 002-4: Correção da 002-3 — predicado ancorado ao template literal do `.blg` real
 
-Estado: aguardando revisão
+Estado: aguardando subtask (corrigir — subtask 002-5)
 Depende de: 002-3
 Origem: 002-3 (correção — fecha a família 002)
 
@@ -89,13 +89,13 @@ Restrições INVIOÁVEIS: `fase4/template-fase4.tex`, `fase4/fase4_relatorio_exp
 3/10 — Especificação terminável e o `.blg` real capturado de primeira (48 linhas, LF, newline final; cruzamento header × soma das 37 contagens verificado: 33 = 33). O trabalho real foi (i) calibrar o limite exato da volatilização — somente os três ecos de caminho viram `[^ \r\n]+`; banner, capacidades, estatísticas, contagens de built-in (valores incluídos) e resumo ficaram literais, conforme o critério "só caminhos"; (ii) fazer a validação do conteúdo BRUTO sem `splitlines()`/normalização, checando `\r`, newline final e linhas em branco ANTES do casamento com o template — no primeiro harness, sintéticos montados sem `\n` final eram rejeitados pela regra errada; o harness foi corrigido para parear cada caso com o motivo pretendido (evidência mais honesta, rejeição idêntica); (iii) um tropeço de precedência em Python (`re.compile(a.join(x for ...))` virou genexp) — corrigido com helper explícito. Custo fail-closed (TeX Live update / `.bst` change / caminho com espaço → build fatal) documentado no código, como exigido.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: <SHAs da entrega e versão do registro revisado>
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: <síntese dos achados, evidências, divergências e Corretude pendente>
-- Decisão: <fechar | corrigir | reiniciar | repartir; pendente se bloqueada>
-- Reversão: <SHA ou não se aplica>
-- Próximo passo: <subtasks em ordem ou próxima task liberada>
+- Orquestrador: GLM-5.3-Flash (sd2), task-master da sessão `13-fase4 | master`; rodada paralela de 3 revisores independentes read-only.
+- Alvo: base `fb196d3`; entrega `9648be3a69b2e39d986f19d881e8376f5dba3a67`; registro `5da7fd36b69475e211919987b9b904a5556607f6`.
+- Avaliações: GPT-6 Luna (openai/gpt-6-luna): 9/10; GLM-5.3-Flash (sd2/GLM-5.3-Flash): 9,5/10; GPT-5.6 Terra (openai/gpt-5.6-terra): 7/10 (provisória).
+- Nota final: 8/10 — não é média automática. O template literal está correto e ancorado: GLM regenerou o `.blg` real e conferiu 48/48 linhas (voláteis = só os 3 ecos de caminho), cruz `33 in all` = soma das 37 contagens, 43 casos próprios conformes; Luna reproduziu os buracos N1/N2 herdados (rejeitados) e não achou técnicos.
+- Parecer: 2/3 (`fechar`) contra 1/3 (`corrigir`) — decidido como `corrigir` porque o achado R002-4-T1 (Terra, alto) é de INTEGRAÇÃO e contradiz tanto o critério C1 da subtask ("valide o conteúdo bruto ANTES de qualquer normalização") quanto a tabela de evidências do próprio executor: `Path.read_text(errors="replace")` (`gerar_entrega.py:232`) aplica tradução universal de newline, e `run_bibtex_tolerant` ACEITOU `.blg` CRLF e bare-CR no harness com bibtex simulado rc=2 (raw com CR, decodificado sem CR). Luna e GLM testaram o predicado diretamente e não exercitaram o ponto de leitura — o desfecho divergente é explicado por isso, não por erro da Terra (procedimento dela reproduz o caminho real). Implicação de honestidade: o caso "CRLF → REJEITADO" da tabela do executor é falso no caminho integrado. Correção é mínima (ler bytes: `read_bytes().decode(errors="replace")` ou `read_text(newline="")`) e a revalidação integral deve passar pelo caminho real de leitura. Achados menores registrados: A-1 (GLM, baixo) — `_BIBTEX_BLG_TEMPLATE_RES` é código morto (limpar na 002-5); A-2 (GLM, observação) — sufixo colado ao eco do caminho é absorvido, sem poder de contrabando, inerente à spec `[^ \r\n]+` e à limitação de espaços já declarada; A-3 (GLM, documental) — variante de malformação com rc=0 segue caminho trivial por desenho.
+- Decisão: corrigir
+- Reversão: não se aplica — entrega preservada; 002-5 corrige o ponto de leitura e revalida via integração.
+- Próximo passo: subtask `002-5-correcao-leitura-bruta-blg.md` (pendente) — fecha a família 002; depois, 003 liberada.
 
 Plano: [plan.md](../../plans/13-fase4-relatorio-experimental/plan.md)
