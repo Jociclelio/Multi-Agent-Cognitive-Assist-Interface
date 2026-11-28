@@ -273,8 +273,11 @@ def compile_report(out: Path, env: dict[str, str]) -> tuple[str, int]:
     if any(term in log for term in bad):
         raise RuntimeError("Compilação com referências/layout pendentes; consultar log:\n" + log)
 
-    page_match = re.search(r"Output written on .*?\((\d+)\s+pages?", log, re.DOTALL)
-    total_pages = int(page_match.group(1)) if page_match else 0
+    # A contagem pode vir quebrada pelo pdflatex em 2+ dígitos ("(1\n1 pages");
+    # a classe [\d\s] tolera whitespace interno e re.sub o remove (002-6). O
+    # \d inicial exige ao menos um dígito (número ausente → sem match).
+    page_match = re.search(r"Output written on .*?\((\d[\d\s]*?)pages?", log, re.DOTALL)
+    total_pages = int(re.sub(r"\s", "", page_match.group(1))) if page_match else 0
     if total_pages == 0:
         raise RuntimeError("Não foi possível determinar o total de páginas do PDF.")
     return log, total_pages
