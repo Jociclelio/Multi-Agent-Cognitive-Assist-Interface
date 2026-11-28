@@ -45,6 +45,58 @@ modo primário da concordância) e **contíguo** (atividade → demanda única;
 observação secundária que quantifica a diferença semântica). Bordas são
 executadas **individualmente** no modo contíguo, com resultado observado.
 
+#### Modo de execução — DESVIO DECLARADO (correção 001-1, não é recurso silencioso)
+
+**Declaração formal de desvio do protocolo:** a bateria invoca
+`eduagent.services.scheduling.solve_schedule` por **import direto da camada de
+serviço** — a mesma função que o nó do solver do grafo do Planejador invoca no
+fluxo real (`_node_solver`, `eduagent/graph.py`), com CP-SAT real e sem LLM —
+e **NÃO** o fluxo ponta a ponta CLI/API loopback do SUT exigido pelo enunciado
+original da task 001. A concordância medida é do **solver real sob entrada
+isomórfica**, não do fluxo ponta a ponta do SUT. Este desvio não foi declarado
+na execução original (entrega `a82fb41`) e foi constatado de forma convergente
+pelos três revisores; é declarado aqui, formalmente, pela correção 001-1.
+
+**Justificativa do desvio:** (i) a bateria é determinística e o solver CP-SAT
+não consome LLM, portanto a superfície de operação não acrescenta cobertura
+de mecanismo ao que é medido; (ii) a entrada sintética do conjunto **não é
+exprimível na superfície pública** — evidência da tentativa do caminho (a)
+abaixo; (iii) exprimi-la exigiria modificar `eduagent/` (INTOCÁVEL nesta
+família de tasks).
+
+**Tentativa documentada do caminho (a) — superfície pública (transcrições em
+`/tmp/opencode/fase4-correcao-001/`, 28/11/2026):**
+
+1. `uv run eduagent plan --help` → a superfície do comando `plan` aceita
+   apenas `--session`; não há canal para demandas, janelas, limite diário,
+   horizonte ou zona (tentativa-a2-cli-plan.txt).
+2. `uv run eduagent --data-root /tmp/opencode/fase4-correcao-001/data
+   --user 00000000-0000-0000-0000-000000000001 plan` → `SOURCE_UNRESOLVED`
+   ("usuário … não registrado neste domínio local"), exit 3 — o registro de
+   usuário é interno (`ensure_user`, camada de storage), não exposto na
+   superfície CLI (tentativa-a3-cli-plan-usuario.txt).
+3. API loopback (servidor iniciado com `python -m eduagent.api --data-root
+   … --user … --port 8097`; `GET /health` ok) → `POST /turns` com
+   `{"message": "/plan"}` e usuário registrado → `AMBIGUOUS_INPUT` "nenhuma
+   demanda pendente para planejar (§9): gere demandas por avaliação ou
+   confirme durações antes" — as demandas do fluxo `/plan` derivam do
+   **domínio persistido** (`demands.pending_demands`, nó
+   `_node_planner_demands`), não da requisição (tentativa-a4-api-loopback-plan.txt).
+4. Mesma chamada com um `SchedulingProblem` sintético embutido no payload da
+   requisição → mesmo `AMBIGUOUS_INPUT`; o payload é ignorado — não existe
+   canal de entrada para problema de agendamento sintético na API
+   (tentativa-a4-api-loopback-plan.txt).
+
+Além da ausência de canal de entrada, o problema resolvido pelo fluxo
+`/plan` é construído de estado do domínio e defaults de ensaio
+(`_default_problem`: janelas seg–sex 08:00–12:00/14:00–18:00, horizonte a
+partir da data corrente, fuso resolvido da config) e as configurações do
+solver vêm da config (`self._solver_settings`) — as 106 instâncias da
+bateria exigem janelas/limites diários por caso, âncora de horizonte fixa
+(2026-01-05), `local_timezone=None` e configurações por caso, inexistentes
+na superfície pública. Reproduzi-las via CLI/API exigiria fabricar estado de
+domínio por caso e/ou modificar `eduagent/` — inviável sob as restrições.
+
 #### Resultados — 100 pequenas, modo emulado (concordância esperado × observado)
 
 | Família (split) | Executados | Concordantes | Divergentes |
@@ -68,6 +120,17 @@ demandas não alocadas; inviável ⇒ `INFEASIBLE`; nas 10 instâncias
 `makespan_minimo` registrado (ex.: 5100 e 5760 min). Latência por caso
 (solver + verificador independente embutido): mín. 17,6 ms, máx. 1010,2 ms,
 média 170,1 ms.
+
+**Reexecução de confirmação (correção 001-1, 28/11/2026, driver inalterado):
+`uv run python eval/bateria_agenda.py --evidence-dir
+/tmp/opencode/fase4-correcao-001/bateria-agenda` — valores confirmados
+idênticos:** 100/100 concordantes no modo emulado; 96 `INFEASIBLE` / 4
+`OPTIMAL` no modo contíguo, **mesmos IDs** (f03-densidade-baixa-01,
+f03-densidade-baixa-02, f03-densidade-baixa-05, f10-janelas-esparsas-05); 6
+bordas com mesmos status e valores-chave (fim máximo 600; reserva 30;
+`SCHEMA_INVALID` no ciclo; `OPTIMAL` nas demais). Latências variam por
+execução/máquina, como esperado de medidas observadas (nesta reexecução:
+mín. 14,3 ms, máx. 1133,3 ms, média 166,4 ms).
 
 #### Observação secundária — modo contíguo (mapeamento atividade→demanda única)
 
@@ -213,4 +276,15 @@ python3 eval/datasets/scripts/gerar_agenda.py
 # Ensaio longitudinal (passo a passo em eval/ensaio_longitudinal.py --help)
 # Suíte raiz
 uv run pytest tests/
+
+# Reexecução de confirmação da correção 001-1 (driver inalterado)
+uv run python eval/bateria_agenda.py --evidence-dir /tmp/opencode/fase4-correcao-001/bateria-agenda
+
+# Tentativa documentada do caminho (a) — superfície pública (transcrições em
+# /tmp/opencode/fase4-correcao-001/tentativa-*.txt; desvio declarado em §1.1)
+uv run eduagent plan --help
+uv run eduagent --data-root /tmp/opencode/fase4-correcao-001/data --user 00000000-0000-0000-0000-000000000001 plan
+uv run python -m eduagent.api --data-root /tmp/opencode/fase4-correcao-001/data --user 00000000-0000-0000-0000-000000000001 --port 8097
+# …e, com o servidor no ar: POST /turns {"message": "/plan"} com header
+# X-EduAgent-User → AMBIGUOUS_INPUT "nenhuma demanda pendente para planejar"
 ```
