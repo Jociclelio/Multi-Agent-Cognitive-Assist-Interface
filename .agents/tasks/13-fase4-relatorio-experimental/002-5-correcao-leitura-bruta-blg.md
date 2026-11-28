@@ -1,6 +1,6 @@
 # Task 002-5: Correção da 002-4 — leitura bruta do `.blg` no caminho real
 
-Estado: aguardando revisão
+Estado: fechada (fechar)
 Depende de: 002-4
 Origem: 002-4 (correção — fecha a família 002)
 
@@ -81,13 +81,13 @@ Restrições INVIOÁVEIS: `fase4/template-fase4.tex`, `fase4/fase4_relatorio_exp
 2/10 — A correção em si é de uma linha; o trabalho real foi na revalidação honesta: (i) construir o simulador de bibtex que grava o `.blg` bruto em disco antes de sair rc=2, para que TODOS os sintéticos passem pelo caminho real de leitura (nenhum caso chama o predicado direto); (ii) dois sintéticos foram inicialmente rejeitados pelo motivo ERRADO (o do diagnóstico com sufixo truncava o arquivo sem intenção e caiu na regra de contagem de linhas; o truncado ficou sem newline final e caiu na regra de EOF antes da contagem) — mutações corrigidas para que o desfecho pareie com o motivo pretendido, como na lição já registrada na 002-4; (iii) adicionar o controle diferencial leitura-antiga vs. leitura-nova para provar que o buraco R002-4-T1 existia e foi fechado (com `read_text` o CRLF integral era ACEITO no caminho integrado; com `read_bytes().decode` o `\r` chega ao predicado e é fatal).
 
 ### Revisão
-- Orquestrador: —
-- Alvo: <SHAs da entrega e versão do registro revisado>
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: <síntese dos achados, evidências, divergências e Corretude pendente>
-- Decisão: <fechar | corrigir | reiniciar | repartir; pendente se bloqueada>
-- Reversão: <SHA ou não se aplica>
-- Próximo passo: <subtasks em ordem ou próxima task liberada>
+- Orquestrador: GLM-5.3-Flash (sd2), task-master da sessão `13-fase4 | master`; rodada paralela de 3 revisores independentes read-only.
+- Alvo: base `251bb3e`; entrega `2fc1438f2a851f27aed93ed92e93c0de54f6a051`; registro `f0db4c666296760a94f430e4db9126dac3add410`.
+- Avaliações: GPT-6 Luna (openai/gpt-6-luna): 8/10 (provisória, inconclusiva); GLM-5.3-Flash (sd2/GLM-5.3-Flash): 9,5/10; GPT-5.6 Terra (openai/gpt-5.6-terra): 9,5/10.
+- Nota final: 9/10 — não é média automática. Correção mínima e exata no ponto integrado (leitura → predicado), com controle diferencial (leitura antiga aceitava CRLF; a nova rejeita) reproduzido independentemente por dois revisores.
+- Parecer: 2/3 (`fechar`) contra 1/3 (Luna: inconclusiva com recomendação `corrigir`). A lacuna da Luna — falta de evidência independente do positivo real com BibTeX, smoke e verificador — foi coberta dentro do próprio quórum: GLM sd2 e Terra executaram smoke real com BibTeX 0.99e (4 páginas, 0 undefined, 0 overfull, `.blg` de 48 linhas LF aceito pelo caminho corrigido) e `verificar_documentos.py` → `passed`. O núcleo (CR sobrevive à leitura; CRLF integral, newline final CRLF e bare-CR rejeitados via `run_bibtex_tolerant` sobre arquivo em disco, com `raw_has_CR=True` confirmado no predicado) foi reproduzido por Luna, GLM e Terra. Sem achados bloqueantes; limitação declarada: tabela integral de 29 casos verificada por amostragem representativa + equivalência estrutural, não caso a caso. Com o fechamento desta subtask, a família 002 (002 + 002-1 + 002-2 + 002-3 + 002-4 + 002-5) está resolvida: o pipeline de build da Fase 4 rejeita por construção qualquer `.blg` fora do template literal do caso real, com leitura bruta no caminho integrado.
+- Decisão: fechar
+- Reversão: não se aplica
+- Próximo passo: família 002 fechada; task 003 liberada (dependências 001 e 002 resolvidas).
 
 Plano: [plan.md](../../plans/13-fase4-relatorio-experimental/plan.md)

@@ -1,6 +1,6 @@
 # Task 002: Esqueleto do relatório, pipeline de build e bibliografia
 
-Estado: aguardando subtask (corrigir — subtask 002-1)
+Estado: resolvida por subtasks (família 002 fechada: 002 + 002-1…002-5; nota final da entrega original 8/10 com decisão corrigir preservada no histórico)
 Depende de: nenhuma
 Origem: nenhuma
 
