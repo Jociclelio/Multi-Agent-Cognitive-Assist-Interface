@@ -30,12 +30,33 @@ def run(command: list[str], cwd: Path, env: dict[str, str]) -> str:
     return result.stdout + result.stderr
 
 
+# Mensagens de erro fatais do BibTeX, além de qualquer "I found no ..." que não
+# seja o diagnóstico de ausência de citações (ex.: "I found no database files",
+# "I found no \\bibdata command"). Detectadas case-insensitive no .blg.
+_BIBTEX_FATAL_MARKERS = re.compile(
+    r"there were \d+ error messages"  # "There were N error messages" (N > 0)
+    r"|couldn't open"  # "I couldn't open database file ..."
+    r"|i didn't find"  # "I didn't find a database entry ..."
+    r"|while executing"  # erros durante a execução do estilo
+    r"|you're missing"  # "You're missing a field ..." / entrada malformada
+    r"|a bad cross reference"
+    r"|repeated entry"
+    r"|i'm skipping"  # "I'm skipping whatever remains of this command"
+    r"|i was expecting"
+    r"|aborted"
+    r"|illegal"
+)
+
+
 def run_bibtex_tolerant(bibtex_bin: str, base: str, out: Path, env: dict[str, str]) -> None:
-    """Executa o bibtex tolerando apenas a ausência de comandos de citação.
+    """Executa o bibtex tolerando exclusivamente a ausência de comandos de citação.
 
     O esqueleto da Fase 4 (pré-redação) pode não ter nenhum ``\\cite``; nesse caso
-    o bibtex termina com erro "I found no \\citation commands" mas ainda grava um
-    .bbl vazio válido. Qualquer outro erro (ex.: entrada ausente no .bib) é fatal.
+    o bibtex termina com o diagnóstico "I found no \\citation commands" mas ainda
+    grava um .bbl vazio válido. A tolerância aceita **somente** esse diagnóstico
+    único e completo: qualquer outra mensagem de erro no .blg (ex.: "There were
+    N error messages", "I couldn't open database file", "I found no database
+    files", "I didn't find", "while executing" etc.) torna a falha fatal.
     """
     result = subprocess.run(
         [bibtex_bin, base],
@@ -50,10 +71,14 @@ def run_bibtex_tolerant(bibtex_bin: str, base: str, out: Path, env: dict[str, st
         return
     blg = (out / (base + ".blg")).read_text(errors="replace")
     lowered = blg.lower()
+    diagnosis = "i found no \\citation commands"
+    # Remove o diagnóstico tolerado; qualquer outro "I found no ..." restante
+    # (bibdata/bibstyle ausente, database não encontrado etc.) é erro fatal.
+    residue = lowered.replace(diagnosis, "")
     only_no_citations = (
-        "i found no \\citation commands" in lowered
-        and "i didn't find" not in lowered
-        and "while executing" not in lowered
+        diagnosis in lowered
+        and "i found no" not in residue
+        and _BIBTEX_FATAL_MARKERS.search(residue) is None
     )
     if only_no_citations:
         return
@@ -102,12 +127,10 @@ def compile_report(out: Path, env: dict[str, str]) -> tuple[str, int]:
 
 
 def build(smoke: bool = False) -> None:
+    # A validação documental é gravada uma única vez, após a compilação
+    # bem-sucedida e com os metadados de compilação (correção ACHADO-2:
+    # escrita duplicada de verificacao_documental.json removida).
     verification = verify(check_delivery=False)
-    if not smoke:
-        (ROOT / "verificacao_documental.json").write_text(
-            json.dumps(verification, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-        )
 
     approved_parent = Path("/tmp/opencode")
     approved_parent.mkdir(parents=True, exist_ok=True)

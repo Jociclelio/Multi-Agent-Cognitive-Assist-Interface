@@ -53,6 +53,12 @@ DELIVERY_NAMES = {
     "verificacao_documental.json",
 }
 
+# Zero ou mais argumentos opcionais ``[...]`` entre o comando e a chave:
+# \\cite[a][b]{x}, \\citeonline[cf.]{x}, \\citep[see][p.~5]{x}.
+_OPTIONAL_ARGS = r"(?:\s*\[[^\]]*\])*"
+CITATION_RE = re.compile(r"\\cite(?:online)?\*?" + _OPTIONAL_ARGS + r"\s*\{([^}]+)\}")
+FORBIDDEN_CITE_RE = re.compile(r"\\(?:citep|citet)\*?" + _OPTIONAL_ARGS + r"\s*\{")
+
 
 def _section_spans(body: str) -> list[tuple[str, int, int]]:
     """Retorna (título, início, fim) de cada seção do corpo do documento."""
@@ -93,14 +99,14 @@ def verify(
     assert not duplicates, f"Chave BibTeX duplicada: {duplicates}"
     cited = {
         key.strip()
-        for group in re.findall(r"\\cite(?:online)?(?:\[[^]]*\])?\{([^}]+)\}", body)
+        for group in CITATION_RE.findall(body)
         for key in group.split(",")
     }
     assert cited <= set(keys), f"Citação sem entrada no references.bib: {sorted(cited - set(keys))}"
     assert body.count(r"\bibliography{references}") == 1, (
         "Deve haver exatamente um \\bibliography{references}"
     )
-    assert not re.search(r"\\(?:citep|citet)\{", body), "Usar apenas \\cite ou \\citeonline no corpo"
+    assert not FORBIDDEN_CITE_RE.search(body), "Usar apenas \\cite ou \\citeonline no corpo"
     style = re.search(r"\\bibliographystyle\{([^}]+)\}", body)
     assert style is not None, "\\bibliographystyle ausente"
     assert style.group(1) in {"aasjournal", "plainnat"}, (
