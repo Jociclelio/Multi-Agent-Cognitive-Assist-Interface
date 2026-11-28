@@ -1,6 +1,6 @@
 # Task 002-6: Correção da 002-5 — regex de contagem de páginas tolera quebra de linha
 
-Estado: pendente
+Estado: aguardando revisão
 Depende de: 002-5
 Origem: 002-5 (correção — defeito latente descoberto por uso real na task 004)
 
@@ -22,16 +22,35 @@ Restrições INVIOÁVEIS: `fase4/template-fase4.tex`, `fase4/fase4_relatorio_exp
 - `fase4/fase4_relatorio_experimental.tex` — documento atual de 11 páginas que dispara o caso.
 
 ## Corretude
-- [ ] C1 — Regex tolera contagem de páginas com 1/2/3 dígitos, na mesma linha ou quebrada; casos sintéticos com saída REAL pareada; sem match continua RuntimeError.
-- [ ] C2 — Smoke oficial `gerar_entrega.py --smoke` → `passed` com `total_pages: 11`; `verificar_documentos.py` → `passed`; gate do `.blg` intocado.
-- [ ] C3 — Diff limitado a `fase4/scripts/gerar_entrega.py`; intocáveis preservados; commits de entrega e registro separados.
+- [x] C1 — Regex tolera contagem de páginas com 1/2/3 dígitos, na mesma linha ou quebrada; casos sintéticos com saída REAL pareada; sem match continua RuntimeError.
+- [x] C2 — Smoke oficial `gerar_entrega.py --smoke` → `passed` com `total_pages: 11`; `verificar_documentos.py` → `passed`; gate do `.blg` intocado.
+- [x] C3 — Diff limitado a `fase4/scripts/gerar_entrega.py`; intocáveis preservados; commits de entrega e registro separados.
 
 ## Execução
-- Modelo: —
-- Base: —
-- Entrega: —
-- Arquivos da entrega: —
-- Evidências: —
+- Modelo: GLM-5.3-Flash (provider sd2, via ~/sd2-llm.sh)
+- Base: b15ca0082661880017fb2475b9432948a29a9dca
+- Entrega: 7935cf534416d2d8592bb9600a3087780e72f09b
+- Arquivos da entrega: `fase4/scripts/gerar_entrega.py` (único; +5/−2 em `compile_report` ~linha 276)
+- Evidências:
+  - **Correção aplicada** (`gerar_entrega.py:276`): regex `Output written on .*?\((\d[\d\s]*?)pages?` + `total_pages = int(re.sub(r"\s", "", page_match.group(1))) if page_match else 0`. Desvio consciente do exemplo da task (`([\d\s]+?)`): em teste, `( pages` (número ausente) produzia grupo vazio → `ValueError` em vez do `RuntimeError` contratado; o `\d` inicial exige ao menos um dígito. Sem match → `total_pages == 0` → `RuntimeError` preservado.
+  - **Casos sintéticos de log** (harness `/tmp/opencode/t002-6/teste_regex_paginas.py` extrai o padrão via regex do PRÓPRIO módulo — testa a regex real, sem cópia manual; extrator replica as linhas do módulo):
+
+    | Caso | Log fabricado | Extraído | Esperado |
+    |---|---|---|---|
+    | 1 dígito mesma linha | `Output written on fase4_relatorio_experimental.pdf (1 page` | `1` | `1` — OK |
+    | 2 dígitos mesma linha | `... (11 pages` | `11` | `11` — OK |
+    | 2 dígitos quebrados | `... (1\n1 pages` | `11` | `11` — OK |
+    | 3 dígitos | `... (105 pages` | `105` | `105` — OK |
+    | sem match (sem "Output written") | `outro conteudo do log sem contagem` | `RuntimeError` | `RuntimeError` — OK |
+    | lixo no número | `... (1a2 pages` | `RuntimeError` | `RuntimeError` — OK |
+    | sem match (número ausente) | `... ( pages` | `RuntimeError` | `RuntimeError` — OK |
+
+    Resultado: `TODOS OK` (7/7).
+  - **Smoke oficial** `python3 fase4/scripts/gerar_entrega.py --smoke` → exit 0, `status: "passed"`, `total_pages: 11`, `placeholders_pending: []`, PDF em `/tmp/opencode/fase4-smoke/`; `git status fase4/` após o smoke: somente a modificação da entrega, nada gravado em `fase4/` pelo build.
+  - **Defeito confirmado no log REAL do smoke**: `Output written on /tmp/opencode/fase4-smoke/fase4_relatorio_experimental.pdf (1$` + linha seguinte `1 pages, 282619 bytes).$` — a contagem de 11 páginas veio quebrada exatamente como descrito na origem; a regex antiga falharia aqui.
+  - **verificar_documentos.py** → exit 0, `status: "passed"`, 0 missing citations, 4/4 required sections, apêndice presente (regressão nula).
+  - **Gate do `.blg` intacto**: diff da entrega não toca `_assert_bibtex_only_missing_citations` nem o ponto de leitura `read_bytes().decode` (linhas ~233–239); o smoke passed já exercitou o gate no caminho real (bibtex rc=0, `.blg` em `/tmp/opencode/fase4-smoke/` sem erros).
+  - Intocáveis verificados via `git status`/`git diff`: nenhum arquivo além de `fase4/scripts/gerar_entrega.py` alterado pela entrega.
 
 ## Notas
 
@@ -39,7 +58,7 @@ Restrições INVIOÁVEIS: `fase4/template-fase4.tex`, `fase4/fase4_relatorio_exp
 1/10 — Correção pontual de regex com casos de teste diretos.
 
 ### Dificuldade sentida
-_/10 — <Justificativa do executor, na mesma escala.>
+2/10 — Correção em si trivial, mas o caso sintético "( pages" revelou que o exemplo exato da task (`([\d\s]+?)`) deixaria passar grupo vazio como `ValueError` em vez do `RuntimeError` contratado; exigiu refinar a regex para `(\d[\d\s]*?)` e documentar o desvio. Harness de teste feito para extrair a regex do próprio módulo, evitando validar uma cópia divergente.
 
 ### Revisão
 - Orquestrador: —
