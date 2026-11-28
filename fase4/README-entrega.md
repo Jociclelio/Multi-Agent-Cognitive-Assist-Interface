@@ -25,6 +25,17 @@ O script `gerar_entrega.py` valida a estrutura do template (capa com título do 
 
 O `bibliographystyle` é `aasjournal` quando o estilo está disponível no TeX Live local; caso contrário, `plainnat` (verificado com `kpsewhich`).
 
+## Checklist de Submissão (Classroom)
+
+Conforme o [Enunciado Oficial](MO810_2026-Fase4.pdf) — submissão por **apenas um membro da dupla**, via Classroom, dentro do limite de data/hora do sistema:
+
+- [x] **Arquivo único de relatório em PDF** com a nomeação exata do enunciado (`fase4_relatorio_<nome1>_<nome2>.pdf`): [`fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf`](fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf) — 11 páginas (capa + conteúdo), capa com título do projeto e alunos/RA.
+- [x] **Verificação mecânica integral:** `python3 fase4/scripts/verificar_documentos.py --check-delivery` → `status: passed` (seções obrigatórias e Apêndice preenchidos, citações resolvidas, sem marcadores de template ou placeholders).
+- [x] **Integridade dos checksums:** `sha256sum --check fase4/SHA256SUMS.txt` a partir da raiz do repositório → 10/10 `SUCESSO`.
+- [x] **Código atualizado no repositório** (requisito do enunciado): dados, scripts de experimentação (`eval/bateria_agenda.py`, `eval/ensaio_longitudinal.py`, `eval/datasets/`) e instruções de execução dos experimentos da Fase 4 na seção ["Experimentos da Fase 4 (Reprodutibilidade)"](../README.md#experimentos-da-fase-4-reprodutibilidade) do README raiz.
+- [ ] **Submeter via Classroom** (um membro da dupla, até **30/11/2026**): anexar apenas o PDF de submissão acima.
+- [x] Convenção de versionamento (padrão da Fase 3): os **PDFs de entrega são versionados** no Git (`fase4_relatorio_experimental.pdf` e o PDF de submissão); o `eduagent_fase4_entrega.zip` é artefato local de conferência (`.gitignore`: `*.zip`) e **não** precisa ser submetido.
+
 ## Estado do preenchimento
 
 O verificador mantém, em `FILLED_SECTIONS` (`fase4/scripts/verificar_documentos.py`), a lista de seções já redigidas. As tasks de redação devem mover o nome da seção para esse conjunto ao preenchê-la; enquanto uma seção estiver pendente, o placeholder visível do template (`$<$...$>$`) é obrigatório e o build de smoke passa com ele.

@@ -41,8 +41,9 @@
     - [Configuração de Parâmetros e Variáveis de Ambiente](#3-configuração-de-parâmetros-e-variáveis-de-ambiente)
     - [Comandos de Execução (CLI, Interface Gráfica Local e Testes)](#4-comandos-de-execução-da-solução)
     - [Exemplo Completo de Entrada e Saída Ponta a Ponta](#5-exemplo-de-entrada-e-saída-ponta-a-ponta)
+    - [Experimentos da Fase 4 (Reprodutibilidade)](#experimentos-da-fase-4-reprodutibilidade)
     - [Notebooks Pedagógicos da Disciplina](#notebooks-da-disciplina)
-    - [Compilação e Verificação das Entregas (Fases 1, 2 e 3)](#compilação-dos-documentos-da-fase-1)
+    - [Compilação e Verificação das Entregas (Fases 1, 2, 3 e 4)](#compilação-dos-documentos-da-fase-1)
 11. [Convenções de Desenvolvimento e Versionamento](#-convenções-de-desenvolvimento-e-versionamento)
 12. [Referências Bibliográficas Fundamentais](#-referências-bibliográficas-fundamentais)
 
@@ -437,27 +438,44 @@ O testbed avalia o sistema sob desenho pareado com controle rigoroso de orçamen
 │   └── tests/                          # Suíte automatizada de frontend (`ui_automated_test.ts` via Deno)
 │
 ├── schemas/                            # 15 contratos JSON Schema Draft 2020-12 exportados
-├── eval/                               # Ensaio funcional ponta a ponta e relatórios de aceite
+├── eval/                               # Ensaios executáveis, conjuntos e relatórios de evidência
 │   ├── ensaio_longitudinal.py          # Protocolo executável de 15 passos com o modelo local real
+│   ├── bateria_agenda.py               # Driver da bateria determinística de agenda (100 + 6 bordas)
+│   ├── datasets/agenda/                # Conjunto sintético de agenda (viabilidade/ótimo por construção)
+│   ├── RESULTADOS-FASE4.md             # Consolidação da Fase 4 (executado / ausências / proposto-não-medido)
 │   └── relatorio-testes-mvp.md         # Relatório do ensaio longitudinal e aceite §13.235
-├── tests/                              # Suíte automatizada Pytest (600 testes de sistema e gates)
+├── tests/                              # Suíte automatizada Pytest (641 testes de sistema e gates)
 │
 ├── fase1/                              # Fase 1: Proposta inicial e slides Beamer
 ├── fase2/                              # Fase 2: Metodologia, mapas normativos (01..11) e relatório PDF
-└── fase3/                              # Fase 3: Resultados práticos, roteiro de demo e relatório PDF
-    ├── MO810_2026-Fase3-Instruções.pdf # Enunciado oficial da Fase 3
-    ├── template-fase3.tex              # Template oficial disponibilizado na disciplina
-    ├── fase3_resultado_pratico.tex     # Fonte LaTeX do relatório técnico da Fase 3
-    ├── fase3_resultado_pratico.pdf     # Relatório compilado (capa + máx. 3 páginas de conteúdo)
-    ├── fase3_resultado_pratico_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf
-    ├── references.bib                  # Referências bibliográficas citadas na Fase 3
-    ├── roteiro_demo_3min.md            # Roteiro cronometrado para o vídeo demo (máx. 3 min)
-    ├── README-entrega.md               # Guia de conferência da entrega da Fase 3
-    ├── SHA256SUMS.txt                  # Digests SHA-256 dos artefatos da Fase 3
-    ├── verificacao_documental.json     # Resultado da verificação mecânica da Fase 3
-    └── scripts/                        # Verificador stdlib e compilador isolado da Fase 3
-        ├── verificar_documentos.py
-        └── gerar_entrega.py
+├── fase3/                              # Fase 3: Resultados práticos, roteiro de demo e relatório PDF
+│   ├── MO810_2026-Fase3-Instruções.pdf # Enunciado oficial da Fase 3
+│   ├── template-fase3.tex              # Template oficial disponibilizado na disciplina
+│   ├── fase3_resultado_pratico.tex     # Fonte LaTeX do relatório técnico da Fase 3
+│   ├── fase3_resultado_pratico.pdf     # Relatório compilado (capa + máx. 3 páginas de conteúdo)
+│   ├── fase3_resultado_pratico_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf
+│   ├── references.bib                  # Referências bibliográficas citadas na Fase 3
+│   ├── roteiro_demo_3min.md            # Roteiro cronometrado para o vídeo demo (máx. 3 min)
+│   ├── README-entrega.md               # Guia de conferência da entrega da Fase 3
+│   ├── SHA256SUMS.txt                  # Digests SHA-256 dos artefatos da Fase 3
+│   ├── verificacao_documental.json     # Resultado da verificação mecânica da Fase 3
+│   └── scripts/                        # Verificador stdlib e compilador isolado da Fase 3
+│       ├── verificar_documentos.py
+│       └── gerar_entrega.py
+│
+├── fase4/                              # Fase 4: Relatório de resultado experimental
+│   ├── MO810_2026-Fase4.pdf           # Enunciado oficial da Fase 4
+│   ├── template-fase4.tex             # Template oficial disponibilizado pela disciplina (não modificar)
+│   ├── fase4_relatorio_experimental.tex  # Fonte LaTeX do relatório experimental
+│   ├── fase4_relatorio_experimental.pdf  # Relatório compilado (capa + conteúdo)
+│   ├── fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf  # PDF de submissão (nome do enunciado)
+│   ├── references.bib                  # Referências bibliográficas citadas na Fase 4
+│   ├── README-entrega.md               # Guia de conferência e checklist de submissão da Fase 4
+│   ├── SHA256SUMS.txt                  # Digests SHA-256 dos artefatos da Fase 4
+│   ├── verificacao_documental.json     # Resultado da verificação mecânica da Fase 4
+│   └── scripts/                        # Verificador stdlib e compilador isolado da Fase 4
+│       ├── verificar_documentos.py
+│       └── gerar_entrega.py
 ```
 
 ---
@@ -546,6 +564,8 @@ uv run eduagent --serve-ui --data-root data --port 8094 --open-browser
 uv run python -m eduagent.api --data-root data --port 8094 --open-browser
 ```
 
+No estado atual da branch `melhorias-jociclelio`, a interface apresenta: o **card de confirmação de provas** (gate §6.3) na **Conversa Geral** (thread estável que atravessa matérias — agenda, provas de várias disciplinas, planejamento), com nome da prova, matéria de origem, fonte clicável (PDF original com página) e horário sugerido a partir do **Relatório de Matrícula**, com decisão individual (confirmar / corrigir / rejeitar) ou resposta em linguagem natural; **provas confirmadas desenhadas como blocos na grade de horários semanal**, com início e fim da aula correspondente do Relatório de Matrícula e marcação do dia; e **histórico de conversa renderizado dinamicamente** a partir do backend (a entrada estática não sobrevive ao render do rail).
+
 #### B. Linha de Comando (`eduagent` — 14 Subcomandos Normativos)
 ```bash
 # 1. Diagnóstico completo de saúde (SQLite WAL, manifesto, timezone e modelo):
@@ -560,7 +580,7 @@ uv run python eval/ensaio_longitudinal.py \
   --step all
 ```
 
-#### C. Suítes de Testes Automatizados (600 Testes Pytest + 6 Suítes Deno)
+#### C. Suítes de Testes Automatizados (641 Testes Pytest + 6 Suítes Deno)
 ```bash
 # Suíte completa do núcleo, agentes, ferramentas, persistência e API/UI E2E:
 uv run pytest tests/
@@ -705,6 +725,58 @@ uv run eduagent --data-root /tmp/opencode/ensaio_fase3/data \
 
 ---
 
+### Experimentos da Fase 4 (Reprodutibilidade)
+
+A consolidação do resultado experimental executável da Fase 4 está em [`eval/RESULTADOS-FASE4.md`](eval/RESULTADOS-FASE4.md), com estatuto explícito para cada número: **executado com evidência**, **ausência declarada** (com fonte do registro) e **proposto-não-medido** (nunca apresentado como resultado). O ambiente (`uv sync --frozen --group dev`, Python 3.12+) e a obtenção dos modelos são os mesmos documentados nas seções 1 e 2 acima — a bateria de agenda **não consome LLM por desenho** (o solver CP-SAT é determinístico), portanto a disponibilidade do modelo local não é condição dela; o ensaio longitudinal, sim, exige o Bonsai 2 no laço.
+
+#### Bateria determinística de agenda
+
+Conjunto: `eval/datasets/agenda/` — 100 instâncias sintéticas com viabilidade/ótimo conhecidos **por construção** (decisão D2 do plano 06; verificador EDF exato do gerador, seed mestre 0) + 6 bordas estruturais; SHA-256 dos arquivos conferidos contra `eval/datasets/agenda/manifesto.json` na execução.
+
+```bash
+# Bateria completa (100 pequenas + 6 bordas), evidência em /tmp/opencode/fase4/bateria-agenda:
+uv sync --frozen
+uv run python eval/bateria_agenda.py --evidence-dir /tmp/opencode/fase4/bateria-agenda
+
+# Fumo (4 casos) / somente bordas estruturais:
+uv run python eval/bateria_agenda.py --limit 4
+uv run python eval/bateria_agenda.py --only-bordas
+
+# Regeneração byte a byte do conjunto (seed mestre 0):
+python3 eval/datasets/scripts/gerar_agenda.py
+```
+
+O driver executa dois modos — **emulado** (atividade → chunks unitários de 30 min, isomórfico ao oráculo EDF; modo primário da concordância) e **contíguo** (atividade → demanda única; observação secundária da diferença semântica) — e grava, por caso, esperado × observado, status, provas lexicográficas e latência no `--evidence-dir` (temporário, não versionado). Resultado observado: concordância 100/100 no modo emulado. **Desvio do protocolo declarado** (import direto da camada de serviço em vez do fluxo ponta a ponta, sem canal de entrada sintética na superfície pública): documentado em [`eval/RESULTADOS-FASE4.md`](eval/RESULTADOS-FASE4.md) §1.1 com as transcrições das tentativas.
+
+#### Ensaio longitudinal offline
+
+Protocolo executável de 15 passos com o modelo local real (comando completo na seção 4.B acima):
+
+```bash
+uv run python eval/ensaio_longitudinal.py \
+  --root /tmp/opencode/ensaio_fase3 \
+  --model-url http://127.0.0.1:8079/v1 \
+  --model-id bonsai2-ptq1-0 \
+  --embedder-dir runner-llm/models/bge-m3 \
+  --step all
+```
+
+Estatuto: evidência de **aceite funcional** (mapa §13.235), não mede qualidade pedagógica; síntese por passo em [`eval/RESULTADOS-FASE4.md`](eval/RESULTADOS-FASE4.md) §1.2 e detalhe em `eval/relatorio-testes-mvp.md`.
+
+#### Localização de dados e evidências
+
+| Caminho | Conteúdo |
+| :--- | :--- |
+| `eval/RESULTADOS-FASE4.md` | Consolidação da Fase 4: executado / ausências declaradas / proposto-não-medido |
+| `eval/bateria_agenda.py` | Driver da bateria de agenda (100 + 6 bordas, dois modos) |
+| `eval/datasets/agenda/` | Conjunto sintético de agenda + manifesto SHA-256 |
+| `eval/ensaio_longitudinal.py` | Protocolo do ensaio longitudinal de 15 passos |
+| `eval/relatorio-testes-mvp.md` | Relatório do ensaio longitudinal (aceite funcional, task 017) |
+| `fase4/fase4_relatorio_experimental.tex` | Fonte LaTeX do relatório experimental da Fase 4 |
+| `fase4/fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf` | PDF de submissão gerado pelo build |
+
+---
+
 ### Notebooks da Disciplina
 
 Para explorar os notebooks pedagógicos da disciplina em `docs/notebooks/` (ambiente independente do EduAgent-OS, consulte `docs/INDEX.yml`):
@@ -742,6 +814,20 @@ python3 fase3/scripts/verificar_documentos.py
 
 # 2. Compilar o PDF da Fase 3 e gerar checksums SHA-256 e pacote ZIP:
 python3 fase3/scripts/gerar_entrega.py
+```
+
+---
+
+### Compilação, Validação e Pacote da Fase 4
+
+A pasta `fase4/` segue o mesmo fluxo da Fase 3: o verificador documental valida as seções obrigatórias (`Contexto da Avaliação`, `Resultados Experimentais`, `Discussão`, `Conclusão` e `Apêndice`), a capa (título do projeto e alunos/RA), a higiene de citações (`\cite`/`\citeonline`), a ausência de marcadores de template e os links locais; o script de entrega compila `pdflatex -> bibtex -> pdflatex -> pdflatex` sem referências indefinidas ou *overfull boxes*, gera o PDF de submissão com o nome exigido pelo enunciado, `SHA256SUMS.txt`, `verificacao_documental.json` e o pacote `eduagent_fase4_entrega.zip` (ignorado pelo Git — os PDFs de entrega são versionados, padrão da Fase 3). O checklist de submissão via Classroom está em [`fase4/README-entrega.md`](fase4/README-entrega.md).
+
+```bash
+# 1. Verificar a integridade do relatório e dos artefatos da Fase 4:
+python3 fase4/scripts/verificar_documentos.py
+
+# 2. Compilar o PDF da Fase 4 e gerar checksums SHA-256 e pacote ZIP:
+python3 fase4/scripts/gerar_entrega.py
 ```
 
 ---
