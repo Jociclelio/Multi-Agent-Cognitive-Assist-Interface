@@ -30,178 +30,174 @@ def run(command: list[str], cwd: Path, env: dict[str, str]) -> str:
     return result.stdout + result.stderr
 
 
-# Tolerância POSITIVA COMPLETA do BibTeX: o único caso aceito com bibtex em
-# falha (returncode != 0) é o esqueleto sem ``\\cite``, e a aceitação exige que
-# o .blg INTEIRO, até o EOF, case linha a linha com a gramática positiva abaixo
-# — modelada sobre o caso positivo REAL capturado com BibTeX 0.99e (TeX Live
-# 2026; esqueleto da Fase 4 sem ``\\cite``). Na ordem observada, o .blg real é:
+# Tolerância POSITIVA por TEMPLATE LITERAL do .blg real: o único caso aceito
+# com bibtex em falha (returncode != 0) é o esqueleto sem ``\\cite``, e a
+# aceitação exige que o conteúdo BRUTO do .blg (sem nenhuma normalização) case
+# por INTEIRO, na ordem, com o template literal abaixo — copiado linha a linha
+# do .blg positivo REAL capturado com BibTeX 0.99e (TeX Live 2026/Arch Linux;
+# esqueleto da Fase 4 sem ``\\cite``, estilo plainnat). O .blg real observado
+# tem 48 linhas, terminador LF, newline final e nenhuma linha em branco:
 #
 #     This is BibTeX, Version 0.99e (TeX Live 2026/Arch Linux)
 #     Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
-#     The top-level auxiliary file: fase4_relatorio_experimental.aux
+#     The top-level auxiliary file: <caminho do .aux>
 #     The style file: plainnat.bst
-#     I found no \citation commands---while reading file fase4_relatorio_experimental.aux
-#     Database file #1: references.bib
+#     I found no \citation commands---while reading file <caminho do .aux>
+#     Database file #1: <caminho do .bib>
 #     You've used 0 entries,
 #                 2773 wiz_defined-function locations,
 #                 592 strings with 4878 characters,
 #     and the built_in function-call counts, 33 in all, are:
 #     = -- 0
-#     ... (contagens de cada built-in, na ordem fixa da tabela do BibTeX) ...
+#     ... (as 37 contagens de built-in, com os valores REAIS observados) ...
 #     write$ -- 7
 #     (There was 1 error message)
 #
-# Os únicos campos volatilizados são caminhos de arquivo (.aux/.bst/.bib) e
-# contagens numéricas. NÃO há lista negativa nem wildcard: qualquer linha
-# desconhecida, ordem impossível, ocorrência extra ou conteúdo após o resumo é
-# falha fatal (fail-closed por construção). O caso positivo REAL não contém
-# nenhuma linha "Warning--"; portanto NENHUM padrão de aviso entra na gramática
-# e qualquer "Warning--" no .blg é fatal — avisos só ocorrem no caminho trivial
-# (returncode == 0), onde não chegam a este predicado.
+# Os ÚNICOS campos voláteis são os caminhos de arquivo ecoados pelo BibTeX
+# (.aux na linha 3 e no diagnóstico; .bib na linha "Database file #1"),
+# substituídos pelo placeholder {caminho} → padrão [^ \r\n]+ (caminhos SEM
+# espaço). Todo o restante é literal: banner/versão, capacidades, contagens do
+# cabeçalho de estatísticas, as 37 linhas de contagem de built-ins (nomes,
+# ordem e valores) e o resumo singular. NÃO há wildcard, lista negativa nem
+# campo permissivo: qualquer desvio — banner/versão alterados, "Database file
+# #2"/"#999", segundo "#1", capacidades diferentes, header de contagens
+# divergente, contagem de built-in diferente, linha em branco (no meio ou no
+# fim), CRLF, EOF sem newline final, linha desconhecida, ordem impossível,
+# ocorrência extra, "Warning--" ou conteúdo após o resumo — é falha fatal
+# (fail-closed por construção). O caso positivo REAL não contém nenhuma linha
+# "Warning--"; avisos só ocorrem no caminho trivial (returncode == 0), onde
+# não chegam a este predicado.
+#
+# CUSTO DELIBERADO da filosofia fail-closed (declarado, aceito):
+#   - Atualização do TeX Live / BibTeX que altere banner, versão ou formato do
+#     .blg → build fatal até o template ser re-gerado a partir do novo .blg
+#     real;
+#   - Mudança de .bst (ou de opções que alterem as estatísticas/contagens do
+#     .blg) → build fatal até o template ser re-gerado;
+#   - Caminho de arquivo (.aux/.bib) COM ESPAÇO → rejeitado (limitação
+#     declarada; caminhos com espaço tornam o build fatal — a entrega usa
+#     caminhos sem espaço).
+# Re-geração do template: rodar o smoke do esqueleto, capturar o .blg real e
+# substituir este literal (apenas inserindo {caminho} nos ecos de caminho).
 
-_BIBTEX_BLG_VERSION_RE = re.compile(r"This is BibTeX, Version \d+(?:\.\d+)+[a-z]? \(.*\)")
-_BIBTEX_BLG_CAPACITY_RE = re.compile(
-    r"Capacity: max_strings=\d+, hash_size=\d+, hash_prime=\d+"
-)
-_BIBTEX_BLG_TOP_AUX_RE = re.compile(r"The top-level auxiliary file: .+")
-_BIBTEX_BLG_STYLE_RE = re.compile(r"The style file: \S+\.bst")
+_BLG_PATH_PLACEHOLDER = "{caminho}"
+# Caminho arbitrário sem espaço e sem terminador (fail-closed: espaço no
+# caminho é rejeitado — limitação declarada no comentário do template).
+_BLG_PATH_PATTERN = r"[^ \r\n]+"
 
-# Diagnóstico ancorado no formato real integral: o sufixo após "---" é
-# literalmente "while reading file <aux>"; sufixos arbitrários não casam.
-_BIBTEX_BLG_DIAGNOSIS_RE = re.compile(
-    r"I found no \\citation commands---while reading file \S+"
-)
-_BIBTEX_BLG_DATABASE_RE = re.compile(r"Database file #\d+: .+")
-
-_BIBTEX_BLG_ENTRIES_RE = re.compile(r"You've used 0 entries,")
-_BIBTEX_BLG_WIZ_RE = re.compile(r"\s+\d+ wiz_defined-function locations,")
-_BIBTEX_BLG_STRINGS_RE = re.compile(r"\s+\d+ strings with \d+ characters,")
-_BIBTEX_BLG_COUNTS_HEADER_RE = re.compile(
-    r"and the built_in function-call counts, \d+ in all, are:"
-)
-
-# Tabela de built-ins do BibTeX 0.99e, na ordem exata impressa no .blg real
-# (37 linhas de contagem "<nome> -- <dígito(s)>"); a tabela é estrutura fixa do
-# BibTeX, não do estilo.
-_BIBTEX_BUILTIN_NAMES = (
-    "=",
-    ">",
-    "<",
-    "+",
-    "-",
-    "*",
-    ":=",
-    "add.period$",
-    "call.type$",
-    "change.case$",
-    "chr.to.int$",
-    "cite$",
-    "duplicate$",
-    "empty$",
-    "format.name$",
-    "if$",
-    "int.to.chr$",
-    "int.to.str$",
-    "missing$",
-    "newline$",
-    "num.names$",
-    "pop$",
-    "preamble$",
-    "purify$",
-    "quote$",
-    "skip$",
-    "stack$",
-    "substring$",
-    "swap$",
-    "text.length$",
-    "text.prefix$",
-    "top$",
-    "type$",
-    "warning$",
-    "while$",
-    "width$",
-    "write$",
-)
-_BIBTEX_BUILTIN_COUNT_LINE_RES = tuple(
-    re.compile(re.escape(name) + r" -- \d+") for name in _BIBTEX_BUILTIN_NAMES
+# Template literal do .blg positivo real (48 linhas, na ordem observada).
+_BIBTEX_BLG_TEMPLATE = (
+    "This is BibTeX, Version 0.99e (TeX Live 2026/Arch Linux)\n"
+    "Capacity: max_strings=200000, hash_size=200000, hash_prime=170003\n"
+    "The top-level auxiliary file: {caminho}\n"
+    "The style file: plainnat.bst\n"
+    "I found no \\citation commands---while reading file {caminho}\n"
+    "Database file #1: {caminho}\n"
+    "You've used 0 entries,\n"
+    "            2773 wiz_defined-function locations,\n"
+    "            592 strings with 4878 characters,\n"
+    "and the built_in function-call counts, 33 in all, are:\n"
+    "= -- 0\n"
+    "> -- 0\n"
+    "< -- 0\n"
+    "+ -- 0\n"
+    "- -- 0\n"
+    "* -- 2\n"
+    ":= -- 10\n"
+    "add.period$ -- 0\n"
+    "call.type$ -- 0\n"
+    "change.case$ -- 0\n"
+    "chr.to.int$ -- 0\n"
+    "cite$ -- 0\n"
+    "duplicate$ -- 0\n"
+    "empty$ -- 1\n"
+    "format.name$ -- 0\n"
+    "if$ -- 1\n"
+    "int.to.chr$ -- 1\n"
+    "int.to.str$ -- 1\n"
+    "missing$ -- 0\n"
+    "newline$ -- 8\n"
+    "num.names$ -- 0\n"
+    "pop$ -- 0\n"
+    "preamble$ -- 1\n"
+    "purify$ -- 0\n"
+    "quote$ -- 0\n"
+    "skip$ -- 1\n"
+    "stack$ -- 0\n"
+    "substring$ -- 0\n"
+    "swap$ -- 0\n"
+    "text.length$ -- 0\n"
+    "text.prefix$ -- 0\n"
+    "top$ -- 0\n"
+    "type$ -- 0\n"
+    "warning$ -- 0\n"
+    "while$ -- 0\n"
+    "width$ -- 0\n"
+    "write$ -- 7\n"
+    "(There was 1 error message)"
 )
 
-# Resumo: exatamente o literal singular do BibTeX 0.99e para 1 erro, e ele é a
-# ÚLTIMA linha não vazia do arquivo. O plural "(There were N error messages)"
-# é sempre fatal (N erros > 1 jamais é o caso tolerado — inclusive a forma
-# malformada "(There were 1 error messages)").
-_BIBTEX_BLG_SUMMARY = "(There was 1 error message)"
-_BIBTEX_BLG_PLURAL_RE = re.compile(r"\(There were \d+ error messages?\)")
+def _blg_line_pattern(line: str) -> re.Pattern[str]:
+    fragments = line.split(_BLG_PATH_PLACEHOLDER)
+    pattern = _BLG_PATH_PATTERN.join(re.escape(fragment) for fragment in fragments)
+    return re.compile(pattern)
+
+
+_BIBTEX_BLG_TEMPLATE_LINE_RES = tuple(
+    _blg_line_pattern(line) for line in _BIBTEX_BLG_TEMPLATE.split("\n")
+)
+_BIBTEX_BLG_TEMPLATE_RES = re.compile(
+    "\n".join(pattern.pattern for pattern in _BIBTEX_BLG_TEMPLATE_LINE_RES)
+)
 
 
 def _assert_bibtex_only_missing_citations(blg: str) -> None:
-    """Exige que o .blg inteiro (até o EOF) case com a gramática positiva.
+    """Exige que o conteúdo BRUTO do .blg case por inteiro com o template literal.
 
-    A gramática é a estrutura completa do caso positivo real (esqueleto sem
-    ``\\cite``), com apenas caminhos de arquivo e contagens volatilizados.
-    Falha fatal (RuntimeError) se: o resumo singular não for a última linha
-    não vazia; houver resumo plural, duplicado ou ausente; o diagnóstico não
-    ocorrer exatamente 1 vez; ou qualquer linha desviar da gramática (linha
-    desconhecida, ordem impossível, conteúdo após as estatísticas, .blg
-    truncado, "Warning--" inesperado).
+    O template é a cópia literal do .blg positivo real (esqueleto sem
+    ``\\cite``, BibTeX 0.99e, TeX Live 2026, estilo plainnat); os únicos
+    campos voláteis são os caminhos de arquivo ecoados pelo BibTeX. A
+    validação é feita SEM qualquer normalização: terminador CRLF é fatal, EOF
+    sem newline final é fatal e linha em branco (no meio ou no fim) é fatal.
+    Falha fatal (RuntimeError) também para: contagem de linhas diferente de 48
+    ou qualquer linha desviando do template (banner/versão alterados,
+    "Database file" diferente de exatamente um "#1", capacidades diferentes,
+    header de contagens divergente, contagem de built-in diferente, linha
+    desconhecida, ordem impossível, "Warning--", conteúdo após o resumo,
+    .blg truncado).
     """
-    lines = blg.splitlines()
-    # Descarta somente rastro de whitespace no fim do arquivo (newline final);
-    # nada não-vazio além do resumo é tolerado.
-    while lines and not lines[-1].strip():
-        lines.pop()
-    if not lines:
-        raise RuntimeError(".blg vazio: sem conteúdo reconhecível")
-    if lines[-1] != _BIBTEX_BLG_SUMMARY:
+    if "\r" in blg:
         raise RuntimeError(
-            ".blg deve terminar com o resumo singular do BibTeX "
-            f"{_BIBTEX_BLG_SUMMARY!r}; última linha não vazia: {lines[-1]!r}"
+            ".blg com terminador CR/CRLF: fail-closed; o .blg real do BibTeX "
+            "0.99e usa somente LF"
         )
-    plural = _BIBTEX_BLG_PLURAL_RE.search(blg)
-    if plural:
+    if not blg.endswith("\n"):
         raise RuntimeError(
-            f"resumo plural no .blg é sempre fatal (tolerado somente 1 erro): "
-            f"{plural.group(0)!r}"
+            ".blg sem newline final (EOF sem LF): fail-closed; o .blg real do "
+            "BibTeX 0.99e termina com LF"
         )
-    if blg.count(_BIBTEX_BLG_SUMMARY) != 1:
-        raise RuntimeError("resumo do BibTeX duplicado ou ausente no .blg")
-    if sum(1 for line in lines if _BIBTEX_BLG_DIAGNOSIS_RE.fullmatch(line)) != 1:
+    blg_lines = blg.split("\n")
+    blg_lines.pop()  # entrada vazia gerada pelo newline final obrigatório
+    blank = next((i + 1 for i, line in enumerate(blg_lines) if line == ""), None)
+    if blank is not None:
         raise RuntimeError(
-            "diagnóstico 'I found no \\citation commands' ausente ou duplicado no .blg"
+            f".blg com linha em branco (linha {blank}): fail-closed; o .blg "
+            "real do BibTeX 0.99e não tem linhas em branco"
         )
-
-    body = lines[:-1]
-    cursor = 0
-
-    def expect(pattern: re.Pattern[str], stage: str) -> None:
-        nonlocal cursor
-        line = body[cursor] if cursor < len(body) else ""
+    if len(blg_lines) != len(_BIBTEX_BLG_TEMPLATE_LINE_RES):
+        raise RuntimeError(
+            f".blg com {len(blg_lines)} linhas; o template literal do caso "
+            f"positivo real tem {len(_BIBTEX_BLG_TEMPLATE_LINE_RES)}"
+        )
+    for number, (line, pattern, template_line) in enumerate(
+        zip(blg_lines, _BIBTEX_BLG_TEMPLATE_LINE_RES, _BIBTEX_BLG_TEMPLATE.split("\n")),
+        start=1,
+    ):
         if not pattern.fullmatch(line):
             raise RuntimeError(
-                f".blg fora da gramática positiva na etapa {stage!r} "
-                f"(linha {cursor + 1}): {line!r}"
+                f".blg fora do template literal do caso positivo real na linha "
+                f"{number}: {line!r} (esperado: {template_line!r})"
             )
-        cursor += 1
-
-    expect(_BIBTEX_BLG_VERSION_RE, "cabeçalho: versão do BibTeX")
-    expect(_BIBTEX_BLG_CAPACITY_RE, "cabeçalho: capacidade")
-    expect(_BIBTEX_BLG_TOP_AUX_RE, "cabeçalho: arquivo auxiliar")
-    expect(_BIBTEX_BLG_STYLE_RE, "cabeçalho: arquivo de estilo")
-    expect(_BIBTEX_BLG_DIAGNOSIS_RE, "diagnóstico de ausência de citações")
-    expect(_BIBTEX_BLG_DATABASE_RE, "arquivo de base de dados")
-    while cursor < len(body) and _BIBTEX_BLG_DATABASE_RE.fullmatch(body[cursor]):
-        cursor += 1
-    expect(_BIBTEX_BLG_ENTRIES_RE, "estatísticas: entradas")
-    expect(_BIBTEX_BLG_WIZ_RE, "estatísticas: funções wiz_defined")
-    expect(_BIBTEX_BLG_STRINGS_RE, "estatísticas: strings")
-    expect(_BIBTEX_BLG_COUNTS_HEADER_RE, "estatísticas: cabeçalho de contagens")
-    for name, pattern in zip(_BIBTEX_BUILTIN_NAMES, _BIBTEX_BUILTIN_COUNT_LINE_RES):
-        expect(pattern, f"estatísticas: contagem de {name!r}")
-    if cursor != len(body):
-        raise RuntimeError(
-            "conteúdo inesperado após as estatísticas do BibTeX "
-            f"(linha {cursor + 1}): {body[cursor]!r}"
-        )
 
 
 def run_bibtex_tolerant(bibtex_bin: str, base: str, out: Path, env: dict[str, str]) -> None:
@@ -209,11 +205,15 @@ def run_bibtex_tolerant(bibtex_bin: str, base: str, out: Path, env: dict[str, st
 
     O esqueleto da Fase 4 (pré-redação) pode não ter nenhum ``\\cite``; nesse caso
     o bibtex termina com o diagnóstico "I found no \\citation commands" mas ainda
-    grava um .bbl vazio válido. A tolerância é positiva e completa: aceita somente
-    o .blg que case, por inteiro até o EOF, com a gramática do caso positivo real
-    (resumo singular como última linha não vazia, diagnóstico de ausência de
-    citações exatamente 1 vez, estatísticas na ordem observada). Qualquer desvio
-    — resumo plural, resumo duplicado, linha desconhecida, ordem impossível,
+    grava um .bbl vazio válido. A tolerância é um TEMPLATE LITERAL do .blg
+    positivo real: aceita somente o .blg cujo conteúdo bruto case, por inteiro
+    e sem normalização, com o template capturado do caso positivo real (banner/
+    versão 0.99e ancorados, exatamente um "Database file #1", capacidades,
+    estatísticas, 37 contagens de built-in e resumo singular literais; únicos
+    campos voláteis = caminhos de arquivo). Qualquer desvio — banner alterado,
+    "Database file #2"/"#999" ou segundo "#1", capacidades inconsistentes,
+    header de contagens divergente, CRLF, EOF sem newline, linha em branco,
+    resumo plural, resumo duplicado, linha desconhecida, ordem impossível,
     conteúdo após as estatísticas, .blg truncado ou aviso inesperado — torna a
     falha fatal. Avisos (returncode 0) seguem o caminho trivial; citações
     indefinidas são capturadas depois por compile_report no log do pdflatex.
