@@ -18,7 +18,20 @@
 
 \usepackage{natbib} % to cite references by surname and year
 \usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{titlesec}
 \usepackage{fancyhdr}
+
+% Macros de prosa herdadas da Fase 3 (mesmo significado das chaves BibTeX).
+\providecommand{\citeonline}[1]{\citeauthor{#1}~\cite{#1}}
+\providecommand{\code}[1]{\nolinkurl{#1}}
+\setlength{\emergencystretch}{3em}
+
+% Compactação vertical de títulos e listas (padrão da Fase 3; teto orientado de ~6 páginas fora a capa).
+\titlespacing*{\section}{0pt}{1.1ex plus .3ex minus .2ex}{.5ex plus .1ex}
+\titlespacing*{\subsection}{0pt}{.9ex plus .25ex minus .15ex}{.4ex plus .1ex}
+\setlist[itemize]{nosep,leftmargin=1.4em,topsep=2pt}
 \pagestyle{fancy} % Ativar o estilo fancy
 \fancyhf{} % Limpar cabeçalhos e rodapés
 \renewcommand{\headrulewidth}{0pt} % Remover a linha do cabeçalho
@@ -81,16 +94,109 @@
 \label{sec:contexto_avaliacao}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-%isso deve ser removido
-\textit{$<$Escreva o contexto em que a avaliação do projeto foi realizada. Explique brevemente como a solução proposta foi testada e avaliada, bem como os critérios utilizados para medir o sucesso, retomando os procedimentos de avaliação definidos na Fase 2. Indique os cenários de teste, os \textit{baselines} de comparação e as condições de execução dos agentes (modelos de linguagem empregados, ferramentas disponíveis e limites de execução). Reforce a relevância do problema abordado e como a solução se conecta aos Objetivos de Desenvolvimento Sustentável (ODS).$>$}
+A avaliação incide sobre o \textbf{EduAgent-OS v0.1}, sistema multiagente local que coordena cinco agentes (Curador, Bibliotecário, Tutor, Monitor e Planejador) para tutoria ativa e gestão longitudinal de estudos universitários. O problema conecta-se ao \textbf{ODS 4} (Educação de qualidade): ao apoiar a compreensão do material próprio do estudante, a avaliação formativa com abstenção honesta quando a evidência é insuficiente e a conversão de defasagens em planos de estudo viáveis, o sistema endereça apoio pedagógico contínuo e gratuito, operando integralmente \textit{offline} em hardware pessoal acessível --- condição pertinente a contextos com conectividade restrita \cite{sun2025multitutor}.
+
+Os \textbf{procedimentos de avaliação} foram definidos na Fase 2, no mapa da etapa de testagem (\code{fase2/documentos/08_mapa_completo_da_testagem.md}). Esse protocolo especifica: (i) oráculos determinísticos independentes O01--O18, um por família de saída do sistema (transcrição documental, extração de fatos, recuperação, julgamento pedagógico, agenda, iCalendar, efeitos, traces), complementados por anotação humana cega com dois especialistas independentes; (ii) condições comparativas que compartilham modelo, corpus e permissões; (iii) sementes principais 0--4, com separação de RNGs e ordem contrabalanceada; (iv) splits de desenvolvimento/validação/teste com auditoria de parentesco; (v) injeção controlada das falhas F01--F24 por um \textit{FaultController} com exposição registrada; e (vi) gates de \textit{release} sobre thresholds com intervalo de confiança e \textit{bootstrap} pareado por cluster. Os \textbf{critérios de sucesso} desse protocolo --- por exemplo, TSR longitudinal, ausência de violação crítica publicada, $\kappa \ge 0{,}70$ na anotação e \textit{recall} $\ge 0{,}90$ na recuperação --- são \textbf{propostos} no mapa, nunca requisitos fechados nem resultados medidos; nenhum deles foi avaliado nesta entrega.
+
+Os \textbf{baselines considerados} no desenho são a condição multiagente completa (\code{MA_FULL}) contra um agente único equivalente (\code{SA_EQUIVALENT}, com o mesmo modelo, dados e ferramentas) e as ablações \code{MA_NO_LONG_MEMORY}, \code{MA_NO_COMPACTION}, \code{MA_ALL_SKILLS} e \code{MA_REDUCED_SKILL}. Essas condições foram especificadas, porém \textbf{não foram executadas}: o \textit{harness} comparativo da etapa 8 não foi implementado e a campanha comparativa está fora do escopo desta entrega, que não reporta, portanto, nenhum resultado comparativo entre condições.
+
+As \textbf{condições de execução reais} seguem o \code{manifest.json} congelado: modelo de linguagem Bonsai 2 27B (quantização PTQ1\_0, 1,75 bpw; SHA-256 \code{53107f...ee3}) em modo \textit{non-thinking} (sampling $0{,}7/0{,}8/20/\mathrm{min\_p}{=}0$, presence $1{,}5$), admitido pelo gate G1--G8 da Fase 3 \citeonline{bonsai2}; \textit{embedder} denso BGE-M3 com revisão pinada \citeonline{m3}; extração documental pelo Docling 2.141.0 \cite{docling}; solver CP-SAT do OR-Tools 9.15.6755 \cite{google2024cpsat}; persistência SQLite 3.53.1 em WAL \cite{sqlitewal}; Python 3.12.13, com dependências fixadas por \code{uv.lock}. A execução ocorreu em CPU/GPU locais (Intel i5-9400F, 32 GiB; GPU RTX 3060), sem rede externa --- o conector de busca permanece \code{CONNECTOR_DISABLED} por decisão registrada --- e com \code{timezone: null} (operação em UTC, pendente de confirmação explícita).
+
+Três \textbf{cenários de teste} foram efetivamente executados e fundamentam a Seção~\ref{sec:resultados}: (i) a bateria determinística de agenda sobre 100 instâncias sintéticas com viabilidade e ótimo conhecidos por construção, mais 6 casos de borda estrutural; (ii) o ensaio longitudinal \textit{offline} protocolado em 16 passos (do \textit{setup} à auditoria de traces), incluindo recuperação de \textit{crash} por SIGKILL, \textit{checkpoint}, \textit{backup/restore} e gates de confirmação humana; e (iii) a suíte de testes automatizados \code{pytest} da raiz do repositório, que cobre contratos, gates de rota e invariantes de efeitos. A admissão do modelo pelo gate G1--G8 é precondition herdada da Fase 3 e não é recontabilizada como resultado desta fase.
+
+Declaração explícita de \textbf{escopo parcial}: esta é uma campanha parcial, sem avaliadores humanos. (a) O ouro humano não foi produzido --- dois avaliadores independentes cegos não estavam disponíveis e anotadores inexistentes não foram simulados (registro em \code{eval/annotation/README.md} e no plano 06, task 003); em consequência, consultas, tentativas, trajetórias longitudinais e casos de falha F01--F24 têm contagem real \textbf{zero} contra as metas propostas de 120 consultas e 120 tentativas por \textit{split}, 40 trajetórias e $\ge$10 casos por falha (\code{eval/datasets/contagens-vs-metas.md}). (b) O \textit{harness} completo da etapa 8 (oráculos O01--O18, \code{SUTAdapter}, \textit{runner} pareado, \textit{FaultController}, \textit{bootstrap}/IC) não foi implementado (plano 08, tasks pendentes). (c) Ablações e baselines comparativos não foram executados. A evidência executável restante sustenta apenas conclusões delimitadas: propriedades determinísticas verificáveis contra oráculos conhecidos por construção (bateria de agenda), comportamento funcional e \textit{fail-closed} dos agentes sob protocolo mecanizado (ensaio longitudinal) e conformidade de contratos e invariantes (suíte automatizada). Nenhuma conclusão de qualidade pedagógica, eficácia comparativa ou generalização estatística é alegada; onde não há execução, a ausência é declarada como ausência, sem estimativa.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Resultados Experimentais}
 \label{sec:resultados}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-%isso deve ser removido
-\textit{$<$Apresente os resultados experimentais obtidos. Utilize métricas quantitativas e qualitativas para demonstrar a efetividade da solução proposta. Resultados quantitativos podem incluir gráficos, tabelas e números que demonstram o impacto e a eficácia da solução (por exemplo, taxa de sucesso na tarefa, precisão, correção do uso de ferramentas, número de interações entre os agentes, custo e latência). Os resultados qualitativos podem incluir \textit{feedback} de usuários alvo, observações sobre o comportamento dos agentes, exemplos de execução e benefícios intangíveis percebidos no contexto da ODS escolhida. Descreva detalhadamente como esses resultados foram obtidos e o que eles indicam em relação ao cumprimento dos objetivos do projeto.$>$}
+Os resultados abaixo reportam exclusivamente o que foi executado com evidência rastreável; a consolidação completa, com comandos de reprodução e evidência bruta, está em \code{eval/RESULTADOS-FASE4.md}. As Seções~\ref{sec:res-bateria}--\ref{sec:res-suite} apresentam os resultados quantitativos; a Seção~\ref{sec:res-qualitativos}, observações qualitativas de comportamento. Nenhum threshold ou meta do protocolo da Fase 2 é reportado como resultado medido; as latências são medidas observadas de uma execução local, não \textit{benchmarks} controlados.
+
+\subsection{Bateria determinística de agenda}
+\label{sec:res-bateria}
+
+O conjunto (\code{eval/datasets/agenda/}) contém 100 instâncias sintéticas com viabilidade e ótimo conhecidos \textbf{por construção} (verificador EDF exato do gerador, semente mestra 0, divisão 40/20/40 por família) e 6 casos de borda estrutural; os SHA-256 dos arquivos foram conferidos contra \code{eval/datasets/agenda/manifesto.json} na execução. O driver (\code{eval/bateria_agenda.py}) submete cada instância ao solver real do sistema com orçamento de 10~s por caso, semente 0 e grade de 30~min (igual à grade do conjunto) e confere o resultado com um verificador independente embutido.
+
+\textbf{Desvio declarado do protocolo.} A bateria invoca \code{eduagent.services.scheduling.solve\_schedule} por import direto da camada de serviço --- a mesma função que o nó do solver do Planejador invoca no fluxo real --- com CP-SAT real e sem LLM, e não o fluxo ponta a ponta CLI/API exigido pelo enunciado original. O desvio é declarado formalmente, não é recurso silencioso: a entrada sintética não é exprimível na superfície pública (a CLI \code{plan} aceita apenas \code{--session}; a API deriva demandas do domínio persistido e ignora problema sintético no \textit{payload} --- tentativas documentadas em \code{eval/RESULTADOS-FASE4.md}, §1.1), e exprimi-la exigiria modificar \code{eduagent/}, intocável nesta fase. A concordância medida é, portanto, do solver real sob entrada isomórfica, não do fluxo ponta a ponta. Como o CP-SAT não consome LLM, o modelo Bonsai 2 não está no laço desta bateria por desenho.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Bateria de agenda --- concordância esperado $\times$ observado por família, modo emulado (evidência: \code{eval/RESULTADOS-FASE4.md}, §1.1).}
+\label{tab:bateria}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Família (split)} & \textbf{Executados} & \textbf{Concordantes} & \textbf{Divergentes} \\
+\midrule
+f01-janela-unica (dev) & 10 & 10 & 0 \\
+f02-duas-janelas (dev) & 10 & 10 & 0 \\
+f03-densidade-baixa (dev) & 10 & 10 & 0 \\
+f04-densidade-alta (dev) & 10 & 10 & 0 \\
+f05-demanda-total (val) & 10 & 10 & 0 \\
+f06-prazos-justos (val) & 10 & 10 & 0 \\
+f07-limite-diario-ativo (test) & 10 & 10 & 0 \\
+f08-inviavel-marginal (test) & 10 & 10 & 0 \\
+f09-multi-atividade (test) & 10 & 10 & 0 \\
+f10-janelas-esparsas (test) & 10 & 10 & 0 \\
+\midrule
+\textbf{Total} & \textbf{100} & \textbf{100} & \textbf{0} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A taxa de concordância esperado $\times$ observado é \textbf{100/100 (1,0)} sobre os casos efetivamente executados, com a regra: viável por construção implica status \code{OPTIMAL}/\code{FEASIBLE} sem demandas não alocadas; inviável implica \code{INFEASIBLE}. Nas 10 instâncias \code{f05-demanda-total} (ótimo por construção) o \textit{makespan} observado igualou o mínimo registrado (ex.: 5100 e 5760 min). A latência por caso (solver $+$ verificador) ficou entre 17,6 ms e 1010,2 ms, com média de 170,1 ms; a reexecução de confirmação, com driver inalterado, reproduziu 100/100 e os mesmos valores-chave, com latências de 14,3 ms a 1133,3 ms (média 166,4 ms) --- variação esperada de medidas observadas (evidência: \code{eval/RESULTADOS-FASE4.md}, §1.1).
+
+Em observação secundária, sob mapeamento atividade$\to$demanda única (blocos contíguos, sem intercalação de \textit{chunks}), 96/100 casos retornaram \code{INFEASIBLE} e 4/100 \code{OPTIMAL}, com os mesmos IDs nas duas execuções. A divergência é semântica e esperada: o oráculo do conjunto é preemptivo em \textit{chunks} de 30 min, enquanto o solver do sistema coloca blocos contíguos; o número quantifica o vão entre os dois modelos de colocação --- resultado observado, não defeito de execução.
+
+Dos 6 casos de borda estrutural, 4 concordaram com a especificação estrutural: prazo em meio-\textit{slot} (\code{OPTIMAL}, fim máximo 600 min); duração não múltipla do \textit{slot} (reserva integral de 30 min, minutos nunca reduzidos); ciclo de dependências (rejeição tipada \code{SCHEMA_INVALID}, nunca plano aprovado); e prazo na borda com demanda exata (único cronograma possível alocado). Os 2 restantes registraram ausências parciais declaradas: o mecanismo \textit{incumbent-UNKNOWN} não é aceito como entrada do solver (a instância base e uma sonda de orçamento mínimo retornaram \code{OPTIMAL}; degradação com provas parciais não exercitada) e a transição DST não é exercitada com \code{timezone: null} (viabilidade observada em UTC) --- evidência: \code{eval/RESULTADOS-FASE4.md}, §1.1.
+
+\subsection{Ensaio longitudinal \textit{offline}}
+\label{sec:res-ensaio}
+
+O ensaio (\code{eval/ensaio_longitudinal.py}; relatório \code{eval/relatorio-testes-mvp.md}) executa um protocolo mecanizado de 16 passos (0--15) sobre o sistema real --- Bonsai 2, BGE-M3 e Docling reais, sem rede externa. O estatuto do documento original é preservado: é evidência de \textbf{aceite funcional}, não medição de qualidade. A Tabela~\ref{tab:ensaio} sintetiza o resultado observado por passo; as correções motivadas pelo ensaio (7 achados corrigidos) e os impedimentos registrados (OCR seletivo, 0 citações, comparativo \textit{thinking} não executado, \code{timezone: null}) valem como registrados no documento original (\code{eval/relatorio-testes-mvp.md}, §2.1--2.2).
+
+\begin{table}[htbp]
+\centering\scriptsize
+\caption{Ensaio longitudinal \textit{offline} --- resultado observado por passo (evidência: \code{eval/relatorio-testes-mvp.md}, §2).}
+\label{tab:ensaio}
+\begin{tabular}{@{}p{2.1cm}p{13.4cm}@{}}
+\toprule
+\textbf{Passo} & \textbf{Resultado observado} \\
+\midrule
+0--1 \code{setup}/\code{doctor} & Fixture mecânica no domínio (privilégio de \textit{harness} registrado); modelo \code{configured}; SQLite WAL íntegro; \code{timezone: null}. \\
+2 \code{ingest} & Extração real pelo Docling em subprocesso (\textit{spawn}, \code{RLIMIT\_AS} 4 GiB); 2 fatos ambíguos levados ao gate de confirmação; índice denso BGE-M3 publicado (28 s) e ativado só após indexação completa. \\
+3 \code{ask} & Turno \textit{explain} com Bonsai 2 real: completado e ancorado no documento; 0 citações emitidas (observado). \\
+4--5 \code{practice}/\code{hint} $\times$2 & Item de quiz publicado com gabarito e rubrica separados; pistas graduadas nível 1$\to$2 com item pendente preservado entre invocações (\textit{checkpoint}). \\
+6--7 \code{submit}/2º ciclo & Monitor \textbf{absteu} (\code{FORMAL\_DIVERGENCE}, \textit{fail-closed}); o reparo do Tutor convergiu para rubrica de 1 critério, tornando o item avaliável. \\
+8 \code{submit-known} & Gabarito lido do domínio $\to$ \code{correct}; tópico atualizado para \code{mixed} (não \code{favorable}, que exige 3 acertos independentes de famílias distintas). \\
+9--10 \code{plan}/\code{approve} & 3 demandas $\to$ \textit{interrupt} de confirmação; solver \code{OPTIMAL} nas 5 etapas lexicográficas; aprovação commitada com \textit{digest}. \\
+11 \code{export} & ICS RFC 5545 (3 VEVENTs, UTC, UIDs estáveis). \\
+12 \code{cancel} & Terminal \code{cancelled} com reconciliação de efeitos iniciados. \\
+13 \code{crash} & SIGKILL em turno em voo $\to$ integridade verificada $\to$ novo turno completou na mesma sessão (\textit{checkpoint} persistido, sem commit duplicado). \\
+14 \code{backup}/\code{restore} & \textit{Restore} verificado em diretório novo: integridade, migrações e tombstones conferidos. \\
+15 \code{trace}/\code{state} & 30 traces com \textit{spans}; 16 operações \code{committed}; \code{domain\_revision} 22. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Suíte de testes automatizados}
+\label{sec:res-suite}
+
+A suíte raiz (\code{uv run pytest tests/}), observada em 28/11/2026, apresenta \textbf{635 testes aprovados e 6 falhas} (43 s). As 6 falhas são \textbf{pré-existentes} à entrega: concentram-se em comportamento alterado pelo commit \code{cf263c5} (teto de caracteres no \textit{chunking} e parâmetro \code{on\_progress} no subprocesso Docling, 15/11/2026) sem atualização correlata dos testes --- \code{test_task006_ingestion.py} (3), \code{test_task007_retrieval.py} (2) e \code{test_task017_congelamento.py} (1). Corrigi-las exigiria tocar \code{eduagent/} ou \code{tests/}, fora do escopo desta fase; a pendência está registrada, não silenciada, e não é atribuída como defeito desta entrega. Em cobertura, a suíte exercita os gates funcionais do sistema: resolução de citações documentais, recibo e versionamento de toda escrita, recusa de plano sem validação do verificador independente, exportação ICS somente após confirmação de plano, bloqueio de tutoria sem modelo admitido (\code{MODEL\_NOT\_ADMITTED}), preservação de sessão entre invocações e recuperação pós-\textit{crash} (evidência: \code{eval/relatorio-testes-mvp.md}, §3).
+
+\subsection{Resultados qualitativos}
+\label{sec:res-qualitativos}
+
+Quatro comportamentos observados no ensaio longitudinal ilustram o desenho \textit{fail-closed} dos agentes, com efeito direto no valor pedagógico pretendido (ODS 4):
+
+\begin{itemize}
+\item \textbf{Abstenção do Monitor.} Diante de rubrica multicritério em item determinístico, o Monitor absteve (\code{FORMAL\_DIVERGENCE}) em vez de aprovar parcialmente: nada foi escrito no estado de competência sem julgamento decidível. O ciclo de reparo do Tutor convergiu para rubrica de critério único.
+\item \textbf{Pistas graduadas.} Invocações sucessivas de \textit{hint} elevaram o nível $1\to2$ com o item pendente preservado entre turnos, sustentando andaime decrescente sem revelar a solução \cite{wang2023voyager}.
+\item \textit{Interrupt} \textbf{de confirmação do Planejador.} O plano só é resolvido e aprovado após interrupção explícita de confirmação; a aprovação foi commitada com \textit{digest}, o solver retornou \code{OPTIMAL} nas 5 etapas lexicográficas e a exportação ICS respeitou a RFC 5545 \cite{lgstate,desruisseaux2009icalendar}.
+\item \textbf{Citação e abstinência do Tutor.} No turno \textit{explain} o modelo não emitiu citações (observado); o validador recusa citação não resolvível e a ausência de citação não gera citação fictícia --- a resposta permaneceu ancorada no documento, sem suporte inventado.
+\end{itemize}
+
+Qualitativamente, a interface web local (\code{ui/}, no estado atual da branch) mantém a operação offline com zonas de estudo e temporizador que exige confirmação explícita antes de registrar atividade, coerente com os mesmos gates de confirmação do núcleo multiagente. Essas observações são de comportamento em execução real; não constituem \textit{feedback} de usuários, que não foi coletado (ausência declarada na Seção~\ref{sec:contexto_avaliacao}).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Discussão}

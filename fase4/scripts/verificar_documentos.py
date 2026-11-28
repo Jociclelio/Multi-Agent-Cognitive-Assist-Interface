@@ -26,7 +26,10 @@ SECTIONS_WITH_PLACEHOLDER = REQUIRED_SECTIONS + [APPENDIX_TITLE]
 # Seções já redigidas (instruções do template removidas e conteúdo escrito).
 # As tasks de redação (003/004) movem para cá o nome da seção ao preenchê-la;
 # o verificador passa então a exigir que não reste nenhum marcador de template.
-FILLED_SECTIONS: set[str] = set()
+FILLED_SECTIONS: set[str] = {
+    "Contexto da Avaliação",  # task 003
+    "Resultados Experimentais",  # task 003
+}
 
 REQUIRED_LABELS = [
     "sec:contexto_avaliacao",
