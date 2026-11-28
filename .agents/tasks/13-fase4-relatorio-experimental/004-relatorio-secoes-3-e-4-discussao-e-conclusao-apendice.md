@@ -1,6 +1,6 @@
 # Task 004: Relatório — Seções 3 e 4 (Discussão e Conclusão) e Apêndice
 
-Estado: aguardando revisão
+Estado: aguardando subtask (corrigir — subtask 004-1)
 Depende de: 003
 Origem: nenhuma
 
@@ -41,13 +41,13 @@ Restrições: análise crítica honesta — não reivindicar conclusões que a e
 4/10 — Material rico e bem delimitado (7 correções do ensaio como estudos de caso de falha), sem risco de dado novo; a maior dificuldade foi analítica, manter o estatuto da evidência sem inflar conclusões, seguida da investigação da falha do smoke oficial (regex de contagem de páginas × quebra de linha do log do pdflatex), que exigiu diagnóstico e registro sem contorno e sem tocar `gerar_entrega.py` (fora do escopo de arquivos da task).
 
 ### Revisão
-- Orquestrador: —
-- Alvo: <SHAs da entrega e versão do registro revisado>
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: <síntese dos achados, evidências, divergências e Corretude pendente>
-- Decisão: <fechar | corrigir | reiniciar | repartir; pendente se bloqueada>
-- Reversão: <SHA ou não se aplica>
-- Próximo passo: <subtasks em ordem ou próxima task liberada>
+- Orquestrador: GLM-5.3-Flash (sd2), task-master da sessão `13-fase4 | master`; rodada paralela de 3 revisores independentes read-only.
+- Alvo: base `1ce0f46d2468bc24d9e57132035bf01203a9f3be`; entrega `4900346f29768ec1faa241328912a5f510009d44`; registro `0a5827af5449e667d15facdee286f43435042108`.
+- Avaliações: GPT-6 Luna (openai/gpt-6-luna): 9/10; GLM-5.3-Flash (sd2/GLM-5.3-Flash): 9,5/10; GPT-5.6 Terra (openai/gpt-5.6-terra): 8,5/10.
+- Nota final: 8,5/10 — não é média automática. Entrega forte: Discussão analítica (discute, não re-lista), Apêndice conferido célula a célula contra as fontes pelos revisores, compilação limpa (11 páginas, 0 undefined/overfull), verificador passed, ajuste herdado da 003 aplicado com fonte conferida, isolamento perfeito.
+- Parecer: 2/3 (`fechar`) contra 1/3 (`corrigir`) — decidido como `corrigir` porque a task 004 proíbe literalmente "reivindicar conclusões que a evidência não sustenta", e os três revisores convergem (com severidade decrescente) em formulações que excedem a evidência: R004-01 (Terra, médio) — a Conclusão (`fase4_relatorio_experimental.tex:229`) atribui causalidade/comparação ("o valor agregado... não esteve no poder de geração do modelo"; "foi essa infraestrutura, e não o modelo") que a própria entrega declara não avaliada (sem `MA_FULL`×`SA_EQUIVALENT` nem ablações, linhas 101/216); R004-02 (Terra)/A1 (GLM) — "latência compatível com uso interativo" (`:208`) sem critério de aceitabilidade; A1 (Luna) — "modo de falha dominante de sistemas com modelos de linguagem" (`:210`) generaliza além do observado. A2 (GLM, baixo): "sete achados" anunciados, 6 detalhados em prosa (o 4º só na tabela do Apêndice) — aceitável, registrar. A3 (GLM): escolha editorial do Apêndice (bordas + correções + ausências; log-resumo já é a Tabela 2) — coerente com o caráter opcional. Impedimento pré-existente do smoke oficial (regex de páginas) não penalizado — em correção paralela 002-6.
+- Decisão: corrigir
+- Reversão: não se aplica — entrega preservada; 004-1 é revisão textual pontual dos enunciados analíticos.
+- Próximo passo: subtask `004-1-correcao-enunciados-analiticos.md` (pendente); depois, família 004 fechada e 005 liberada (que também depende da 002-6).
 
 Plano: [plan.md](../../plans/13-fase4-relatorio-experimental/plan.md)
