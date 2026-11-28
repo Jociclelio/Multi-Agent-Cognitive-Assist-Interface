@@ -1,6 +1,6 @@
 # Task 002-2: Correção da 002-1 — tolerância de bibtex positiva/estrita
 
-Estado: aguardando revisão
+Estado: aguardando subtask (corrigir — subtask 002-3)
 Depende de: 002-1
 Origem: 002-1 (correção)
 
@@ -56,13 +56,13 @@ Restrições INVIOÁVEIS: `fase4/template-fase4.tex`, `fase4/fase4_relatorio_exp
 3/10 — A parte por contagem foi direta (resumo capturado empiricamente com BibTeX real 0.99e: singular `(There was 1 error message)` / plural `(There were N error messages)`). A decisão de desenho foi o que fazer com o caso adversário do revisor quando ele carrega resumo de **1** erro (diagnóstico + `Unexpected fatal parser condition`): contagem sozinha não rejeita. Resolvido com gramática positiva do corpo do `.blg` (whitelist de linhas benignas + diagnóstico exatamente 1×), que rejeita qualquer resíduo sem recorrer a lista negativa — custo é fail-closed para formatos de aviso/erro não observados (ex.: avisos multilinha), aceito como filosofia do projeto e documentado no código. Casos 5–7 do harness cobrem as variantes sintéticas (resumo 2 erros, resumo 1 erro e blg truncado).
 
 ### Revisão
-- Orquestrador: —
-- Alvo: <SHAs da entrega e versão do registro revisado>
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: <síntese dos achados, evidências, divergências e Corretude pendente>
-- Decisão: <fechar | corrigir | reiniciar | repartir; pendente se bloqueada>
-- Reversão: <SHA ou não se aplica>
-- Próximo passo: <subtasks em ordem ou próxima task liberada>
+- Orquestrador: GLM-5.3-Flash (sd2), task-master da sessão `13-fase4 | master`; rodada paralela de 3 revisores independentes read-only.
+- Alvo: base `1f3c15c`; entrega `e662572754a164697aeabc7171fb932692073ba5`; registro `2f592628a2f97ba9f1ff39468028c6ba4ed19999`.
+- Avaliações: GPT-6 Luna (openai/gpt-6-luna): 6/10; GLM-5.3-Flash (sd2/GLM-5.3-Flash): 9/10; GPT-5.6 Terra (openai/gpt-5.6-terra): 7/10.
+- Nota final: 7/10 — não é média automática. O objetivo central foi alcançado: o caso adversário R002-1R da rodada anterior (diagnóstico + erro não catalogado) agora é rejeitado, confirmado por 3 revisores com contraprovas (inclusive com resumo de 1 erro), e todos os negativos reais (malformada, base inexistente, estilo inválido, blg truncado, contexto `---line N`, diagnóstico duplicado) continuam rejeitados; o positivo real e o smoke seguem verdes.
+- Parecer: 2/3 (`corrigir`) contra 1/3 (`fechar`). Os três revisores encontraram os MESMOS buracos residuais — divergem apenas no modelo de ameaça (GLM: exploráveis só por `.blg` sintético que mente sobre a própria estrutura, nunca emitido pelo BibTeX 0.99e real; Luna/Terra: a classe de tolerância excessiva é justamente o que a subtask devia eliminar). Decidi como `corrigir` porque o predicado descumpre a especificação da própria subtask ("qualquer resíduo de erro não reconhecido → falha fatal"): (i) sufixo arbitrário após o diagnóstico é aceito (`---.*` sem âncora — `I found no \citation commands---Unexpected fatal parser condition` passa; Terra T1, Luna N1); (ii) todo o conteúdo a partir do primeiro `You've used` é descartado — erro fatal pós-estatísticas e resumo duplicado `(There was 1 error message)` ×2 são aceitos (Luna N1, GLM A6, Terra T1); (iii) `(There were 1 error messages)` é aceito contra o comentário do código (Terra). Achado adicional do GLM (A7, baixo): wildcard `Warning--.*` absorve linhas de skip — confiança residual no auto-relato do BibTeX. Observação documental do GLM: a tabela de evidências do executor (caso 2) é imprecisa — a rejeição da bib malformada veio por estrutura, não por contagem 2.
+- Decisão: corrigir
+- Reversão: não se aplica — entrega preservada; 002-3 deve eliminar a classe de defeito de forma terminável (gramática positiva completa até o EOF, âncora no formato real do diagnóstico, resumo único e terminal).
+- Próximo passo: subtask `002-3-correcao-gramatica-blg-completa.md` (pendente); após o quórum dela, família 002 fechada libera 003.
 
 Plano: [plan.md](../../plans/13-fase4-relatorio-experimental/plan.md)
