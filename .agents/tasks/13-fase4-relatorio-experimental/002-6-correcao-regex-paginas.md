@@ -1,6 +1,6 @@
 # Task 002-6: Correção da 002-5 — regex de contagem de páginas tolera quebra de linha
 
-Estado: aguardando revisão
+Estado: fechada (fechar)
 Depende de: 002-5
 Origem: 002-5 (correção — defeito latente descoberto por uso real na task 004)
 
@@ -61,13 +61,13 @@ Restrições INVIOÁVEIS: `fase4/template-fase4.tex`, `fase4/fase4_relatorio_exp
 2/10 — Correção em si trivial, mas o caso sintético "( pages" revelou que o exemplo exato da task (`([\d\s]+?)`) deixaria passar grupo vazio como `ValueError` em vez do `RuntimeError` contratado; exigiu refinar a regex para `(\d[\d\s]*?)` e documentar o desvio. Harness de teste feito para extrair a regex do próprio módulo, evitando validar uma cópia divergente.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: <SHAs da entrega e versão do registro revisado>
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: <síntese dos achados, evidências, divergências e Corretude pendente>
-- Decisão: <fechar | corrigir | reiniciar | repartir; pendente se bloqueada>
-- Reversão: <SHA ou não se aplica>
-- Próximo passo: <subtasks em ordem ou próxima task liberada>
+- Orquestrador: GLM-5.3-Flash (sd2), task-master da sessão `13-fase4 | master`; rodada paralela de 3 revisores independentes read-only.
+- Alvo: base `b15ca0082661880017fb2475b9432948a29a9dca`; entrega `7935cf534416d2d8592bb9600a3087780e72f09b`; registro `64d9ff49441806a0dfd2505c8cd2dcd41ba5ef9f`.
+- Avaliações: GPT-6 Luna (openai/gpt-6-luna): 9/10; GLM-5.3-Flash (sd2/GLM-5.3-Flash): 9/10; GPT-5.6 Terra (openai/gpt-5.6-terra): 10/10.
+- Nota final: 9/10 — não é média automática. Correção mínima e correta no ponto exigido, com desvio documentado e justificado do exemplo da task (`(\d[\d\s]*?)` em vez de `([\d\s]+?)` — evita `ValueError` em grupo vazio e preserva o `RuntimeError` contratado).
+- Parecer: unânime `fechar`. Verificação independente: 18 casos adversários próprios do GLM (contagens 1/2/3 dígitos, quebras múltiplas, tabs internos, lixo, negativo, singular, dígitos pós-"pages" sem vazamento) — todos conformes; Terra chamou `compile_report` do módulo real com logs fabricados e compilação mockada; smoke oficial real → `passed`, `total_pages: 11` (o log real exibe o caso-defeito `"(1\n1 pages"`), `verificar_documentos.py` → `passed`; gate `_assert_bibtex_only_missing_citations` e leitura `read_bytes().decode` intocados no diff. Único achado residual (A1 GLM, baixo, sem consequência prática): a regex nova não exige whitespace entre o número e "pages" — produtor único e conhecido do log, registrado como robustez opcional futura. Ressalva de Luna sobre isolamento de `ui/` refere-se ao estado compartilhado da árvore (arquivos alheios não rastreados), não ao commit revisado — `git diff` do alvo confirma isolamento.
+- Decisão: fechar
+- Reversão: não se aplica
+- Próximo passo: família 002 (002 + 002-1…002-6) RESOLVIDA; task 005 liberada quando a família 004 (004 + 004-1) fechar.
 
 Plano: [plan.md](../../plans/13-fase4-relatorio-experimental/plan.md)
