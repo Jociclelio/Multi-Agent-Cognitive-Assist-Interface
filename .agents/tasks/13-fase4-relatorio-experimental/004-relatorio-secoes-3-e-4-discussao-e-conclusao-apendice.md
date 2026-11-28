@@ -1,6 +1,6 @@
 # Task 004: Relatório — Seções 3 e 4 (Discussão e Conclusão) e Apêndice
 
-Estado: aguardando subtask (corrigir — subtask 004-1)
+Estado: resolvida por subtasks (família 004 fechada: 004 + 004-1 + 004-2; nota final da entrega original 8,5/10 com decisão corrigir preservada no histórico)
 Depende de: 003
 Origem: nenhuma
 

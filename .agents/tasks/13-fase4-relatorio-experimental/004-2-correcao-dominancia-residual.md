@@ -1,6 +1,6 @@
 # Task 004-2: Correção da 004-1 — oração residual de dominância na Conclusão
 
-Estado: aguardando revisão
+Estado: fechada (fechar)
 Depende de: 004-1
 Origem: 004-1 (correção — fecha a família 004)
 
@@ -44,13 +44,13 @@ Restrições INVIOÁVEIS: `fase4/template-fase4.tex`, `fase4/references.bib`, `f
 1/10 — Ajuste de uma oração com formulação sugerida pelos revisores; a única atenção foi calibrar a oração para descrever a distribuição observada sem reintroduzir atribuição causal, e a verificação da fonte (`eval/relatorio-testes-mvp.md`, §2.1) confirmou "a maioria" (6 de 7 achados).
 
 ### Revisão
-- Orquestrador: —
-- Alvo: <SHAs da entrega e versão do registro revisado>
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: <síntese dos achados, evidências, divergências e Corretude pendente>
-- Decisão: <fechar | corrigir | reiniciar | repartir; pendente se bloqueada>
-- Reversão: <SHA ou não se aplica>
-- Próximo passo: <subtasks em ordem ou próxima task liberada>
+- Orquestrador: GLM-5.3-Flash (sd2), task-master da sessão `13-fase4 | master`; rodada paralela de 3 revisores independentes read-only.
+- Alvo: base `9f06272`; entrega `c7a0d593b12d840f5c2b01a137561b9f236f47a6`; registro `92c5db2348662d45d6cabfce3deed787847af45e`.
+- Avaliações: GPT-6 Luna (openai/gpt-6-luna): 9/10; GLM-5.3-Flash (sd2/GLM-5.3-Flash): 9/10; GPT-5.6 Terra (openai/gpt-5.6-terra): 9/10.
+- Nota final: 9/10 — não é média automática. Correção de uma oração, exatamente no alvo: a contradição interna do parágrafo `:229` foi eliminada (distribuição observada com fonte `eval/relatorio-testes-mvp.md` §2.1 — 6/7 achados de orquestração, "a maioria" é preciso; dominância causal e retorno declarados não medidos), frase "nenhuma atribuição causal" intacta, diff de 1 linha, compilação 11 páginas limpa, verificador passed.
+- Parecer: unânime `fechar`. Varredura de resíduos pelos três revisores não encontrou outra atribuição de dominância/causalidade introduzida pela edição. Residual registrado (R0042-01, Terra, médio, PRÉ-EXISTENTE na base e FORA do diff): `:212` afirma que a orquestração "domina o custo de integração" — GLM a classifica como atribuída à literatura (`\citeonline{hong2024metagpt}`), Terra considera a dominância geral não estabelecida pela referência; Terra recomenda tarefa separada (alterá-la na 004-2 violaria o escopo de uma oração). Registrada ao master como item residual opcional — não é medida de campanha nem fabricação de resultado. Observação do GLM (A1, baixo, registro): a evidência C3 do registro cita o verificador `fase2/` com métricas dele em vez do `fase4/` (ambos passam) — emenda documental, sem reabrir a família. Nota: o executor relatou "indícios de replay" nos commits; verificação direta do master (`git log`, `git branch --contains`) não encontrou duplicidade — commits únicos na branch.
+- Decisão: fechar
+- Reversão: não se aplica
+- Próximo passo: família 004 (004 + 004-1 + 004-2) RESOLVIDA; task 005 liberada (última do plano).
 
 Plano: [plan.md](../../plans/13-fase4-relatorio-experimental/plan.md)
