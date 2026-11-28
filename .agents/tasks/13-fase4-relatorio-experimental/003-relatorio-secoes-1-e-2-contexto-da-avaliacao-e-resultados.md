@@ -1,6 +1,6 @@
 # Task 003: Relatório — Seções 1 e 2 (Contexto da Avaliação e Resultados Experimentais)
 
-Estado: aguardando revisão
+Estado: fechada (fechar)
 Depende de: 001, 002
 Origem: nenhuma
 
@@ -41,13 +41,13 @@ Restrições: prosa portuguesa acadêmica (padrão das fases anteriores); nenhum
 5/10 — A rastreabilidade número a número foi direta (fonte única `eval/RESULTADOS-FASE4.md` bem estruturada); a dificuldade concentrou-se em (i) descrever o DESVIO DECLARADO do modo de execução da bateria com honestidade sem desqualificar o resultado, (ii) comprimir para o teto orientado de ~6 páginas (resolvido com compactação tipográfica da Fase 3: 8 → 7 páginas) e (iii) enquadrar as 6 falhas pré-existentes do pytest como pendência sem atribuí-las à entrega.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: <SHAs da entrega e versão do registro revisado>
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: <síntese dos achados, evidências, divergências e Corretude pendente>
-- Decisão: <fechar | corrigir | reiniciar | repartir; pendente se bloqueada>
-- Reversão: <SHA ou não se aplica>
-- Próximo passo: <subtasks em ordem ou próxima task liberada>
+- Orquestrador: GLM-5.3-Flash (sd2), task-master da sessão `13-fase4 | master`; rodada paralela de 3 revisores independentes read-only.
+- Alvo: base `633966d84d9a8e487feb1ca33fcddfd1671054ef`; entrega `a7b51525ba360d5cc417daddae40c1ccf5247a2d`; registro `10949060a2bd02a14538bce3a61bdaad12f6eaea`.
+- Avaliações: GPT-6 Luna (openai/gpt-6-luna): 9/10; GLM-5.3-Flash (sd2/GLM-5.3-Flash): 9/10; GPT-5.6 Terra (openai/gpt-5.6-terra): 10/10.
+- Nota final: 9/10 — não é média automática. Seções 1–2 completas, rastreabilidade número a número confirmada independentemente pelos três revisores contra `eval/RESULTADOS-FASE4.md` e `eval/relatorio-testes-mvp.md`; estatuto honesto (desvio do modo de execução declarado no texto; critérios do mapa rotulados propostos; ausências como ausência; pytest 635/6 como pendência atribuída a `cf263c5`); compilação limpa (7 páginas; 0 undefined, 0 overfull); verificador passed.
+- Parecer: unânime `fechar`. Achados residuais, todos baixos e não bloqueantes: N1 (GLM) — afirmação de condições "CPU/GPU locais" sem fonte pontual citada para o uso efetivo de GPU (o manifesto registra o hardware no contexto do gate 002 CPU-only); sugestão: ajustar na 004/005 para "hardware local registrado no manifesto" ou citar a fonte. N2 (GLM) — `\bibliographystyle{plainnat}` herdado da base (decisão da task 002, fallback por ausência de `aasjournal.bst`), não é mudança desta entrega. N3 (GLM) — limites numéricos de execução aparecem na Seção 2 em vez da Seção 1; cobertura adequada em conjunto. Luna observou ambiguidade na leitura do limite orientado de páginas (7 no total = capa + 5 conteúdo + referências; dentro do teto de ~6 fora a capa). Nenhuma divergência essencial entre revisores.
+- Decisão: fechar
+- Reversão: não se aplica
+- Próximo passo: task 004 liberada (Seções 3–4: Discussão e Conclusão + Apêndice); incluir o ajuste opcional N1 na redação da 004/005 se tocar o texto.
 
 Plano: [plan.md](../../plans/13-fase4-relatorio-experimental/plan.md)
