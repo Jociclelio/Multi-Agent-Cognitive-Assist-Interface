@@ -1,6 +1,6 @@
 # Task 002-1: Correção da 002 — escapes de validação no verificador e no pipeline
 
-Estado: aguardando revisão
+Estado: aguardando subtask (corrigir — subtask 002-2)
 Depende de: 002
 Origem: 002 (correção)
 
@@ -56,13 +56,13 @@ Restrições INVIOÁVEIS: `fase4/template-fase4.tex`, `fase3/`, `eduagent/`, `ui
 2/10 — Correções bem especificadas; única dificuldade foi de instrumentação dos testes de bibtex (primeira rodada do harness usou `BIBINPUTS` relativo e produziu falso negativo no caso "ok", refeito com caminho absoluto), e a definição de "nenhuma outra mensagem de erro" exigiu decisão de desenho: lista explícita de marcadores fatais + regra genérica de que todo "I found no ..." residual (além do diagnóstico) é fatal, o que cobre mensagens não listadas como `I found no \bibdata command`.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: <SHAs da entrega e versão do registro revisado>
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: <síntese dos achados, evidências, divergências e Corretude pendente>
-- Decisão: <fechar | corrigir | reiniciar | repartir; pendente se bloqueada>
-- Reversão: <SHA ou não se aplica>
-- Próximo passo: <subtasks em ordem ou próxima task liberada>
+- Orquestrador: GLM-5.3-Flash (sd2), task-master da sessão `13-fase4 | master`; rodada paralela de 3 revisores independentes read-only (mesmo protocolo da rodada da 002).
+- Alvo: base `dc765bb`; entrega `e3c16fe0968630e4072b0ac547f4b5b688dff9d3`; registro `353d82acfd7d2880d2b7d2abb901a52e2dc34212`.
+- Avaliações: GPT-6 Luna (openai/gpt-6-luna): 9/10; GLM-5.3-Flash (sd2/GLM-5.3-Flash): 9/10; GPT-5.6 Terra (openai/gpt-5.6-terra): 7/10.
+- Nota final: 8/10 — não é média automática. Os dois escapes REAIS demonstrados na revisão da 002 (bib malformada, BIBINPUTS quebrado, `\cite[a][b]{inexistente}`, `\citep[cf.]{x}`) foram sanados e verificados por três revisores com contraprova antigo-vs-novo (o código de `0435684` passava; o de `e3c16fe` rejeita, com BibTeX real 0.99e). O resíduo que impede o fechamento é estrutural: a tolerância do bibtex continua baseada em lista negativa de marcadores.
+- Parecer: convergência 2/3 (`fechar`) contra 1/3 (`corrigir`) — resolvida como corrigir pelo critério literal da própria subtask ("aceita exclusivamente o diagnóstico único... qualquer outro erro continua fatal"), que a Terra demonstrou não estar implementado: em harness isolado, `.blg` sintético com diagnóstico tolerado + `Unexpected fatal parser condition` (erro fatal não catalogado) foi ACEITO (`gerar_entrega.py:77-81`). O achado é concreto e reproduzido, ainda que sintético (não é mensagem conhecida do BibTeX 0.99e instalado). O ACHADO-N1 do GLM sd2 (baixo) é da mesma família: dependência da convenção singular/plural (`(There was 1 error message)` no caso positivo) e recomendação explícita de tolerância positiva/estrita (contagem de erros == 1 e igual ao diagnóstico). C2 (regex de citações com argumentos opcionais) verificado por 3, sem achados; C3 (smoke isolado verde, isolamento do diff nos 2 scripts) verificado por 3; ACHADO-2 opcional (escrita única do JSON) aplicado corretamente. Luna validou os diagnósticos sinteticamente (limitação declarada); GLM e Terra usaram bibtex real.
+- Decisão: corrigir
+- Reversão: não se aplica — entrega preservada; correção delimitada ao predicado de tolerância do bibtex.
+- Próximo passo: subtask `002-2-correcao-tolerancia-bibtex-estrita.md` (pendente) — tornar a tolerância positiva/estrita; depois, família 002 fechada libera 003.
 
 Plano: [plan.md](../../plans/13-fase4-relatorio-experimental/plan.md)
