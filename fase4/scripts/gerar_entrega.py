@@ -30,81 +30,177 @@ def run(command: list[str], cwd: Path, env: dict[str, str]) -> str:
     return result.stdout + result.stderr
 
 
-# Tolerância POSITIVA/ESTRITA do BibTeX: o único caso aceito com bibtex em
-# falha (returncode != 0) é o esqueleto sem ``\\cite``, cujo .blg contém
-# EXATAMENTE 1 erro e esse erro é o diagnóstico de ausência de citações.
-# A aceitação é por contagem/estrutura (resumo do BibTeX + gramática positiva
-# das linhas benignas do .blg), NÃO por lista negativa de marcadores fatais:
-# qualquer contagem != 1, linha de erro fora do padrão conhecido ou resíduo
-# não reconhecido (inclusive erros fatais não catalogados) é falha fatal.
+# Tolerância POSITIVA COMPLETA do BibTeX: o único caso aceito com bibtex em
+# falha (returncode != 0) é o esqueleto sem ``\\cite``, e a aceitação exige que
+# o .blg INTEIRO, até o EOF, case linha a linha com a gramática positiva abaixo
+# — modelada sobre o caso positivo REAL capturado com BibTeX 0.99e (TeX Live
+# 2026; esqueleto da Fase 4 sem ``\\cite``). Na ordem observada, o .blg real é:
+#
+#     This is BibTeX, Version 0.99e (TeX Live 2026/Arch Linux)
+#     Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+#     The top-level auxiliary file: fase4_relatorio_experimental.aux
+#     The style file: plainnat.bst
+#     I found no \citation commands---while reading file fase4_relatorio_experimental.aux
+#     Database file #1: references.bib
+#     You've used 0 entries,
+#                 2773 wiz_defined-function locations,
+#                 592 strings with 4878 characters,
+#     and the built_in function-call counts, 33 in all, are:
+#     = -- 0
+#     ... (contagens de cada built-in, na ordem fixa da tabela do BibTeX) ...
+#     write$ -- 7
+#     (There was 1 error message)
+#
+# Os únicos campos volatilizados são caminhos de arquivo (.aux/.bst/.bib) e
+# contagens numéricas. NÃO há lista negativa nem wildcard: qualquer linha
+# desconhecida, ordem impossível, ocorrência extra ou conteúdo após o resumo é
+# falha fatal (fail-closed por construção). O caso positivo REAL não contém
+# nenhuma linha "Warning--"; portanto NENHUM padrão de aviso entra na gramática
+# e qualquer "Warning--" no .blg é fatal — avisos só ocorrem no caminho trivial
+# (returncode == 0), onde não chegam a este predicado.
 
-# Resumo do BibTeX 0.99e: "(There was 1 error message)" (singular, 1 erro)
-# ou "(There were N error messages)" (plural, N > 1).
-_BIBTEX_ERROR_SUMMARY_RE = re.compile(
-    r"\(There (?:was 1 error message|were (?P<count>\d+) error messages)\)",
-    re.IGNORECASE,
+_BIBTEX_BLG_VERSION_RE = re.compile(r"This is BibTeX, Version \d+(?:\.\d+)+[a-z]? \(.*\)")
+_BIBTEX_BLG_CAPACITY_RE = re.compile(
+    r"Capacity: max_strings=\d+, hash_size=\d+, hash_prime=\d+"
+)
+_BIBTEX_BLG_TOP_AUX_RE = re.compile(r"The top-level auxiliary file: .+")
+_BIBTEX_BLG_STYLE_RE = re.compile(r"The style file: \S+\.bst")
+
+# Diagnóstico ancorado no formato real integral: o sufixo após "---" é
+# literalmente "while reading file <aux>"; sufixos arbitrários não casam.
+_BIBTEX_BLG_DIAGNOSIS_RE = re.compile(
+    r"I found no \\citation commands---while reading file \S+"
+)
+_BIBTEX_BLG_DATABASE_RE = re.compile(r"Database file #\d+: .+")
+
+_BIBTEX_BLG_ENTRIES_RE = re.compile(r"You've used 0 entries,")
+_BIBTEX_BLG_WIZ_RE = re.compile(r"\s+\d+ wiz_defined-function locations,")
+_BIBTEX_BLG_STRINGS_RE = re.compile(r"\s+\d+ strings with \d+ characters,")
+_BIBTEX_BLG_COUNTS_HEADER_RE = re.compile(
+    r"and the built_in function-call counts, \d+ in all, are:"
 )
 
-# Diagnóstico tolerado (linha completa do .blg).
-_BIBTEX_CITATION_DIAGNOSIS_RE = re.compile(r"I found no \\citation commands---.*")
-
-# Gramática positiva das linhas benignas do corpo do .blg (antes das
-# estatísticas): cabeçalho do BibTeX e avisos. Avisos ("Warning--") não são
-# erros — a contagem do resumo só cobre erros — e citações indefinidas que
-# eventualmente os acompanhem são capturadas depois por compile_report no log
-# do pdflatex. Qualquer linha do corpo fora desses padrões é erro não
-# reconhecido → falha fatal.
-_BIBTEX_BENIGN_LINE_RES = (
-    re.compile(r"This is BibTeX, Version .*"),
-    re.compile(r"Capacity: .*"),
-    re.compile(r"The top-level auxiliary file: .*"),
-    re.compile(r"The style file: .*"),
-    re.compile(r"Database file #\d+: .*"),
-    re.compile(r"Warning--.*"),
+# Tabela de built-ins do BibTeX 0.99e, na ordem exata impressa no .blg real
+# (37 linhas de contagem "<nome> -- <dígito(s)>"); a tabela é estrutura fixa do
+# BibTeX, não do estilo.
+_BIBTEX_BUILTIN_NAMES = (
+    "=",
+    ">",
+    "<",
+    "+",
+    "-",
+    "*",
+    ":=",
+    "add.period$",
+    "call.type$",
+    "change.case$",
+    "chr.to.int$",
+    "cite$",
+    "duplicate$",
+    "empty$",
+    "format.name$",
+    "if$",
+    "int.to.chr$",
+    "int.to.str$",
+    "missing$",
+    "newline$",
+    "num.names$",
+    "pop$",
+    "preamble$",
+    "purify$",
+    "quote$",
+    "skip$",
+    "stack$",
+    "substring$",
+    "swap$",
+    "text.length$",
+    "text.prefix$",
+    "top$",
+    "type$",
+    "warning$",
+    "while$",
+    "width$",
+    "write$",
+)
+_BIBTEX_BUILTIN_COUNT_LINE_RES = tuple(
+    re.compile(re.escape(name) + r" -- \d+") for name in _BIBTEX_BUILTIN_NAMES
 )
 
-# As estatísticas ("You've used N entries, ..." até o resumo) encerram o corpo
-# do .blg; tudo a partir daqui não é mensagem de erro.
-_BIBTEX_STATISTICS_PREFIX = "You've used"
+# Resumo: exatamente o literal singular do BibTeX 0.99e para 1 erro, e ele é a
+# ÚLTIMA linha não vazia do arquivo. O plural "(There were N error messages)"
+# é sempre fatal (N erros > 1 jamais é o caso tolerado — inclusive a forma
+# malformada "(There were 1 error messages)").
+_BIBTEX_BLG_SUMMARY = "(There was 1 error message)"
+_BIBTEX_BLG_PLURAL_RE = re.compile(r"\(There were \d+ error messages?\)")
 
 
 def _assert_bibtex_only_missing_citations(blg: str) -> None:
-    """Exige que o .blg corresponda, em estrutura, ao caso único tolerado.
+    """Exige que o .blg inteiro (até o EOF) case com a gramática positiva.
 
-    Falha fatal (RuntimeError) se: o resumo de erros estiver ausente, a
-    contagem de erros for != 1, o corpo do .blg contiver qualquer linha fora
-    da gramática benigna (erro não catalogado), ou o único erro não for o
-    diagnóstico de ausência de citações.
+    A gramática é a estrutura completa do caso positivo real (esqueleto sem
+    ``\\cite``), com apenas caminhos de arquivo e contagens volatilizados.
+    Falha fatal (RuntimeError) se: o resumo singular não for a última linha
+    não vazia; houver resumo plural, duplicado ou ausente; o diagnóstico não
+    ocorrer exatamente 1 vez; ou qualquer linha desviar da gramática (linha
+    desconhecida, ordem impossível, conteúdo após as estatísticas, .blg
+    truncado, "Warning--" inesperado).
     """
-    summary = _BIBTEX_ERROR_SUMMARY_RE.search(blg)
-    if summary is None:
-        raise RuntimeError(
-            "bibtex falhou sem resumo de erros reconhecível no .blg "
-            '(esperado "(There was/were N error message(s))")'
-        )
-    count = int(summary.group("count")) if summary.group("count") else 1
-    if count != 1:
-        raise RuntimeError(f"bibtex reportou {count} erros; tolerado somente 1")
-
     lines = blg.splitlines()
-    for index, line in enumerate(lines):
-        if line.startswith(_BIBTEX_STATISTICS_PREFIX):
-            body = lines[:index]
-            break
-    else:
-        raise RuntimeError(".blg truncado: estatísticas finais ausentes")
-
-    diagnoses = 0
-    for line in body:
-        if _BIBTEX_CITATION_DIAGNOSIS_RE.fullmatch(line):
-            diagnoses += 1
-            continue
-        if any(pattern.fullmatch(line) for pattern in _BIBTEX_BENIGN_LINE_RES):
-            continue
-        raise RuntimeError(f"linha de erro não reconhecida no .blg: {line!r}")
-    if diagnoses != 1:
+    # Descarta somente rastro de whitespace no fim do arquivo (newline final);
+    # nada não-vazio além do resumo é tolerado.
+    while lines and not lines[-1].strip():
+        lines.pop()
+    if not lines:
+        raise RuntimeError(".blg vazio: sem conteúdo reconhecível")
+    if lines[-1] != _BIBTEX_BLG_SUMMARY:
+        raise RuntimeError(
+            ".blg deve terminar com o resumo singular do BibTeX "
+            f"{_BIBTEX_BLG_SUMMARY!r}; última linha não vazia: {lines[-1]!r}"
+        )
+    plural = _BIBTEX_BLG_PLURAL_RE.search(blg)
+    if plural:
+        raise RuntimeError(
+            f"resumo plural no .blg é sempre fatal (tolerado somente 1 erro): "
+            f"{plural.group(0)!r}"
+        )
+    if blg.count(_BIBTEX_BLG_SUMMARY) != 1:
+        raise RuntimeError("resumo do BibTeX duplicado ou ausente no .blg")
+    if sum(1 for line in lines if _BIBTEX_BLG_DIAGNOSIS_RE.fullmatch(line)) != 1:
         raise RuntimeError(
             "diagnóstico 'I found no \\citation commands' ausente ou duplicado no .blg"
+        )
+
+    body = lines[:-1]
+    cursor = 0
+
+    def expect(pattern: re.Pattern[str], stage: str) -> None:
+        nonlocal cursor
+        line = body[cursor] if cursor < len(body) else ""
+        if not pattern.fullmatch(line):
+            raise RuntimeError(
+                f".blg fora da gramática positiva na etapa {stage!r} "
+                f"(linha {cursor + 1}): {line!r}"
+            )
+        cursor += 1
+
+    expect(_BIBTEX_BLG_VERSION_RE, "cabeçalho: versão do BibTeX")
+    expect(_BIBTEX_BLG_CAPACITY_RE, "cabeçalho: capacidade")
+    expect(_BIBTEX_BLG_TOP_AUX_RE, "cabeçalho: arquivo auxiliar")
+    expect(_BIBTEX_BLG_STYLE_RE, "cabeçalho: arquivo de estilo")
+    expect(_BIBTEX_BLG_DIAGNOSIS_RE, "diagnóstico de ausência de citações")
+    expect(_BIBTEX_BLG_DATABASE_RE, "arquivo de base de dados")
+    while cursor < len(body) and _BIBTEX_BLG_DATABASE_RE.fullmatch(body[cursor]):
+        cursor += 1
+    expect(_BIBTEX_BLG_ENTRIES_RE, "estatísticas: entradas")
+    expect(_BIBTEX_BLG_WIZ_RE, "estatísticas: funções wiz_defined")
+    expect(_BIBTEX_BLG_STRINGS_RE, "estatísticas: strings")
+    expect(_BIBTEX_BLG_COUNTS_HEADER_RE, "estatísticas: cabeçalho de contagens")
+    for name, pattern in zip(_BIBTEX_BUILTIN_NAMES, _BIBTEX_BUILTIN_COUNT_LINE_RES):
+        expect(pattern, f"estatísticas: contagem de {name!r}")
+    if cursor != len(body):
+        raise RuntimeError(
+            "conteúdo inesperado após as estatísticas do BibTeX "
+            f"(linha {cursor + 1}): {body[cursor]!r}"
         )
 
 
@@ -113,13 +209,14 @@ def run_bibtex_tolerant(bibtex_bin: str, base: str, out: Path, env: dict[str, st
 
     O esqueleto da Fase 4 (pré-redação) pode não ter nenhum ``\\cite``; nesse caso
     o bibtex termina com o diagnóstico "I found no \\citation commands" mas ainda
-    grava um .bbl vazio válido. A tolerância é positiva/estrita: aceita somente
-    o .blg com exatamente 1 erro e esse erro sendo o diagnóstico esperado
-    (contagem extraída do resumo do BibTeX + gramática positiva das linhas do
-    corpo). Qualquer outro erro — contagem > 1, linha fora do padrão conhecido
-    ou erro fatal não catalogado — torna a falha fatal. Avisos (returncode 0)
-    seguem o caminho trivial; citações indefinidas são capturadas depois por
-    compile_report no log do pdflatex.
+    grava um .bbl vazio válido. A tolerância é positiva e completa: aceita somente
+    o .blg que case, por inteiro até o EOF, com a gramática do caso positivo real
+    (resumo singular como última linha não vazia, diagnóstico de ausência de
+    citações exatamente 1 vez, estatísticas na ordem observada). Qualquer desvio
+    — resumo plural, resumo duplicado, linha desconhecida, ordem impossível,
+    conteúdo após as estatísticas, .blg truncado ou aviso inesperado — torna a
+    falha fatal. Avisos (returncode 0) seguem o caminho trivial; citações
+    indefinidas são capturadas depois por compile_report no log do pdflatex.
     """
     result = subprocess.run(
         [bibtex_bin, base],
