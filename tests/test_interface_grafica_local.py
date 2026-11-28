@@ -509,7 +509,9 @@ def _insert_exam_fact(
 
 def test_calendar_lists_confirmed_exams_only(tmp_path: Path) -> None:
     """Agenda (§6.3): ``GET /calendar`` devolve as provas **confirmadas** com
-    nome, horário e matéria; datas ainda ``candidate`` não entram."""
+    nome, horário e matéria; datas ainda ``candidate`` não entram. A faixa
+    ``time``–``end_time`` vem do relatório de matrícula (aula de 2h no dia da
+    prova) e a grade da UI desenha o bloco no horário."""
     ctx = open_ui_runtime(tmp_path)
     server = LoopbackAPI(ctx, host="127.0.0.1", port=0)
     host, port = server.start()
@@ -538,7 +540,12 @@ def test_calendar_lists_confirmed_exams_only(tmp_path: Path) -> None:
                 (
                     "UPDATE facts SET status = 'confirmed' WHERE id = ?",
                     (confirmed_id,),
-                )
+                ),
+                (
+                    "UPDATE facts SET value_json = json_set(value_json, "
+                    "'$.time_end', '16:00') WHERE id = ?",
+                    (confirmed_id,),
+                ),
             ],
             bump_domain_revision=False,
         )
@@ -552,6 +559,7 @@ def test_calendar_lists_confirmed_exams_only(tmp_path: Path) -> None:
         assert exam["label"] == "Prova 1"
         assert exam["date"] == "2026-09-10"
         assert exam["time"] == "14:00"
+        assert exam["end_time"] == "16:00"
         assert exam["course_title"] == "MO810"
         assert exam["page"] == 3
         assert exam["doc_id"]
@@ -664,6 +672,7 @@ def _insert_relatorio_matricula(store: Any, *, doc_id: str, version_id: str) -> 
                     "| Hora        | Segunda   | Terça        | Quarta   | Quinta       | Sexta        | Sábado   |\n"
                     "|-------------|-----------|--------------|----------|--------------|--------------|----------|\n"
                     "| 14:00H SALA |           | MC832 A CB05 |          | MC832 A CB05 |              |          |\n"
+                    "| 15:00H SALA |           | MC832 A CB05 |          | MC832 A CB05 |              |          |\n"
                     "| 19:00H SALA |           |              |          |              | CE838 A IE01 |          |",
                 ),
             ),
@@ -709,6 +718,8 @@ def test_enrich_exam_times_from_relatorio_matricula(tmp_path: Path) -> None:
         )
         payload = json.loads(str(rows[0]["value_json"]))
         assert payload["time"] == "14:00"
+        # Duas linhas consecutivas na grade = 2h de aula (14:00–16:00).
+        assert payload["time_end"] == "16:00"
         assert payload["time_source"] == "relatorio_matricula"
         assert payload["normalized_value"] == "2026-09-10"
         # Documento que não é relatório de matrícula não enriquece nada.
@@ -729,6 +740,64 @@ def test_enrich_exam_times_from_relatorio_matricula(tmp_path: Path) -> None:
             bump_domain_revision=False,
         )
         assert ctx.graph.enrich_exam_times_from_document(UID, outro_doc) == 0
+    finally:
+        ctx.close()
+
+
+def test_enrich_backfills_time_end_on_confirmed_exam(tmp_path: Path) -> None:
+    """Prova já confirmada com o início da grade ganha o **fim** da faixa
+    (``time_end``) do relatório de matrícula, sem mexer no status nem no
+    valor normalizado — é o que a agenda usa para desenhar o bloco."""
+    ctx = open_ui_runtime(tmp_path)
+    try:
+        mc832 = str(uuid.uuid4())
+        ctx.store.execute_write(
+            UID,
+            [
+                (
+                    "INSERT INTO courses(id, user_id, title) VALUES (?, ?, ?)",
+                    (mc832, UID, "MC832 — Redes de Computadores"),
+                )
+            ],
+            bump_domain_revision=False,
+        )
+        fact_id = str(uuid.uuid4())
+        _insert_exam_fact(
+            ctx.store,
+            fact_id=fact_id,
+            doc_id=str(uuid.uuid4()),
+            course_id=mc832,
+            expression="10/09/26",
+            normalized="2026-09-10T14:00:00-03:00",
+            label="Prova 1",
+            time="14:00",
+        )
+        ctx.store.execute_write(
+            UID,
+            [
+                (
+                    "UPDATE facts SET status = 'confirmed' WHERE id = ?",
+                    (fact_id,),
+                )
+            ],
+            bump_domain_revision=False,
+        )
+        relatorio_doc = str(uuid.uuid4())
+        _insert_relatorio_matricula(
+            ctx.store, doc_id=relatorio_doc, version_id=str(uuid.uuid4())
+        )
+        assert ctx.graph.enrich_exam_times_from_document(UID, relatorio_doc) == 1
+        rows = ctx.store.fetch_user_rows(
+            "SELECT value_json, status, authority FROM facts WHERE id = ?",
+            (fact_id,),
+        )
+        payload = json.loads(str(rows[0]["value_json"]))
+        assert payload["time"] == "14:00"
+        assert payload["time_end"] == "16:00"
+        assert payload["normalized_value"] == "2026-09-10T14:00:00-03:00"
+        assert str(rows[0]["status"]) == "confirmed"
+        # Segunda passada é idempotente (nada a completar).
+        assert ctx.graph.enrich_exam_times_from_document(UID, relatorio_doc) == 0
     finally:
         ctx.close()
 

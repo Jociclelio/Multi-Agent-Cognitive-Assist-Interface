@@ -449,20 +449,28 @@ def _norm_name(text: str) -> str:
     return " ".join(stripped.lower().split())
 
 
+def _plus_one_hour(hour: int, minute: int) -> str:
+    """Fim padrão de uma faixa de aula de 1h (``HH:MM``)."""
+    end = min(hour * 60 + minute + 60, 23 * 60 + 59)
+    return f"{end // 60:02d}:{end % 60:02d}"
+
+
 def _relatorio_grid_schedule(
     texts: list[str],
-) -> tuple[dict[str, dict[int, str]], dict[str, str]]:
+) -> tuple[dict[str, dict[int, tuple[str, str]]], dict[str, str]]:
     """Parser da grade de horários do Relatório de Matrícula (SIGA).
 
-    Devolve ``(schedule, code_by_name)``: ``schedule[code][dia] = "HH:MM"``
-    (primeiro horário de aula da disciplina naquele dia) e o mapa
-    ``nome normalizado → código`` da tabela de disciplinas.
+    Devolve ``(spans, code_by_name)``: ``spans[code][dia] = ("HH:MM",
+    "HH:MM")`` com o **início e o fim** da faixa de aula da disciplina
+    naquele dia (a grade do SIGA lista as horas de início linha a linha, de
+    modo que o fim é a última linha ocupada + 1h) e o mapa ``nome
+    normalizado → código`` da tabela de disciplinas.
     """
     code_by_name: dict[str, str] = {}
     for match in _GRID_DISCIPLINE_RE.finditer("\n".join(texts)):
         code_by_name[_norm_name(match.group(2))] = match.group(1)
 
-    schedule: dict[str, dict[int, str]] = {}
+    hours_by_code: dict[str, dict[int, set[int]]] = {}
     column_days: dict[int, int] | None = None
     lines: list[str] = []
     for text in texts:
@@ -498,11 +506,22 @@ def _relatorio_grid_schedule(
             if not course:
                 continue
             code = course.group(1)
-            current = schedule.setdefault(code, {}).get(weekday)
-            label = f"{hour:02d}:{minute:02d}"
-            if current is None or label < current:
-                schedule[code][weekday] = label
-    return schedule, code_by_name
+            hours_by_code.setdefault(code, {}).setdefault(
+                weekday, set()
+            ).add(hour * 60 + minute)
+    # Faixa de aula = do primeiro ao último horário listado naquele dia,
+    # arredondando o fim para a hora seguinte (a grade do SIGA lista as
+    # horas de início; duas linhas consecutivas = 2h de aula).
+    spans: dict[str, dict[int, tuple[str, str]]] = {}
+    for code, by_weekday in hours_by_code.items():
+        for weekday, minutes in by_weekday.items():
+            start, last = min(minutes), max(minutes)
+            end = last + 60
+            spans.setdefault(code, {})[weekday] = (
+                f"{start // 60:02d}:{start % 60:02d}",
+                f"{end // 60:02d}:{end % 60:02d}",
+            )
+    return spans, code_by_name
 
 
 def _explicit_intent(
@@ -2787,18 +2806,26 @@ class EduAgentGraph:
     # ------------------------------------------------------------------
 
     def _pending_exam_facts(
-        self, user_id: str, *, course_id: str | None, doc_id: str | None
+        self,
+        user_id: str,
+        *,
+        course_id: str | None,
+        doc_id: str | None,
+        statuses: tuple[str, ...] = ("candidate",),
     ) -> list[dict[str, Any]]:
-        """Fatos de data ``candidate`` pendentes de confirmação, com a fonte
+        """Fatos de data pendentes de confirmação, com a fonte
         (documento/página) e a **matéria de origem** resolvidas para o card.
         Filtro por matéria via os documentos de origem; ``doc_id`` restringe
         a um documento. Sem filtros, devolve a fila inteira do usuário
-        (usado pelo card da Conversa Geral)."""
+        (usado pelo card da Conversa Geral). ``statuses`` permite incluir
+        fatos já confirmados (o enriquecimento do relatório completa a
+        faixa de horário sem tocar no status)."""
+        placeholders = ", ".join("?" for _ in statuses)
         rows = self._store.fetch_user_rows(
             "SELECT id, value_json, source_refs_json, revision FROM facts "
-            "WHERE user_id = ? AND kind = 'date' AND status = 'candidate' "
+            f"WHERE user_id = ? AND kind = 'date' AND status IN ({placeholders}) "
             "ORDER BY value_json",
-            (user_id,),
+            (user_id, *statuses),
         )
         doc_course: dict[str, tuple[str, str]] = {}
         for d in self._store.fetch_user_rows(
@@ -2825,6 +2852,7 @@ class EduAgentGraph:
                 "precision": str(value.get("precision", "day")),
                 "label": str(value.get("label") or "") or None,
                 "time": str(value.get("time") or "") or None,
+                "time_end": str(value.get("time_end") or "") or None,
                 "doc_id": first_doc,
                 "doc_name": self._doc_names.name(user_id, first_doc),
                 "page": refs[0].get("physical_page") if refs else None,
@@ -2873,13 +2901,13 @@ class EduAgentGraph:
         if not _RELATORIO_MATRICULA_RE.search(full_text):
             return 0
 
-        # Formato 1 — grade SIGA: horário por código de disciplina.
+        # Formato 1 — grade SIGA: faixa (início, fim) por código de disciplina.
         schedule, code_by_name = _relatorio_grid_schedule(texts)
         schedule_by_code = schedule
 
         # Formato 2 — horários inline ("qui 19:00-21:00"): mapa global por
         # dia da semana (primeiro horário lido; limite declarado).
-        schedule_by_weekday: dict[int, str] = {}
+        schedule_by_weekday: dict[int, tuple[str, str]] = {}
         if not schedule_by_code:
             for match in _SCHEDULE_RE.finditer(full_text):
                 weekday = _weekday_of(match.group("day"))
@@ -2887,21 +2915,29 @@ class EduAgentGraph:
                 minute = int(match.group("m") or 0)
                 if weekday is None or weekday > 5 or hour > 23 or minute > 59:
                     continue
+                start = f"{hour:02d}:{minute:02d}"
                 schedule_by_weekday.setdefault(
-                    weekday, f"{hour:02d}:{minute:02d}"
+                    weekday, (start, _plus_one_hour(hour, minute))
                 )
         if not schedule_by_code and not schedule_by_weekday:
             return 0
 
         updates: list[tuple[str, tuple[Any, ...]]] = []
-        for exam in self._pending_exam_facts(user_id, course_id=None, doc_id=None):
-            if exam.get("time"):
-                continue  # horário já sugerido/decidido — nada a melhorar
-            time_value = self._relatorio_time_for_exam(
+        for exam in self._pending_exam_facts(
+            user_id, course_id=None, doc_id=None, statuses=("candidate", "confirmed")
+        ):
+            span = self._relatorio_time_for_exam(
                 exam, schedule_by_code, code_by_name, schedule_by_weekday
             )
-            if not time_value:
+            if not span:
                 continue
+            time_value, time_end = span
+            if exam.get("time"):
+                # Início já decidido: só completa o fim quando coincide com a
+                # faixa da grade e ainda falta — nunca sobrescreve escolha do
+                # usuário (a faixa é dica de apresentação, §6.3).
+                if exam.get("time") != time_value or exam.get("time_end"):
+                    continue
             fact_rows = self._store.fetch_user_rows(
                 "SELECT value_json FROM facts WHERE id = ? AND user_id = ?",
                 (str(exam["fact_id"]), user_id),
@@ -2912,9 +2948,14 @@ class EduAgentGraph:
                 payload = json.loads(str(fact_rows[0]["value_json"]))
             except json.JSONDecodeError:
                 continue
-            if not isinstance(payload, dict) or payload.get("time"):
+            if not isinstance(payload, dict):
+                continue
+            if payload.get("time") and payload.get("time") != time_value:
+                continue
+            if payload.get("time") == time_value and payload.get("time_end"):
                 continue
             payload["time"] = time_value
+            payload["time_end"] = time_end
             payload["time_source"] = "relatorio_matricula"
             updates.append(
                 (
@@ -2934,16 +2975,19 @@ class EduAgentGraph:
     @staticmethod
     def _relatorio_time_for_exam(
         exam: Mapping[str, Any],
-        schedule_by_code: dict[str, dict[int, str]],
+        schedule_by_code: dict[str, dict[int, tuple[str, str]]],
         code_by_name: dict[str, str],
-        schedule_by_weekday: dict[int, str],
-    ) -> str | None:
-        """Horário sugerido para uma prova a partir do relatório. Com grade
-        SIGA: casa a matéria pelo código no título ("MC832 — ...") ou pelo
-        nome — matéria fora da grade não recebe horário de outra. Sem grade
-        (horários inline), usa o mapa global por dia da semana."""
+        schedule_by_weekday: dict[int, tuple[str, str]],
+    ) -> tuple[str, str] | None:
+        """Faixa ``(início, fim)`` sugerida para uma prova a partir do
+        relatório. Com grade SIGA: casa a matéria pelo código no título
+        ("MC832 — ...") ou pelo nome — matéria fora da grade não recebe
+        horário de outra. Sem grade (horários inline), usa o mapa global por
+        dia da semana."""
         try:
-            weekday = date.fromisoformat(str(exam["normalized_value"])).weekday()
+            weekday = date.fromisoformat(
+                str(exam["normalized_value"])[:10]
+            ).weekday()
         except (KeyError, ValueError):
             return None
         if schedule_by_code:
@@ -2994,9 +3038,16 @@ class EduAgentGraph:
                 "rejeitar o que não for prova e informar o horário — se souber."
             ),
             "note": (
-                "Ainda não tenho informação sobre o horário em que as provas "
-                "acontecem. Se tiver um documento extra (cronograma detalhado, "
-                "relatório de matrícula), pode enviar aqui na conversa."
+                "Horário sugerido a partir do relatório de matrícula (faixa "
+                "da aula no dia da prova) — ajuste se a prova não ocupar a "
+                "aula inteira."
+                if any(exam.get("time") for exam in exams)
+                else (
+                    "Ainda não tenho informação sobre o horário em que as "
+                    "provas acontecem. Se tiver um documento extra "
+                    "(cronograma detalhado, relatório de matrícula), pode "
+                    "enviar aqui na conversa."
+                )
             ),
         }
         result["exam_card"] = card

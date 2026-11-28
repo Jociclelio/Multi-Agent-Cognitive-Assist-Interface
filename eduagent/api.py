@@ -51,7 +51,7 @@ import webbrowser
 
 from eduagent.config import resolve_timezone, validate_iana_timezone
 from eduagent.contracts import EduAgentError, ErrorCode, TypedError
-from eduagent.graph import TurnResult
+from eduagent.graph import TurnResult, _plus_one_hour
 from eduagent.graph_view import build_view
 from eduagent.policy import resolve_owned_path
 from eduagent.runtime import RuntimeContext
@@ -2089,6 +2089,17 @@ class LoopbackAPI:
             doc_id = str(refs[0].get("doc_id")) if refs else None
             when = str(value.get("normalized_value") or "")
             course_title = doc_course.get(doc_id, ("", ""))[1] or None
+            start_time = when[11:16] if len(when) > 10 else None
+            # Fim da prova: faixa da aula no relatório de matrícula
+            # (``time_end``); sem ela, 1h de duração padrão.
+            end_time = str(value.get("time_end") or "") or None
+            if start_time and not end_time:
+                try:
+                    end_time = _plus_one_hour(
+                        int(start_time[:2]), int(start_time[3:5])
+                    )
+                except (TypeError, ValueError):
+                    end_time = None
             exams.append(
                 {
                     "fact_id": str(r["id"]),
@@ -2096,7 +2107,9 @@ class LoopbackAPI:
                     "expression": str(value.get("original_expression") or ""),
                     "when": when,
                     "date": when[:10] or None,
-                    "time": when[11:16] if len(when) > 10 else None,
+                    "time": start_time,
+                    "end_time": end_time,
+                    "time_source": str(value.get("time_source") or "") or None,
                     "doc_id": doc_id,
                     "doc_name": (
                         self.runtime.graph._doc_names.name(user_id, doc_id)

@@ -902,6 +902,20 @@ button:disabled {
   color: var(--text-secondary);
 }
 
+.calendar-event-exam {
+  border-inline-start-color: var(--status-warn, #f59e0b);
+  background: color-mix(in srgb, var(--status-warn, #f59e0b) 26%, var(--bg-panel));
+  font-size: 12px;
+}
+
+.calendar-event-exam .calendar-event-course {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .calendar-exports {
   display: flex;
   flex-wrap: wrap;

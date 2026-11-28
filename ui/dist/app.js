@@ -1324,7 +1324,11 @@ function renderExamConfirmationCard(content, occurredAt, resolved = false) {
       ? `${escapeHtml(String(exam.label))} — ${escapeHtml(String(exam.expression))}`
       : escapeHtml(String(exam.expression));
   const timeHint = (exam) =>
-    exam.time ? ` · sugerido às ${escapeHtml(String(exam.time))}` : "";
+    exam.time
+      ? ` · sugerido às ${escapeHtml(String(exam.time))}${
+          exam.time_end ? `–${escapeHtml(String(exam.time_end))}` : ""
+        }`
+      : "";
   const rows = exams
     .map(
       (exam) => `
@@ -1865,13 +1869,34 @@ async function loadAuxiliaryView(viewName) {
       });
       blocksByDate.set(dateKey, dayBlocks);
     }
-    // Provas confirmadas (§6.3): marca o dia na grade e lista na agenda.
+    // Provas confirmadas (§6.3): viram bloco no horário da grade (início e
+    // fim da aula no relatório de matrícula) e também marcam o dia.
     const examsByDate = new Map();
+    const examBlocksByDate = new Map();
     for (const exam of data.exams || []) {
       if (!exam.date) continue;
       const dayExams = examsByDate.get(exam.date) || [];
       dayExams.push(exam);
       examsByDate.set(exam.date, dayExams);
+      if (!exam.time) continue;
+      const [sh, sm] = String(exam.time).split(":").map(Number);
+      const [eh, em] = String(exam.end_time || exam.time).split(":").map(Number);
+      if (!Number.isFinite(sh) || !Number.isFinite(sm)) continue;
+      const startMinute = sh * 60 + sm;
+      let endMinute = Number.isFinite(eh) && Number.isFinite(em) ? eh * 60 + em : startMinute + 60;
+      if (endMinute <= startMinute) endMinute = startMinute + 60;
+      const visibleStart = Math.max(startMinute, 6 * 60);
+      const visibleEnd = Math.min(endMinute, 23 * 60);
+      if (visibleEnd <= visibleStart) continue;
+      const dayExamBlocks = examBlocksByDate.get(exam.date) || [];
+      dayExamBlocks.push({
+        exam,
+        top: ((visibleStart - 6 * 60) / 60) * 64,
+        height: Math.max(((visibleEnd - visibleStart) / 60) * 64, 36),
+        startText: `${String(sh).padStart(2, "0")}:${String(sm).padStart(2, "0")}`,
+        endText: `${String(Math.floor(endMinute / 60)).padStart(2, "0")}:${String(endMinute % 60).padStart(2, "0")}`,
+      });
+      examBlocksByDate.set(exam.date, dayExamBlocks);
     }
     const dateLabel = new Intl.DateTimeFormat("pt-BR", {
       day: "2-digit",
@@ -1921,6 +1946,7 @@ async function loadAuxiliaryView(viewName) {
     const dayColumns = weekKeys
       .map((key) => {
         const blocks = blocksByDate.get(key) || [];
+        const examBlocks = examBlocksByDate.get(key) || [];
         return `<div class="calendar-day-column" data-date="${key}">
           ${blocks
             .map((block) => {
@@ -1931,6 +1957,15 @@ async function loadAuxiliaryView(viewName) {
                 <span>${startText}–${endText}</span>
               </article>`;
             })
+            .join("")}
+          ${examBlocks
+            .map(
+              (block) => `<article class="calendar-event calendar-event-exam" style="top:${block.top}px;height:${block.height}px" title="${escapeHtml(`${block.exam.label || "Prova"} · ${block.startText}–${block.endText}`)}">
+                <strong>📝 ${escapeHtml(block.exam.label || "Prova")}</strong>
+                <span>${block.startText}–${block.endText}</span>
+                ${block.exam.course_title ? `<span class="calendar-event-course">${escapeHtml(block.exam.course_title)}</span>` : ""}
+              </article>`,
+            )
             .join("")}
         </div>`;
       })
@@ -1952,7 +1987,7 @@ async function loadAuxiliaryView(viewName) {
           ${examsList
             .map((exam) => {
               const when = exam.time
-                ? `${exam.date} · ${exam.time}`
+                ? `${exam.date} · ${exam.time}${exam.end_time ? `–${exam.end_time}` : ""}`
                 : exam.date || exam.when;
               return `
               <div class="info-card exam-agenda-card">
