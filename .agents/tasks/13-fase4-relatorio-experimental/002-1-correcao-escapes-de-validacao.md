@@ -1,6 +1,6 @@
 # Task 002-1: Correção da 002 — escapes de validação no verificador e no pipeline
 
-Estado: pendente
+Estado: aguardando revisão
 Depende de: 002
 Origem: 002 (correção)
 
@@ -22,16 +22,30 @@ Restrições INVIOÁVEIS: `fase4/template-fase4.tex`, `fase3/`, `eduagent/`, `ui
 - `fase4/README-entrega.md` — atualizar apenas se o comportamento documentado do bibtex tolerante mudar semanticamente.
 
 ## Corretude
-- [ ] C1 — `run_bibtex_tolerant` aceita somente o diagnóstico único de ausência de citações; casos negativos (bib malformada, BIBINPUTS quebrado, outros erros no `.blg`) são rejeitados com falha do build — evidência por comando e saída.
-- [ ] C2 — Verificador detecta `\cite[a][b]{inexistente}` e `\citep[cf.]{x}` (teste negativo com saída de falha), mantendo `passed` no caso positivo e nos testes negativos originais — evidência por comando e saída.
-- [ ] C3 — Smoke build isolado em `/tmp/opencode/fase4-correcao-002/` verde (0 referências indefinidas, 0 overfull) com o esqueleto atual; diff limitado a `fase4/scripts/gerar_entrega.py`, `fase4/scripts/verificar_documentos.py` (e `fase4/README-entrega.md` se aplicável); template e `fase3/` intocados.
+- [x] C1 — `run_bibtex_tolerant` aceita somente o diagnóstico único de ausência de citações; casos negativos (bib malformada, BIBINPUTS quebrado, outros erros no `.blg`) são rejeitados com falha do build — evidência por comando e saída.
+- [x] C2 — Verificador detecta `\cite[a][b]{inexistente}` e `\citep[cf.]{x}` (teste negativo com saída de falha), mantendo `passed` no caso positivo e nos testes negativos originais — evidência por comando e saída.
+- [x] C3 — Smoke build isolado em `/tmp/opencode/fase4-correcao-002/` verde (0 referências indefinidas, 0 overfull) com o esqueleto atual; diff limitado a `fase4/scripts/gerar_entrega.py`, `fase4/scripts/verificar_documentos.py` (e `fase4/README-entrega.md` se aplicável); template e `fase3/` intocados.
 
 ## Execução
-- Modelo: —
-- Base: —
-- Entrega: —
-- Arquivos da entrega: —
-- Evidências: —
+- Modelo: GLM-5.3-Flash (provider `sd2`, via `~/sd2-llm.sh`) — identidade informada pelo runtime.
+- Base: `dc765bb` (branch `melhorias-jociclelio`).
+- Entrega: `e3c16fe` — "Corrige escapes de validacao no verificador de documentos e no bibtex tolerante da Fase 4".
+- Arquivos da entrega: `fase4/scripts/gerar_entrega.py`, `fase4/scripts/verificar_documentos.py` (`fase4/README-entrega.md` não exigiu mudança: o comportamento de tolerância do bibtex não está documentado semanticamente nele).
+- Evidências (todas em cópia isolada sob `/tmp/opencode/fase4-correcao-002/`, nada gravado em `fase4/` além dos scripts):
+  - **Correção 1 (`run_bibtex_tolerant`):** novo predicado exige o diagnóstico `I found no \citation commands` presente **e** nenhum outro erro no `.blg`: todo "I found no ..." restante após remover o diagnóstico é fatal, e `_BIBTEX_FATAL_MARKERS` rejeita `there were \d+ error messages`, `couldn't open`, `i didn't find`, `while executing`, `you're missing`, `i'm skipping`, `aborted`, `illegal` etc. Testes (aux sintético + `bibtex` real):
+    - aux sem `\citation` → **ACEITO** (blg: apenas `I found no \citation commands`);
+    - bib malformada (`@article{x, ...` sem fechar) → **REJEITADO** (RuntimeError; antes passava como "There were 2 error messages");
+    - `\bibdata{inexistente}` / BIBINPUTS quebrado → **REJEITADO** (`I couldn't open database file inexistente.bib` + `I found no database files`; antes passaria);
+    - `\citation{outra}` sem entrada (só warning, `returncode=0`) → ACEITO pelo caminho trivial, correto: a citação indefinida é capturada depois por `compile_report` no log do pdflatex.
+  - **Correção 2 (regex de citações):** `CITATION_RE` e `FORBIDDEN_CITE_RE` com `(?:\s*\[[^\]]*\])*` (zero ou mais argumentos opcionais). Sanity de regex: `\cite[a][b]{a,b}`, `\citeonline[cf.]{c}`, `\cite{d}` coletam `a,b,c,d`; `\citep[cf.]{x}`, `\citet[see][p. 5]{y}`, `\citep{x}`, `\citep*{z}` detectados como proibidos; `\citep{x}` não é coletado como citação válida. Testes negativos do verificador (cópias com `.tex` modificado, `python3 verificar_documentos.py --root <cópia>`):
+    - `%isso deve ser removido` em seção preenchida (via `filled_sections={"Contexto da Avaliação"}`) → `AssertionError: Instrução '%isso deve ser removido' remanescente...` (REJEITADO);
+    - `\cite{chave-inexistente}` → `Citação sem entrada no references.bib: ['chave-inexistente']` (REJEITADO);
+    - `\cite[a][b]{chave-inexistente-xyz}` → `Citação sem entrada no references.bib: ['chave-inexistente-xyz']` (REJEITADO — antes passava);
+    - `\citep[cf.]{attilio2026}` → `Usar apenas \cite ou \citeonline no corpo` (REJEITADO — antes passava).
+  - **Caso positivo (árvore):** `python3 fase4/scripts/verificar_documentos.py` → `"status": "passed"` (14 chaves, 0 citações pendentes, exit 0).
+  - **Smoke build isolado:** `compile_report` com `out=/tmp/opencode/fase4-correcao-002/smoke` e `BIBINPUTS` da cópia → `{"status": "passed", "total_pages": 4}`; log com 0 `Overfull` e 0 `undefined`; `.blg` contém somente o diagnóstico tolerado.
+  - **Intocáveis confirmados:** `git status --porcelain -- fase4/` mostra somente os dois scripts; template, `fase3/`, `fase4_relatorio_experimental.tex` e `references.bib` sem modificação.
+- Correção opcional aplicada (ACHADO-2, baixo risco): escrita duplicada de `verificacao_documental.json` removida — o JSON passa a ser gravado uma única vez, após a compilação bem-sucedida e com metadados de compilação; a verificação pré-compilação continua servindo de porte.
 
 ## Notas
 
@@ -39,7 +53,7 @@ Restrições INVIOÁVEIS: `fase4/template-fase4.tex`, `fase3/`, `eduagent/`, `ui
 2/10 — Correções pontuais e bem especificadas pelos revisores, com casos de teste prontos; risco único é regressão do caso positivo (esqueleto sem citações), coberto pelo smoke.
 
 ### Dificuldade sentida
-_/10 — <Justificativa do executor, na mesma escala.>
+2/10 — Correções bem especificadas; única dificuldade foi de instrumentação dos testes de bibtex (primeira rodada do harness usou `BIBINPUTS` relativo e produziu falso negativo no caso "ok", refeito com caminho absoluto), e a definição de "nenhuma outra mensagem de erro" exigiu decisão de desenho: lista explícita de marcadores fatais + regra genérica de que todo "I found no ..." residual (além do diagnóstico) é fatal, o que cobre mensagens não listadas como `I found no \bibdata command`.
 
 ### Revisão
 - Orquestrador: —
