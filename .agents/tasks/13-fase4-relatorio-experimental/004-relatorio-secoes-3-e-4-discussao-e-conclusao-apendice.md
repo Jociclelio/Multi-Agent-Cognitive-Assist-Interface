@@ -1,6 +1,6 @@
 # Task 004: Relatório — Seções 3 e 4 (Discussão e Conclusão) e Apêndice
 
-Estado: pendente
+Estado: aguardando revisão
 Depende de: 003
 Origem: nenhuma
 
@@ -11,7 +11,7 @@ Redigir as **Seções 3 e 4** (e montar o **Apêndice**, se usado) do relatório
 2. **Conclusão (Seção \ref{sec:conclusao})**: síntese dos achados e aprendizados do projeto (arquitetura multiagente, orquestração, tool use, memória, planejamento), lições sobre agentes baseados em LLMs e aplicações futuras.
 3. **Apêndice (opcional)**: se melhorar a clareza, anexar tabela completa esperado × observado da bateria de agenda, log-resumo do ensaio longitudinal e o registro de ausências (`eval/RESULTADOS-FASE4.md` como referência, não colado integralmente se muito longo).
 
-Restrições: análise crítica honesta — não reivindicar conclusões que a evidência não sustenta; não repetir a Seção 2 (discutir, não re-listar); prosa em português acadêmico; compilação limpa via pipeline da task 002; commits de entrega e registro separados.
+Restrições: análise crítica honesta — não reivindicar conclusões que a evidência não sustenta; não repetir a Seção 2 (discutir, não re-listar); prosa em português acadêmico; `ui/` intocado (melhorias da branch `melhorias-jociclelio` preservadas); compilação limpa via pipeline da task 002; commits de entrega e registro separados.
 
 ## Contexto
 - `fase4/template-fase4.tex` (instruções das seções 3–4 e apêndice) — critérios de avaliação.
@@ -21,16 +21,16 @@ Restrições: análise crítica honesta — não reivindicar conclusões que a e
 - `fase2/documentos/09_relatorio_tecnico.md` e referências da Fase 1 em `fase4/references.bib` — literatura para fundamentar a análise.
 
 ## Corretude
-- [ ] C1 — Discussão cobre: funcionou/não funcionou com explicações (orquestração, ferramentas, propagação de erros, alucinação, prompts, custo), esperado × alcançado, literatura citada, melhorias/extensões — sem afirmar o que a evidência não sustenta.
-- [ ] C2 — Conclusão sintetiza achados, aprendizados sobre agentes LLM e trabalho futuro; nenhuma métrica nova introduzida fora da evidência.
-- [ ] C3 — Documento completo compila (zero indefinidas/overfull); verificador passa em todas as seções; nenhum placeholder de template remanescente; apêndice (se usado) rastreável à evidência.
+- [x] C1 — Discussão cobre: funcionou/não funcionou com explicações (orquestração, ferramentas, propagação de erros, alucinação, prompts, custo), esperado × alcançado, literatura citada, melhorias/extensões — sem afirmar o que a evidência não sustenta. **Evidência:** Seção `Discussão` do `.tex` com blocos "O que funcionou, com explicação de mecanismo" (solver ótimo por construção com isomorfia oráculo×SUT; crash/checkpoint via WAL+checkpointers+recibos \cite{sqlitewal,lgstate}; gates fail-closed), "O que não funcionou" (7 correções do ensaio: Docling 2.141, fork×RLIMIT_AS, fiação, manifesto, MemoryPack.Origin — propagação a todo turno, operation_id, rubricas multi-critério = sensibilidade a prompt; alucinação tratada como "inventar suporte" recusado pelo validador; custo = OCR × 4 GiB e comparativo thinking não executado), "O que não pôde ser avaliado" (qualidade pedagógica, recall/precisão, F01–F24, MA_FULL×SA_EQUIVALENT, ablações), "Esperado × alcançado" (fatores organizacionais/de engenharia; desvio declarado como achado de testabilidade) e "Melhorias e extensões" (harness plano 08, ouro humano, canal sintético, reranker/RRF \cite{rrf09}, conector web, thinking, timezone, 6 falhas da suíte). Literatura: \cite/\citeonline apenas com as 11 chaves existentes (verificador: `cited_unique: 11`, `missing_citations: []`); nenhuma conclusão além da evidência — ausências permanecem declaradas.
+- [x] C2 — Conclusão sintetiza achados, aprendizados sobre agentes LLM e trabalho futuro; nenhuma métrica nova introduzida fora da evidência. **Evidência:** Seção `Conclusão` em 3 parágrafos qualitativos; nenhuma métrica nova (números citados apenas como categorias já reportadas na Seção 2, sem valores novos); cita única referência já usada (\cite{sun2025multitutor}).
+- [x] C3 — Documento completo compila (zero indefinidas/overfull); verificador passa em todas as seções; nenhum placeholder de template remanescente; apêndice (se usado) rastreável à evidência. **Evidência:** `python3 fase4/scripts/verificar_documentos.py` → `passed`, `filled_sections` = 5 (incl. Discussão/Conclusão/Apêndice), `pending_sections: []`, sem `$<$` nem "%isso deve ser removido" nas seções preenchidas. Build isolado `/tmp/opencode/fase4-004/` (pdflatex→bibtex→pdflatex×2, mesma sequência da task 002): bibtex rc=0 (`.blg` sem avisos; gate do template `.blg` não acionado — corpo tem `\cite`), log final com 0 ocorrências de undefined/Overfull, **11 páginas**. Apêndice preenchido com 3 tabelas compactas rastreáveis (`eval/RESULTADOS-FASE4.md` §1.1/§2, `eval/relatorio-testes-mvp.md` §2.1) sem colar os documentos. **Impedimento registrado:** o smoke oficial `gerar_entrega.py --smoke` falha em `compile_report` — a regex de contagem de páginas não tolera a quebra de linha do log do pdflatex partindo "(11 pages" ("(1\n1 pages"); com contagem de 1 dígito a regex tolera a quebra, com 2 não. Causa pré-existente do pipeline, desencadeada pelo documento agora ter contagem de páginas de 2 dígitos; `gerar_entrega.py` não está na lista de arquivos desta task, então NÃO foi corrigido nem contornado — decidir no master (correção de ~2 linhas antes do build final da task 005).
 
 ## Execução
-- Modelo: —
-- Base: —
-- Entrega: —
-- Arquivos da entrega: —
-- Evidências: —
+- Modelo: GLM-5.3-Flash (provider sd2, via `~/sd2-llm.sh`) — identidade informada pelo runtime
+- Base: 1ce0f46d2468bc24d9e57132035bf01203a9f3be
+- Entrega: 4900346f29768ec1faa241328912a5f510009d44
+- Arquivos da entrega: `fase4/fase4_relatorio_experimental.tex` (Seções 3–4 redigidas, Apêndice com 3 tabelas, ajuste herdado da revisão da 003: condições de execução da Seção 1 agora citam a fonte `eval/relatorio-testes-mvp.md`, §2); `fase4/scripts/verificar_documentos.py` (Discussão, Conclusão e Apêndice movidos para FILLED_SECTIONS)
+- Evidências: verificador `passed` (JSON acima); build isolado em `/tmp/opencode/fase4-004/` — bibtex rc=0, 0 undefined/Overfull, 11 páginas, `.blg` sem `Warning--`; smoke oficial do pipeline (`gerar_entrega.py --smoke`) falha na extração do total de páginas (regex × quebra de linha do log) — investigado, não contornado, registrado em C3 como impedimento ao master; intocados template-fase4.tex, references.bib, fase3/, eduagent/, ui/, schemas/, manifest.json, uv.lock, data/, eval/
 
 ## Notas
 
@@ -38,7 +38,7 @@ Restrições: análise crítica honesta — não reivindicar conclusões que a e
 4/10 — Redação analítica com material rico (correções do ensaio como estudos de caso de falha), mas sem risco de dado novo; risco é infldar conclusões além da evidência.
 
 ### Dificuldade sentida
-_/10 — <Justificativa do executor, na mesma escala.>
+4/10 — Material rico e bem delimitado (7 correções do ensaio como estudos de caso de falha), sem risco de dado novo; a maior dificuldade foi analítica, manter o estatuto da evidência sem inflar conclusões, seguida da investigação da falha do smoke oficial (regex de contagem de páginas × quebra de linha do log do pdflatex), que exigiu diagnóstico e registro sem contorno e sem tocar `gerar_entrega.py` (fora do escopo de arquivos da task).
 
 ### Revisão
 - Orquestrador: —
