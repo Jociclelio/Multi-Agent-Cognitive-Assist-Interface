@@ -30,22 +30,82 @@ def run(command: list[str], cwd: Path, env: dict[str, str]) -> str:
     return result.stdout + result.stderr
 
 
-# Mensagens de erro fatais do BibTeX, além de qualquer "I found no ..." que não
-# seja o diagnóstico de ausência de citações (ex.: "I found no database files",
-# "I found no \\bibdata command"). Detectadas case-insensitive no .blg.
-_BIBTEX_FATAL_MARKERS = re.compile(
-    r"there were \d+ error messages"  # "There were N error messages" (N > 0)
-    r"|couldn't open"  # "I couldn't open database file ..."
-    r"|i didn't find"  # "I didn't find a database entry ..."
-    r"|while executing"  # erros durante a execução do estilo
-    r"|you're missing"  # "You're missing a field ..." / entrada malformada
-    r"|a bad cross reference"
-    r"|repeated entry"
-    r"|i'm skipping"  # "I'm skipping whatever remains of this command"
-    r"|i was expecting"
-    r"|aborted"
-    r"|illegal"
+# Tolerância POSITIVA/ESTRITA do BibTeX: o único caso aceito com bibtex em
+# falha (returncode != 0) é o esqueleto sem ``\\cite``, cujo .blg contém
+# EXATAMENTE 1 erro e esse erro é o diagnóstico de ausência de citações.
+# A aceitação é por contagem/estrutura (resumo do BibTeX + gramática positiva
+# das linhas benignas do .blg), NÃO por lista negativa de marcadores fatais:
+# qualquer contagem != 1, linha de erro fora do padrão conhecido ou resíduo
+# não reconhecido (inclusive erros fatais não catalogados) é falha fatal.
+
+# Resumo do BibTeX 0.99e: "(There was 1 error message)" (singular, 1 erro)
+# ou "(There were N error messages)" (plural, N > 1).
+_BIBTEX_ERROR_SUMMARY_RE = re.compile(
+    r"\(There (?:was 1 error message|were (?P<count>\d+) error messages)\)",
+    re.IGNORECASE,
 )
+
+# Diagnóstico tolerado (linha completa do .blg).
+_BIBTEX_CITATION_DIAGNOSIS_RE = re.compile(r"I found no \\citation commands---.*")
+
+# Gramática positiva das linhas benignas do corpo do .blg (antes das
+# estatísticas): cabeçalho do BibTeX e avisos. Avisos ("Warning--") não são
+# erros — a contagem do resumo só cobre erros — e citações indefinidas que
+# eventualmente os acompanhem são capturadas depois por compile_report no log
+# do pdflatex. Qualquer linha do corpo fora desses padrões é erro não
+# reconhecido → falha fatal.
+_BIBTEX_BENIGN_LINE_RES = (
+    re.compile(r"This is BibTeX, Version .*"),
+    re.compile(r"Capacity: .*"),
+    re.compile(r"The top-level auxiliary file: .*"),
+    re.compile(r"The style file: .*"),
+    re.compile(r"Database file #\d+: .*"),
+    re.compile(r"Warning--.*"),
+)
+
+# As estatísticas ("You've used N entries, ..." até o resumo) encerram o corpo
+# do .blg; tudo a partir daqui não é mensagem de erro.
+_BIBTEX_STATISTICS_PREFIX = "You've used"
+
+
+def _assert_bibtex_only_missing_citations(blg: str) -> None:
+    """Exige que o .blg corresponda, em estrutura, ao caso único tolerado.
+
+    Falha fatal (RuntimeError) se: o resumo de erros estiver ausente, a
+    contagem de erros for != 1, o corpo do .blg contiver qualquer linha fora
+    da gramática benigna (erro não catalogado), ou o único erro não for o
+    diagnóstico de ausência de citações.
+    """
+    summary = _BIBTEX_ERROR_SUMMARY_RE.search(blg)
+    if summary is None:
+        raise RuntimeError(
+            "bibtex falhou sem resumo de erros reconhecível no .blg "
+            '(esperado "(There was/were N error message(s))")'
+        )
+    count = int(summary.group("count")) if summary.group("count") else 1
+    if count != 1:
+        raise RuntimeError(f"bibtex reportou {count} erros; tolerado somente 1")
+
+    lines = blg.splitlines()
+    for index, line in enumerate(lines):
+        if line.startswith(_BIBTEX_STATISTICS_PREFIX):
+            body = lines[:index]
+            break
+    else:
+        raise RuntimeError(".blg truncado: estatísticas finais ausentes")
+
+    diagnoses = 0
+    for line in body:
+        if _BIBTEX_CITATION_DIAGNOSIS_RE.fullmatch(line):
+            diagnoses += 1
+            continue
+        if any(pattern.fullmatch(line) for pattern in _BIBTEX_BENIGN_LINE_RES):
+            continue
+        raise RuntimeError(f"linha de erro não reconhecida no .blg: {line!r}")
+    if diagnoses != 1:
+        raise RuntimeError(
+            "diagnóstico 'I found no \\citation commands' ausente ou duplicado no .blg"
+        )
 
 
 def run_bibtex_tolerant(bibtex_bin: str, base: str, out: Path, env: dict[str, str]) -> None:
@@ -53,10 +113,13 @@ def run_bibtex_tolerant(bibtex_bin: str, base: str, out: Path, env: dict[str, st
 
     O esqueleto da Fase 4 (pré-redação) pode não ter nenhum ``\\cite``; nesse caso
     o bibtex termina com o diagnóstico "I found no \\citation commands" mas ainda
-    grava um .bbl vazio válido. A tolerância aceita **somente** esse diagnóstico
-    único e completo: qualquer outra mensagem de erro no .blg (ex.: "There were
-    N error messages", "I couldn't open database file", "I found no database
-    files", "I didn't find", "while executing" etc.) torna a falha fatal.
+    grava um .bbl vazio válido. A tolerância é positiva/estrita: aceita somente
+    o .blg com exatamente 1 erro e esse erro sendo o diagnóstico esperado
+    (contagem extraída do resumo do BibTeX + gramática positiva das linhas do
+    corpo). Qualquer outro erro — contagem > 1, linha fora do padrão conhecido
+    ou erro fatal não catalogado — torna a falha fatal. Avisos (returncode 0)
+    seguem o caminho trivial; citações indefinidas são capturadas depois por
+    compile_report no log do pdflatex.
     """
     result = subprocess.run(
         [bibtex_bin, base],
@@ -70,19 +133,12 @@ def run_bibtex_tolerant(bibtex_bin: str, base: str, out: Path, env: dict[str, st
     if result.returncode == 0:
         return
     blg = (out / (base + ".blg")).read_text(errors="replace")
-    lowered = blg.lower()
-    diagnosis = "i found no \\citation commands"
-    # Remove o diagnóstico tolerado; qualquer outro "I found no ..." restante
-    # (bibdata/bibstyle ausente, database não encontrado etc.) é erro fatal.
-    residue = lowered.replace(diagnosis, "")
-    only_no_citations = (
-        diagnosis in lowered
-        and "i found no" not in residue
-        and _BIBTEX_FATAL_MARKERS.search(residue) is None
-    )
-    if only_no_citations:
-        return
-    raise RuntimeError(result.stdout + result.stderr + "\n-- bibtex blg --\n" + blg)
+    try:
+        _assert_bibtex_only_missing_citations(blg)
+    except RuntimeError as exc:
+        raise RuntimeError(
+            str(exc) + "\n" + result.stdout + result.stderr + "\n-- bibtex blg --\n" + blg
+        ) from exc
 
 
 def compile_report(out: Path, env: dict[str, str]) -> tuple[str, int]:
