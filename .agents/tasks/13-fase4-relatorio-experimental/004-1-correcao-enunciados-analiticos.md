@@ -1,6 +1,6 @@
 # Task 004-1: Correção da 004 — enunciados analíticos além da evidência
 
-Estado: aguardando revisão
+Estado: aguardando subtask (corrigir — subtask 004-2)
 Depende de: 004
 Origem: 004 (correção)
 
@@ -42,13 +42,13 @@ Restrições INVIOÁVEIS: `fase4/template-fase4.tex`, `fase4/references.bib`, `f
 2/10 — Revisão textual pontual com formulações sugeridas pelos revisores; a única decisão de redação foi inserir a qualificação explícita de não-avaliabilidade da interatividade sem inflar o parágrafo, e confirmar que a faixa/média de latência veio textualmente de `eval/RESULTADOS-FASE4.md` §1.1 (inclusive a ressalva de variação por execução/máquina).
 
 ### Revisão
-- Orquestrador: —
-- Alvo: <SHAs da entrega e versão do registro revisado>
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: <síntese dos achados, evidências, divergências e Corretude pendente>
-- Decisão: <fechar | corrigir | reiniciar | repartir; pendente se bloqueada>
-- Reversão: <SHA ou não se aplica>
-- Próximo passo: <subtasks em ordem ou próxima task liberada>
+- Orquestrador: GLM-5.3-Flash (sd2), task-master da sessão `13-fase4 | master`; rodada paralela de 3 revisores independentes read-only.
+- Alvo: base `b80760d7f34e10ffb1e3e920d8b49ed14e985eec`; entrega `2371b7afe475ed924aeb807f5c2addc8f7861793`; registro `83e8521c58c26d1142de0f02376638e3a6816f42`.
+- Avaliações: GPT-6 Luna (openai/gpt-6-luna): 8/10; GLM-5.3-Flash (sd2/GLM-5.3-Flash): 9/10; GPT-5.6 Terra (openai/gpt-5.6-terra): 8/10.
+- Nota final: 8/10 — não é média automática. As três reformulações exigidas foram aplicadas e verificadas linha a linha contra as fontes pelos três revisores (R004-02 e A1 da rodada anterior sanados; A2 opcional aplicado de forma limpa; diff mínimo de 4 parágrafos em 1 arquivo; compilação 11 páginas ±0; verificador passed).
+- Parecer: 2/3 (`corrigir`) contra 1/3 (`fechar`). Resíduo convergente de Luna (A1) e Terra (R0041-01, médio): o parágrafo `:229` declara "nenhuma atribuição causal entre infraestrutura e resultado é alegável" e, na mesma frase final, afirma "orquestração é a fonte dominante de defeitos, e é nela que o investimento de engenharia rendeu" — contradição interna com a delimitação introduzida por esta própria entrega, e atribuição de dominância/retorno não medida. O GLM classificou a oração como pré-existente e fora do escopo ("NENHUM outro texto deve ser alterado"), sustentável no escopo observado (6/7 achados de orquestração) — argumento procedimental válido, mas a oração está dentro do parágrafo-alvo da correção e a contradição interna é substantiva. Correção mínima: restringir a oração às falhas observadas na campanha e remover dominância/retorno (ou declará-los não avaliados). Verificação pró-ativa do GLM confirmou que nenhuma OUTRA edição introduziu enunciado além da evidência.
+- Decisão: corrigir
+- Reversão: não se aplica — entrega preservada; 004-2 é ajuste textual de uma oração.
+- Próximo passo: subtask `004-2-correcao-dominancia-residual.md` (pendente); depois, família 004 fechada e 005 liberada.
 
 Plano: [plan.md](../../plans/13-fase4-relatorio-experimental/plan.md)
