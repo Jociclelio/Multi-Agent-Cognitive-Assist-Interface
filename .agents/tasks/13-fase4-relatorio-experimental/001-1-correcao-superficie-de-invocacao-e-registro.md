@@ -1,6 +1,6 @@
 # Task 001-1: Correção da 001 — superfície de invocação e veracidade do registro
 
-Estado: pendente
+Estado: aguardando revisão
 Depende de: 001
 Origem: 001 (correção)
 
@@ -24,16 +24,16 @@ Restrições INVIOÁVEIS: `eduagent/`, `ui/`, `schemas/`, `manifest.json`, `uv.l
 - Revisores reproduziram a bateria de forma independente (resultados agregados idênticos; latências variam por máquina — são medidas observadas).
 
 ## Corretude
-- [ ] C1 — A bateria executa pela superfície pública (CLI/API loopback) com resultado por caso registrado **ou** o desvio está formalmente declarado como desvio no registro e em `eval/RESULTADOS-FASE4.md` §1.1, com evidência da inviabilidade do caminho público (comando + saída da tentativa). Nenhum texto sugere cobertura CLI/API que não exista.
-- [ ] C2 — Registro da task 001 com C2 reclassificado como parcial (suíte não integralmente verde, 6 falhas pré-existentes documentadas com fonte `cf263c5`), ressalvas preservadas; entrega isolada (só `eval/` + task records, staging por paths explícitos).
-- [ ] C3 — `eval/RESULTADOS-FASE4.md` consistente com o modo de execução final (números atualizados ou confirmados por reexecução documentada); seção de ausências intacta; comandos de reprodução corretos.
+- [x] C1 — Desvio formalmente declarado como desvio (caminho (b); caminho (a) documentado como inviável). A tentativa do caminho (a) foi executada de fato e registrada com comando + saída em `/tmp/opencode/fase4-correcao-001/tentativa-*.txt`: (1) `uv run eduagent plan --help` — superfície aceita apenas `--session`, sem canal para demandas/janelas/limite diário/horizonte/zona; (2) `plan` com `--user` não registrado → `SOURCE_UNRESOLVED` exit 3 (registro de usuário é interno, `ensure_user` da camada de storage); (3) API loopback (`python -m eduagent.api --data-root … --user … --port 8097`, `GET /health` ok) → `POST /turns` `{"message": "/plan"}` com usuário registrado → `AMBIGUOUS_INPUT` "nenhuma demanda pendente para planejar (§9)" — demandas derivam do domínio persistido (`_node_planner_demands` → `demands.pending_demands`), não da requisição; (4) mesma chamada com `SchedulingProblem` sintético embutido no payload → mesmo erro, payload ignorado. Declaração formal do desvio (import direto de `solve_schedule` da camada de serviço, a mesma função que `_node_solver` do grafo do Planejador invoca; CP-SAT real, sem LLM; NÃO é o fluxo ponta a ponta CLI/API) em `eval/RESULTADOS-FASE4.md` §1.1 ("Modo de execução — DESVIO DECLARADO") e no registro da task 001 (C1 reclassificado como parcial). Driver `eval/bateria_agenda.py` inalterado. Nenhum texto sugere cobertura CLI/API que não exista.
+- [x] C2 — Registro da task 001 corrigido: C2 reclassificado como **parcial** ("suíte raiz integral passando" NÃO satisfeita — 635 passed, 6 failed pré-existentes do commit `cf263c5` de 15/11/2026), ressalva de pré-existência e isolamento da entrega preservadas, falhas não atribuídas ao executor; C1 também anotado como parcial (rebaixamento pedido pela revisão consolidada). Entrega isolada: commit `94bdb5c` contém somente `eval/RESULTADOS-FASE4.md` (staging por path explícito; `git diff --cached --stat` = 1 arquivo); `eduagent/`, `ui/`, `schemas/`, `manifest.json`, `uv.lock`, `fase3/`, `fase4/`, `data/` intocados (verificados em `git status` antes e depois).
+- [x] C3 — `eval/RESULTADOS-FASE4.md` consistente com o modo de execução final: §1.1 com a declaração formal do desvio + justificativa + tentativa documentada; reexecução de confirmação documentada (comando reprodutível `uv run python eval/bateria_agenda.py --evidence-dir /tmp/opencode/fase4-correcao-001/bateria-agenda`): valores confirmados idênticos — 100/100 emulado; 96 INFEASIBLE / 4 OPTIMAL contíguo com **mesmos IDs** (f03-01, f03-02, f03-05, f10-05); 6 bordas com mesmos status e valores-chave; latências variam por execução (mín 14,3 / máx 1133,3 / média 166,4 ms nesta reexecução — medidas observadas). §4 com comandos da reexecução e da tentativa (a). Seção de ausências (§2) e proposto-não-medido (§3) intactas.
 
 ## Execução
-- Modelo: —
-- Base: —
-- Entrega: —
-- Arquivos da entrega: —
-- Evidências: —
+- Modelo: GLM-5.3-Flash (via `~/sd2-llm.sh`), provider `sd2`, model id `GLM-5.3-Flash` — identidade real informada pelo runtime.
+- Base: `dc765bb2` (dc765bb — "Cria subtasks de correção 001-1 (superfície de invocação) e 002-1 (escapes de validação)")
+- Entrega: `94bdb5cf54de2970e8bd35bb3776815e3b42ce30`
+- Arquivos da entrega: `eval/RESULTADOS-FASE4.md` (§1.1 desvio declarado + reexecução; §4 comandos). Caminho seguido: **(b)** — declaração formal do desvio — porque a tentativa real do caminho (a) demonstrou que a superfície pública não exprime entrada sintética de agendamento (sem canal de input; demandas derivam do domínio persistido; problema construído de defaults de `_default_problem`/config) e exprimi-la exigiria modificar `eduagent/` (INTOCÁVEL).
+- Evidências: `/tmp/opencode/fase4-correcao-001/tentativa-a1-cli-doctor.txt`, `tentativa-a2-cli-plan.txt`, `tentativa-a3-cli-plan-usuario.txt`, `tentativa-a4-api-loopback-plan.txt` (transcrições comando+saída da tentativa do caminho (a), 28/11/2026); `/tmp/opencode/fase4-correcao-001/bateria-agenda/resultados-bateria-agenda.json` (reexecução de confirmação; temporário, não versionado).
 
 ## Notas
 
@@ -41,7 +41,7 @@ Restrições INVIOÁVEIS: `eduagent/`, `ui/`, `schemas/`, `manifest.json`, `uv.l
 3/10 — Correção delimitada e bem evidenciada pelos revisores; incerteza única é a expressividade da superfície CLI/API para input sintético (mitigada pelo caminho (b)).
 
 ### Dificuldade sentida
-_/10 — <Justificativa do executor, na mesma escala.>
+3/10 — A dificuldade esperada (3/10) se confirmou. O trabalho foi delimitado; a única incerteza real era a expressividade da superfície CLI/API, e foi sanada por execução direta, não por suposição: a tentativa do caminho (a) (CLI `plan --help`, `plan` com usuário não registrado, API loopback `POST /turns` com e sem `SchedulingProblem` sintético no payload) produziu evidência inequívoca de ausência de canal de entrada sintético — o payload é ignorado e as demandas derivam do domínio persistido. Ponto de atenção: `--user` é argumento global da CLI (vem antes do subcomando); a primeira tentativa falhou com `unrecognized arguments` e está preservada na transcrição como parte da evidência. A reexecução da bateria confirmou todos os agregados (mesmos 4 IDs do modo contíguo), o que reforça o estatuto dos números originais. Nenhum impedimento; nenhum número apresentado sem execução real.
 
 ### Revisão
 - Orquestrador: —
