@@ -507,6 +507,59 @@ def _insert_exam_fact(
     )
 
 
+def test_calendar_lists_confirmed_exams_only(tmp_path: Path) -> None:
+    """Agenda (§6.3): ``GET /calendar`` devolve as provas **confirmadas** com
+    nome, horário e matéria; datas ainda ``candidate`` não entram."""
+    ctx = open_ui_runtime(tmp_path)
+    server = LoopbackAPI(ctx, host="127.0.0.1", port=0)
+    host, port = server.start()
+    base_url = f"http://{host}:{port}"
+    try:
+        confirmed_id = str(uuid.uuid4())
+        _insert_exam_fact(
+            ctx.store,
+            fact_id=confirmed_id,
+            doc_id=str(uuid.uuid4()),
+            expression="10/09/26",
+            normalized="2026-09-10T14:00:00-03:00",
+            label="Prova 1",
+            time="14:00",
+        )
+        _insert_exam_fact(
+            ctx.store,
+            fact_id=str(uuid.uuid4()),
+            doc_id=str(uuid.uuid4()),
+            expression="15/10/26",
+            normalized="2026-10-15",
+        )
+        ctx.store.execute_write(
+            UID,
+            [
+                (
+                    "UPDATE facts SET status = 'confirmed' WHERE id = ?",
+                    (confirmed_id,),
+                )
+            ],
+            bump_domain_revision=False,
+        )
+        status, data = _http_json(
+            f"{base_url}/calendar", headers={"X-EduAgent-User": UID}
+        )
+        assert status == 200
+        exams = data["exams"]
+        assert [exam["fact_id"] for exam in exams] == [confirmed_id]
+        exam = exams[0]
+        assert exam["label"] == "Prova 1"
+        assert exam["date"] == "2026-09-10"
+        assert exam["time"] == "14:00"
+        assert exam["course_title"] == "MO810"
+        assert exam["page"] == 3
+        assert exam["doc_id"]
+    finally:
+        server.stop()
+        ctx.close()
+
+
 def test_pending_exam_facts_carry_course_title(tmp_path: Path) -> None:
     ctx = open_ui_runtime(tmp_path)
     try:

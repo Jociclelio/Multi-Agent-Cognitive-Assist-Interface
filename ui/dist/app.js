@@ -1865,6 +1865,14 @@ async function loadAuxiliaryView(viewName) {
       });
       blocksByDate.set(dateKey, dayBlocks);
     }
+    // Provas confirmadas (§6.3): marca o dia na grade e lista na agenda.
+    const examsByDate = new Map();
+    for (const exam of data.exams || []) {
+      if (!exam.date) continue;
+      const dayExams = examsByDate.get(exam.date) || [];
+      dayExams.push(exam);
+      examsByDate.set(exam.date, dayExams);
+    }
     const dateLabel = new Intl.DateTimeFormat("pt-BR", {
       day: "2-digit",
       month: "short",
@@ -1893,6 +1901,14 @@ async function loadAuxiliaryView(viewName) {
             .map(
               (demand) =>
                 `<small title="${escapeHtml(demand.activity_kind || "Demanda")}">📌 ${escapeHtml(demand.activity_kind || "Demanda")}</small>`,
+            )
+            .join("")}
+          ${(examsByDate.get(key) || [])
+            .map(
+              (exam) =>
+                `<small class="calendar-exam-tag" title="Prova confirmada">📝 ${escapeHtml(
+                  exam.label || "Prova",
+                )}${exam.time ? ` · ${escapeHtml(exam.time)}` : ""}</small>`,
             )
             .join("")}
         </div>`;
@@ -1929,6 +1945,32 @@ async function loadAuxiliaryView(viewName) {
       `,
       )
       .join("");
+    const examsList = data.exams || [];
+    const examsHtml = examsList.length
+      ? `<div class="calendar-exams">
+          <h4>Provas confirmadas (${examsList.length})</h4>
+          ${examsList
+            .map((exam) => {
+              const when = exam.time
+                ? `${exam.date} · ${exam.time}`
+                : exam.date || exam.when;
+              return `
+              <div class="info-card exam-agenda-card">
+                <div class="doc-card-head">
+                  <strong>📝 ${escapeHtml(exam.label || "Prova")} — ${escapeHtml(when)}</strong>
+                  ${exam.course_title ? `<span class="exam-course-chip">${escapeHtml(exam.course_title)}</span>` : ""}
+                </div>
+                <small class="muted-note">Expressão de origem: ${escapeHtml(exam.expression || "—")}</small>
+                ${
+                  exam.doc_id
+                    ? `<a class="source-ref-btn" href="/documents/${encodeURIComponent(String(exam.doc_id))}/original${exam.page ? `#page=${exam.page}` : ""}" target="_blank" rel="noopener">[Fonte${exam.page ? ` p. ${escapeHtml(String(exam.page))}` : ""}]</a>`
+                    : ""
+                }
+              </div>`;
+            })
+            .join("")}
+        </div>`
+      : "";
     el.className = "calendar-content";
     el.innerHTML = `
       <div class="calendar-week-toolbar">
@@ -1950,6 +1992,7 @@ async function loadAuxiliaryView(viewName) {
         </div>
       </div>
       ${(data.demands || []).length === 0 && (data.logical_blocks || []).length === 0 ? `<p class="muted-note">Ainda não há demandas ou blocos nesta agenda. Gere uma proposta para visualizar os horários sugeridos.</p>` : ""}
+      ${examsHtml}
       ${exportsHtml ? `<div class="calendar-exports"><h4>Exportações</h4>${exportsHtml}</div>` : ""}
     `;
     el.querySelectorAll("[data-calendar-week]").forEach((button) => {

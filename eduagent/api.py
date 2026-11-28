@@ -2061,6 +2061,53 @@ class LoopbackAPI:
         except EduAgentError:
             pass
 
+        # Provas confirmadas (§6.3) na agenda: fatos de data confirmados com
+        # a matéria de origem resolvida. Prova com horário carrega ISO
+        # datetime local; sem horário, só a data.
+        exam_rows = self._fetchall(
+            """
+            SELECT id, value_json, source_refs_json
+            FROM facts
+            WHERE user_id = ? AND kind = 'date' AND status = 'confirmed'
+            ORDER BY value_json ASC
+            """,
+            (user_id,),
+        )
+        doc_course = {
+            str(r["doc_id"]): (str(r["course_id"] or ""), str(r["title"] or ""))
+            for r in self._fetchall(
+                "SELECT d.id AS doc_id, d.course_id AS course_id, "
+                "c.title AS title FROM documents d "
+                "LEFT JOIN courses c ON c.id = d.course_id WHERE d.user_id = ?",
+                (user_id,),
+            )
+        }
+        exams: list[dict[str, Any]] = []
+        for r in exam_rows:
+            value = _safe_json_loads(r["value_json"], {}) or {}
+            refs = _safe_json_loads(r["source_refs_json"], []) or []
+            doc_id = str(refs[0].get("doc_id")) if refs else None
+            when = str(value.get("normalized_value") or "")
+            course_title = doc_course.get(doc_id, ("", ""))[1] or None
+            exams.append(
+                {
+                    "fact_id": str(r["id"]),
+                    "label": str(value.get("label") or "") or None,
+                    "expression": str(value.get("original_expression") or ""),
+                    "when": when,
+                    "date": when[:10] or None,
+                    "time": when[11:16] if len(when) > 10 else None,
+                    "doc_id": doc_id,
+                    "doc_name": (
+                        self.runtime.graph._doc_names.name(user_id, doc_id)
+                        if doc_id
+                        else None
+                    ),
+                    "page": refs[0].get("physical_page") if refs else None,
+                    "course_title": course_title,
+                }
+            )
+
         demands = [
             {
                 "id": str(r["id"]),
@@ -2094,6 +2141,7 @@ class LoopbackAPI:
                 "plans": plans,
                 "active_plan": plans[0] if plans else None,
                 "logical_blocks": blocks,
+                "exams": exams,
                 "exports": exports_list,
             },
         )

@@ -2209,3 +2209,28 @@ a.nc-file-name:hover {
     max-height: none;
   }
 }
+
+/* Provas confirmadas na agenda (§6.3) */
+.calendar-exam-tag {
+  color: var(--warn-strong, #b45309);
+  font-weight: 700;
+}
+
+.calendar-exams {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.calendar-exams h4 {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.exam-agenda-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-inline-start: 3px solid var(--status-warn, #f59e0b);
+}
