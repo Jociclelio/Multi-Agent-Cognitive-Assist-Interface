@@ -146,9 +146,6 @@ def _blg_line_pattern(line: str) -> re.Pattern[str]:
 _BIBTEX_BLG_TEMPLATE_LINE_RES = tuple(
     _blg_line_pattern(line) for line in _BIBTEX_BLG_TEMPLATE.split("\n")
 )
-_BIBTEX_BLG_TEMPLATE_RES = re.compile(
-    "\n".join(pattern.pattern for pattern in _BIBTEX_BLG_TEMPLATE_LINE_RES)
-)
 
 
 def _assert_bibtex_only_missing_citations(blg: str) -> None:
@@ -229,7 +226,11 @@ def run_bibtex_tolerant(bibtex_bin: str, base: str, out: Path, env: dict[str, st
     )
     if result.returncode == 0:
         return
-    blg = (out / (base + ".blg")).read_text(errors="replace")
+    # Leitura BRUTA (sem tradução universal de newline): `read_text` converteria
+    # CRLF/bare-CR em LF ANTES do predicado e abriria buraco no caminho real
+    # (achado R002-4-T1). `read_bytes().decode` preserva `\r` para a validação
+    # bruta de terminadores em _assert_bibtex_only_missing_citations.
+    blg = (out / (base + ".blg")).read_bytes().decode(errors="replace")
     try:
         _assert_bibtex_only_missing_citations(blg)
     except RuntimeError as exc:
