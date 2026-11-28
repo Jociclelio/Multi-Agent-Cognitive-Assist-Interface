@@ -1,6 +1,6 @@
 # Task 001: Bateria determinística de agenda e consolidação de evidências
 
-Estado: aguardando revisão
+Estado: aguardando subtask (corrigir — subtask 001-1)
 Depende de: nenhuma
 Origem: nenhuma
 
@@ -44,13 +44,14 @@ Restrições: `eduagent/`, `manifest.json`, `uv.lock` INTOCADOS; `ui/` intocado 
 3/10 — A superfície do solver (`solve_schedule`) é bem documentada e a execução foi mecânica; as duas decisões que exigiram cuidado foram (a) o mapeamento oráculo→SUT: o oráculo do conjunto é EDF preemptivo em chunks e o solver do SUT coloca blocos contíguos — em vez de esconder a divergência, o driver registra os dois modos (emulado, com concordância 100/100, e contíguo, 96/100 INFEASIBLE como observação quantificada); (b) a suíte raiz não está integralmente verde por 6 falhas pré-existentes do commit `cf263c5`, que não posso corrigir sem tocar `eduagent/`/`tests/` — registrada como pendência ao master com atribuição, em vez de marcada como aprovada sem base. Risco temido (modelo local indisponível) não se materializou: a bateria é determinística e o solver não consome LLM.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: <SHAs da entrega e versão do registro revisado>
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: <síntese dos achados, evidências, divergências e Corretude pendente>
-- Decisão: <fechar | corrigir | reiniciar | repartir; pendente se bloqueada>
-- Reversão: <SHA ou não se aplica>
-- Próximo passo: <subtasks em ordem ou próxima task liberada>
+- Orquestrador: GLM-5.3-Flash (sd2), task-master da sessão `13-fase4 | master`; revisão executada em fluxo manual (sem ciclo plugin), rodada paralela de 3 revisores independentes read-only.
+- Alvo: base `b73ca88922914c76da943a7b4c46bed6d917cfaa`; entrega `a82fb419a7e7b880719c08feeaeedd1042d3abdc`; registro `a24a556cd922d25459def1e336cdb304261026eb`.
+- Avaliações: GPT-6 Luna (openai/gpt-6-luna): 7/10; GLM-5.3-Flash (sd2/GLM-5.3-Flash): 8/10; GPT-5.6 Terra (openai/gpt-5.6-terra): 7/10.
+- Substituições da rodada (registradas por falha de transporte/provider): task-reviewer-glm-free (modelo indisponível), task-reviewer-deepseek (limite gratuito), task-reviewer-qwen/sorgan (ECONNREFUSED — servidor :8082 fora), task-reviewer-oraculo Qwen3.6-35B (backend llama-swap :8081 fora — "upstream exited prematurely" em todos os modelos locais), pickle/mimo/nemotron-super-vl (limite gratuito). Terceiro membro efetivo: GPT-5.6 Terra (OpenAI), fora do pool global por esgotamento documentado do pool e dos providers locais; os três pareceres são de modelos distintos e independentes.
+- Nota final: 7/10 — não é média automática. A substância é forte: os três revisores reexecutaram a bateria de forma independente e reproduziram 100/100 (emulado), 96 INFEASIBLE/4 OPTIMAL (contíguo, mesmos IDs) e as 6 bordas; o CP-SAT real do SUT é exercitado; C3 (honestidade das ausências) verificado por todos. O desconto é o achado convergente e central: o driver invoca `solve_schedule` por import direto da camada de serviço (`eval/bateria_agenda.py:249-276`), não pela CLI/API loopback exigida pelo Prompt — e esse desvio não foi declarado como desvio no registro nem em `RESULTADOS-FASE4.md`; a concordância medida é do solver real sob entrada isomórfica, não do fluxo ponta a ponta do SUT.
+- Parecer: A1/R1 (alto/médio, convergente nos 3): caminho de invocação ≠ protocolo do Prompt; correção = adaptar o driver para a superfície CLI/API loopback OU declarar formalmente o desvio e a justificativa (determinismo; solver não consome LLM) no registro e em `RESULTADOS-FASE4.md`, rebaixando C1. Divergência de classificação entre revisores (Luna/Terra: "não atendido integralmente"; GLM: "atendido com ressalva documental") — resolvida pelo master como correção exigida antes do fechamento, dada a honestidade experimental como critério central. A2 (baixo): checkbox C2 marcado como atendido embora a condição "suíte integral passando" não esteja satisfeita (635 passed, 6 failed pré-existentes de `cf263c5`, não atribuídas ao executor) — reclassificar como parcial com a ressalva preservada. A3 (baixo): emenda documental da cláusula `ui/` no commit de registro `a24a556` — alteração tardia do enunciado, sem impacto material (entrega não toca `ui/`); fica como nota do master, não como evidência anterior à execução. A4 (baixo, pré-existente, fora do escopo): hash stale de `borda.jsonl` em `eval/datasets/contagens-vs-metas.md` (`3a59d4a2…` vs `ebbd9fc4…` real/manifesto) — tarefa documental futura, não atribuível a esta entrega. Pendência ambiental registrada: suíte raiz com 6 falhas pré-existentes (Docling/chunking) — pendência para o usuário/master, fora do escopo desta família.
+- Decisão: corrigir
+- Reversão: não se aplica — entrega preservada (correção delimitada sobre `eval/bateria_agenda.py` + documentos).
+- Próximo passo: subtask `001-1-correcao-superficie-de-invocacao-e-registro.md` (pendente) deve fechar antes de liberar 003; 003 permanece dependente da família 001 (mãe + 001-1) e da 002.
 
 Plano: [plan.md](../../plans/13-fase4-relatorio-experimental/plan.md)

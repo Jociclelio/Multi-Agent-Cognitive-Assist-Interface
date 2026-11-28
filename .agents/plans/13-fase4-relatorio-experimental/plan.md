@@ -14,6 +14,7 @@ Produzir a entrega da **Fase 4 — Resultado Experimental** (`fase4/MO810_2026-F
 ## Escopo
 - **Incluído:** consolidação/execução da bateria determinística de agenda e consolidação de evidências (`eval/`); `fase4/fase4_relatorio_experimental.tex`, `fase4/references.bib`, `fase4/scripts/verificar_documentos.py`, `fase4/scripts/gerar_entrega.py`, `fase4/README-entrega.md`, PDFs finais nomeados conforme o enunciado, `SHA256SUMS.txt`; atualização de instruções de execução no `README.md` (seção de experimentos da Fase 4).
 - **Excluído:** implementação do harness completo do plano 08 (tasks 001–011 permanecem pendentes); destravamento da anotação humana (plano 06/003 — impedimento dependente de usuário, mantido como ausência); alterações funcionais em `eduagent/`, `ui/`, `schemas/`; modificação de `manifest.json` e `uv.lock`; execução de ablações `MA_FULL`/`SA_EQUIVALENT` completas.
+- **Estado a preservar (proibido desfazer):** as melhorias de interface já commitadas nesta branch de trabalho (`melhorias-jociclelio`: card de provas na Conversa Geral, leitura da grade de horários do Relatório de Matrícula, nomeação/sugestão de horário de provas, renovação do card por decisão individual, correção do render do histórico — commits `018f546`…`4c35a71` e derivados). Nenhuma task deste plano pode reverter, sobrescrever ou regredir esses commits; `ui/` é intocado por todas as tasks, e atualizações de `README.md` (task 005) devem descrever a interface **no estado atual da branch**, nunca o comportamento anterior.
 
 ## Contexto
 - `fase4/MO810_2026-Fase4.pdf` — enunciado oficial (requisitos de relatório, nomeação e submissão).
@@ -34,8 +35,9 @@ Produzir a entrega da **Fase 4 — Resultado Experimental** (`fase4/MO810_2026-F
 - Nenhuma bloqueante. Decisão de escopo registrada: campanha parcial sem avaliadores (28/11); se o usuário destravar avaliadores antes de 30/11, o escopo pode ser estendido, mas o plano otimiza para o prazo atual.
 
 ## Tasks
-1. [001-bateria-deterministica-agenda-e-consolidacao-de-evidencias.md](../../tasks/13-fase4-relatorio-experimental/001-bateria-deterministica-agenda-e-consolidacao-de-evidencias.md) — depende de: nenhuma — estado: pendente
-2. [002-esqueleto-do-relatorio-pipeline-de-build-e-bibliografia.md](../../tasks/13-fase4-relatorio-experimental/002-esqueleto-do-relatorio-pipeline-de-build-e-bibliografia.md) — depende de: nenhuma — estado: pendente
-3. [003-relatorio-secoes-1-e-2-contexto-da-avaliacao-e-resultados.md](../../tasks/13-fase4-relatorio-experimental/003-relatorio-secoes-1-e-2-contexto-da-avaliacao-e-resultados.md) — depende de: 001, 002 — estado: pendente
+1. [001-bateria-deterministica-agenda-e-consolidacao-de-evidencias.md](../../tasks/13-fase4-relatorio-experimental/001-bateria-deterministica-agenda-e-consolidacao-de-evidencias.md) — depende de: nenhuma — estado: aguardando subtask (corrigir)
+   - [001-1-correcao-superficie-de-invocacao-e-registro.md](../../tasks/13-fase4-relatorio-experimental/001-1-correcao-superficie-de-invocacao-e-registro.md) — subtask de correção da 001 — depende de: 001 — estado: pendente
+2. [002-esqueleto-do-relatorio-pipeline-de-build-e-bibliografia.md](../../tasks/13-fase4-relatorio-experimental/002-esqueleto-do-relatorio-pipeline-de-build-e-bibliografia.md) — depende de: nenhuma — estado: aguardando revisão (quórum 2/3; Terra em andamento)
+3. [003-relatorio-secoes-1-e-2-contexto-da-avaliacao-e-resultados.md](../../tasks/13-fase4-relatorio-experimental/003-relatorio-secoes-1-e-2-contexto-da-avaliacao-e-resultados.md) — depende de: 001 (família: mãe + 001-1), 002 — estado: pendente
 4. [004-relatorio-secoes-3-e-4-discussao-e-conclusao-apendice.md](../../tasks/13-fase4-relatorio-experimental/004-relatorio-secoes-3-e-4-discussao-e-conclusao-apendice.md) — depende de: 003 — estado: pendente
 5. [005-build-final-verificacao-nomeacao-e-pacote-de-submissao.md](../../tasks/13-fase4-relatorio-experimental/005-build-final-verificacao-nomeacao-e-pacote-de-submissao.md) — depende de: 004 — estado: pendente
