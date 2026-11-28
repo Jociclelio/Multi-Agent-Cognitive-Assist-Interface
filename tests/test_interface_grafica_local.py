@@ -579,22 +579,36 @@ def _insert_relatorio_matricula(store: Any, *, doc_id: str, version_id: str) -> 
             ),
             (
                 "INSERT INTO blocks(id, user_id, version_id, page, order_index, "
-                "kind, text) VALUES (?, ?, ?, 1, 0, 'heading', ?)",
+                "kind, text) VALUES (?, ?, ?, 1, 0, 'section_header', ?)",
                 (
                     str(uuid.uuid4()),
                     UID,
                     version_id,
-                    "UNICAMP — RELATÓRIO DE MATRÍCULA 2026",
+                    "UNICAMP — RELATÓRIO DE MATRÍCULA EM DISCIPLINAS",
                 ),
             ),
             (
                 "INSERT INTO blocks(id, user_id, version_id, page, order_index, "
-                "kind, text) VALUES (?, ?, ?, 1, 1, 'paragraph', ?)",
+                "kind, text) VALUES (?, ?, ?, 1, 1, 'table', ?)",
                 (
                     str(uuid.uuid4()),
                     UID,
                     version_id,
-                    "MC832 - REDES DE COMPUTADORES  4ª feira 19:00-21:00  5ª 19:00-21:00",
+                    "| MC832        | Redes de Computadores    | A | 4 | Aceita | Obrigatória |\n"
+                    "| CE838        | Contabilidade           | A | 2 | Aceita | Obrigatória |",
+                ),
+            ),
+            (
+                "INSERT INTO blocks(id, user_id, version_id, page, order_index, "
+                "kind, text) VALUES (?, ?, ?, 1, 2, 'table', ?)",
+                (
+                    str(uuid.uuid4()),
+                    UID,
+                    version_id,
+                    "| Hora        | Segunda   | Terça        | Quarta   | Quinta       | Sexta        | Sábado   |\n"
+                    "|-------------|-----------|--------------|----------|--------------|--------------|----------|\n"
+                    "| 14:00H SALA |           | MC832 A CB05 |          | MC832 A CB05 |              |          |\n"
+                    "| 19:00H SALA |           |              |          |              | CE838 A IE01 |          |",
                 ),
             ),
         ],
@@ -605,13 +619,26 @@ def _insert_relatorio_matricula(store: Any, *, doc_id: str, version_id: str) -> 
 def test_enrich_exam_times_from_relatorio_matricula(tmp_path: Path) -> None:
     ctx = open_ui_runtime(tmp_path)
     try:
-        # 02/12/2026 é quarta-feira (4ª) → horário sugerido 19:00.
+        # Matéria com o código real no título (a 10/09/2026 é quinta-feira →
+        # horário da aula de quinta do MC832 na grade: 14:00).
+        mc832 = str(uuid.uuid4())
+        ctx.store.execute_write(
+            UID,
+            [
+                (
+                    "INSERT INTO courses(id, user_id, title) VALUES (?, ?, ?)",
+                    (mc832, UID, "MC832 — Redes de Computadores"),
+                )
+            ],
+            bump_domain_revision=False,
+        )
         _insert_exam_fact(
             ctx.store,
             fact_id=str(uuid.uuid4()),
             doc_id=str(uuid.uuid4()),
-            expression="02/12/26",
-            normalized="2026-12-02",
+            course_id=mc832,
+            expression="10/09/26",
+            normalized="2026-09-10",
         )
         relatorio_doc = str(uuid.uuid4())
         _insert_relatorio_matricula(
@@ -625,9 +652,9 @@ def test_enrich_exam_times_from_relatorio_matricula(tmp_path: Path) -> None:
             "SELECT value_json FROM facts WHERE user_id = ?", (UID,)
         )
         payload = json.loads(str(rows[0]["value_json"]))
-        assert payload["time"] == "19:00"
+        assert payload["time"] == "14:00"
         assert payload["time_source"] == "relatorio_matricula"
-        assert payload["normalized_value"] == "2026-12-02"
+        assert payload["normalized_value"] == "2026-09-10"
         # Documento que não é relatório de matrícula não enriquece nada.
         outro_doc = str(uuid.uuid4())
         _insert_relatorio_matricula(

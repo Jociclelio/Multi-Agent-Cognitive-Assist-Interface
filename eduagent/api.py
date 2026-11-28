@@ -2530,9 +2530,9 @@ class LoopbackAPI:
         # horário de aula e sugere horário para as provas pendentes (§6.3).
         # Best-effort — falha não impede o card.
         try:
-            graph.enrich_exam_times_from_document(user_id, doc_id)
+            enriched = graph.enrich_exam_times_from_document(user_id, doc_id)
         except Exception:  # noqa: BLE001 — enriquecimento é best-effort
-            pass
+            enriched = 0
         pending = graph._pending_exam_facts(user_id, course_id=None, doc_id=None)
         if not pending:
             return None
@@ -2540,10 +2540,19 @@ class LoopbackAPI:
             waiting = self.runtime.checkpointer.list_waiting_sessions()
         except Exception:  # noqa: BLE001 —varredura de gates é best-effort
             waiting = []
-        if any(
+        gate_waiting = any(
             str(entry.get("session_id")) == GERAL_SESSION_ID for entry in waiting
-        ):
+        )
+        if gate_waiting and enriched == 0:
+            # Já há card aguardando resposta e nada mudou na proposta — não
+            # empilha outro gate no thread da Geral (a fila de Gates §6.3
+            # segue operável).
             return None
+        if gate_waiting:
+            # Proposta melhorada (horários do relatório): o card novo
+            # substitui o anterior — os antigos viram "resolvidos" no
+            # histórico antes do novo ser gravado.
+            self._mark_exam_gates_resolved(user_id, GERAL_SESSION_ID)
         exam_turn = graph.run_turn(
             user_id=user_id,
             session_id=GERAL_SESSION_ID,

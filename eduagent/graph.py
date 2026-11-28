@@ -49,6 +49,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 import uuid as _uuid
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta, timezone
@@ -386,6 +387,20 @@ _SCHEDULE_RE = re.compile(
     re.IGNORECASE,
 )
 
+#: Grade de horários do Relatório de Matrícula (formato SIGA/Unicamp): a
+#: tabela "Hora × Segunda..Sábado" com o código da disciplina na célula
+#: ("| 14:00H SALA | | MC832 A CB05 | ..."). O parser lê a linha de cabeçalho
+#: (dia por coluna) e cada linha de hora, devolvendo horário por código.
+_GRID_DISCIPLINE_RE = re.compile(
+    r"^\|\s*([A-Z]{2,3}\d{3})\s*\|\s*([^|\n]+)\|", re.MULTILINE
+)
+_GRID_COURSE_CODE_RE = re.compile(r"\b([A-Z]{2,3}\d{3})\b")
+_GRID_TIME_RE = re.compile(r"^\s*(\d{1,2}):(\d{2})\s*[hH]?\b")
+_GRID_DAYS = ("segunda", "terça", "quarta", "quinta", "sexta", "sábado")
+
+#: Código da disciplina no título ("MC832 — Redes de Computadores").
+_COURSE_CODE_RE = re.compile(r"\b([A-Z]{2,3}\d{3})\b")
+
 _WEEKDAY_INDEX: dict[str, int] = {
     "segunda": 0,
     "seg": 0,
@@ -425,6 +440,69 @@ _WEEKDAY_INDEX: dict[str, int] = {
 def _weekday_of(token: str) -> int | None:
     """Índice de dia da semana (0=segunda) do token normalizado."""
     return _WEEKDAY_INDEX.get(token.strip().lower())
+
+
+def _norm_name(text: str) -> str:
+    """Nome de disciplina normalizado para casamento com o relatório."""
+    normalized = unicodedata.normalize("NFKD", text)
+    stripped = "".join(ch for ch in normalized if not unicodedata.combining(ch))
+    return " ".join(stripped.lower().split())
+
+
+def _relatorio_grid_schedule(
+    texts: list[str],
+) -> tuple[dict[str, dict[int, str]], dict[str, str]]:
+    """Parser da grade de horários do Relatório de Matrícula (SIGA).
+
+    Devolve ``(schedule, code_by_name)``: ``schedule[code][dia] = "HH:MM"``
+    (primeiro horário de aula da disciplina naquele dia) e o mapa
+    ``nome normalizado → código`` da tabela de disciplinas.
+    """
+    code_by_name: dict[str, str] = {}
+    for match in _GRID_DISCIPLINE_RE.finditer("\n".join(texts)):
+        code_by_name[_norm_name(match.group(2))] = match.group(1)
+
+    schedule: dict[str, dict[int, str]] = {}
+    column_days: dict[int, int] | None = None
+    lines: list[str] = []
+    for text in texts:
+        lines.extend(text.splitlines())
+    for line in lines:
+        cells = [cell.strip() for cell in line.split("|")]
+        if len(cells) < 3:
+            continue
+        lowered = [cell.lower() for cell in cells]
+        if "hora" in lowered and any(day in lowered for day in _GRID_DAYS):
+            column_days = {}
+            for idx, cell in enumerate(lowered):
+                if cell in _WEEKDAY_INDEX and _WEEKDAY_INDEX[cell] <= 5:
+                    column_days[idx] = _WEEKDAY_INDEX[cell]
+            continue
+        if column_days is None:
+            continue
+        time_match = None
+        time_idx = None
+        for idx, cell in enumerate(cells):
+            m = _GRID_TIME_RE.match(cell)
+            if m:
+                time_match = (int(m.group(1)), int(m.group(2)))
+                time_idx = idx
+                break
+        if time_match is None or time_match[0] > 23 or time_match[1] > 59:
+            continue
+        hour, minute = time_match
+        for idx, weekday in column_days.items():
+            if idx == time_idx:
+                continue
+            course = _GRID_COURSE_CODE_RE.search(cells[idx])
+            if not course:
+                continue
+            code = course.group(1)
+            current = schedule.setdefault(code, {}).get(weekday)
+            label = f"{hour:02d}:{minute:02d}"
+            if current is None or label < current:
+                schedule[code][weekday] = label
+    return schedule, code_by_name
 
 
 def _explicit_intent(
@@ -2765,16 +2843,19 @@ class EduAgentGraph:
 
     def enrich_exam_times_from_document(self, user_id: str, doc_id: str) -> int:
         """Relatório de Matrícula (§6.3, fatia mínima da Fase B): extrai o
-        horário de aula por dia da semana do documento recém-ingerido e, se
-        o texto o identifica como relatório de matrícula, sugere horário
-        para as provas ``candidate`` pendentes (a prova acontece no horário
-        da aula do dia). Nunca altera valor normalizado nem status — grava
+        horário de aula do documento recém-ingerido e, se o texto o
+        identifica como relatório de matrícula, sugere horário para as
+        provas ``candidate`` pendentes (a prova acontece no horário da aula
+        do dia, casando a matéria pelo código — "MC832 — Redes de
+        Computadores"). Nunca altera valor normalizado nem status — grava
         apenas ``time`` no ``value_json``, se ainda não houver. Retorna o
         número de fatos enriquecidos (0 = nada a fazer, inclusive quando o
         documento não é um relatório de matrícula).
 
-        Limite declarado: quando duas aulas de disciplinas diferentes caem
-        no mesmo dia da semana, vale o primeiro horário lido no documento.
+        Dois formatos suportados: a grade SIGA ("Hora × Segunda..Sábado"
+        com o código da disciplina na célula) e horários inline
+        ("qui 19:00-21:00" — vale o primeiro horário lido por dia, limite
+        declarado quando duas disciplinas compartilham o dia).
         """
         version_rows = self._store.fetch_user_rows(
             "SELECT id FROM doc_versions WHERE user_id = ? AND doc_id = ? "
@@ -2787,28 +2868,38 @@ class EduAgentGraph:
             "SELECT text FROM blocks WHERE user_id = ? AND version_id = ?",
             (user_id, str(version_rows[0]["id"])),
         )
-        full_text = "\n".join(str(b["text"] or "") for b in blocks)
+        texts = [str(b["text"] or "") for b in blocks]
+        full_text = "\n".join(texts)
         if not _RELATORIO_MATRICULA_RE.search(full_text):
             return 0
-        schedule: dict[int, str] = {}
-        for match in _SCHEDULE_RE.finditer(full_text):
-            weekday = _weekday_of(match.group("day"))
-            hour = int(match.group("h"))
-            minute = int(match.group("m") or 0)
-            if weekday is None or hour > 23 or minute > 59:
-                continue
-            schedule.setdefault(weekday, f"{hour:02d}:{minute:02d}")
-        if not schedule:
+
+        # Formato 1 — grade SIGA: horário por código de disciplina.
+        schedule, code_by_name = _relatorio_grid_schedule(texts)
+        schedule_by_code = schedule
+
+        # Formato 2 — horários inline ("qui 19:00-21:00"): mapa global por
+        # dia da semana (primeiro horário lido; limite declarado).
+        schedule_by_weekday: dict[int, str] = {}
+        if not schedule_by_code:
+            for match in _SCHEDULE_RE.finditer(full_text):
+                weekday = _weekday_of(match.group("day"))
+                hour = int(match.group("h"))
+                minute = int(match.group("m") or 0)
+                if weekday is None or weekday > 5 or hour > 23 or minute > 59:
+                    continue
+                schedule_by_weekday.setdefault(
+                    weekday, f"{hour:02d}:{minute:02d}"
+                )
+        if not schedule_by_code and not schedule_by_weekday:
             return 0
+
         updates: list[tuple[str, tuple[Any, ...]]] = []
         for exam in self._pending_exam_facts(user_id, course_id=None, doc_id=None):
             if exam.get("time"):
                 continue  # horário já sugerido/decidido — nada a melhorar
-            try:
-                weekday = date.fromisoformat(exam["normalized_value"]).weekday()
-            except (KeyError, ValueError):
-                continue
-            time_value = schedule.get(weekday)
+            time_value = self._relatorio_time_for_exam(
+                exam, schedule_by_code, code_by_name, schedule_by_weekday
+            )
             if not time_value:
                 continue
             fact_rows = self._store.fetch_user_rows(
@@ -2839,6 +2930,39 @@ class EduAgentGraph:
             return 0
         self._store.execute_write(user_id, updates, bump_domain_revision=False)
         return len(updates)
+
+    @staticmethod
+    def _relatorio_time_for_exam(
+        exam: Mapping[str, Any],
+        schedule_by_code: dict[str, dict[int, str]],
+        code_by_name: dict[str, str],
+        schedule_by_weekday: dict[int, str],
+    ) -> str | None:
+        """Horário sugerido para uma prova a partir do relatório. Com grade
+        SIGA: casa a matéria pelo código no título ("MC832 — ...") ou pelo
+        nome — matéria fora da grade não recebe horário de outra. Sem grade
+        (horários inline), usa o mapa global por dia da semana."""
+        try:
+            weekday = date.fromisoformat(str(exam["normalized_value"])).weekday()
+        except (KeyError, ValueError):
+            return None
+        if schedule_by_code:
+            code_match = _COURSE_CODE_RE.search(str(exam.get("course_title") or ""))
+            code = code_match.group(1) if code_match else None
+            if not code:
+                name = _norm_name(str(exam.get("course_title") or ""))
+                code = next(
+                    (
+                        code
+                        for normalized, code in code_by_name.items()
+                        if normalized and (normalized in name or name in normalized)
+                    ),
+                    None,
+                )
+            if not code:
+                return None
+            return schedule_by_code.get(code, {}).get(weekday)
+        return schedule_by_weekday.get(weekday)
 
     def _node_exam_collect(self, state: dict) -> dict:
         """Coleta as datas de prova candidatas e PAUSA no card (§6.3: a
