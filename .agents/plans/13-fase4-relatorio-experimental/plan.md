@@ -1,0 +1,41 @@
+# Plano: Entrega da Fase 4 — Resultado Experimental (MO810A/MC959A)
+
+Estado: aprovado (escopo confirmado pelo usuário em 28/11: campanha parcial sem avaliadores; prazo de submissão domingo 30/11)
+
+## Objetivo
+Produzir a entrega da **Fase 4 — Resultado Experimental** (`fase4/MO810_2026-Fase4.pdf`, `fase4/template-fase4.tex`): relatório PDF (`fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf`) com as seções obrigatórias (Contexto da Avaliação, Resultados Experimentais, Discussão, Conclusão, Apêndice opcional) apresentando os resultados obtidos com o MVP congelado do **EduAgent-OS v0.1**, além do repositório atualizado com dados, scripts de experimentação e instruções de execução, pronto para submissão via Classroom até **30/11/2026 (domingo)**.
+
+## Abordagem
+1. **Escopo quantitativo decidido (28/11): campanha parcial sem avaliadores humanos.** A anotação com ouro humano (plano 06/003) permanece bloqueada por indisponibilidade de dois avaliadores cegos; consultas, tentativas, trajetórias e casos F01–F24 com ouro **não serão produzidos** e serão **declarados como ausência** no relatório — nunca preenchidos com estimativas. As tasks 001–011 do plano 08 (harness completo) **não** são pré-requisito desta entrega; seguem pendentes como trabalho futuro.
+2. A evidência experimental do relatório é: (a) o **ensaio longitudinal offline** já executado (`eval/ensaio_longitudinal.py`, `eval/relatorio-testes-mvp.md` — 15 passos, modelo real Bonsai 2, BGE-M3 e Docling reais, recuperação de crash SIGKILL, backup/restore); (b) uma **bateria determinística executável sem avaliadores** a ser consolidada na task 001: o conjunto de **100 agendas sintéticas + 6 bordas** (`eval/datasets/agenda/`), cujo ótimo/viabilidade é conhecido **por construção** (decisão D2 do plano 06), executado contra o solver CP-SAT real do SUT; (c) a **suíte raiz pytest (591+ testes)** e os gates; (d) observações qualitativas do comportamento dos agentes (gates de confirmação, abstenção do monitor, pistas graduadas).
+3. O relatório é escrito a partir de `fase4/template-fase4.tex` (seções obrigatórias são critérios de avaliação), com `references.bib` herdado/adaptado da Fase 3, `\cite`/`\citeonline` (nunca `\citep`/`\citet`), e build reaproveitando o padrão de `fase3/scripts/gerar_entrega.py` (validação → pdflatex/bibtex → verificação de referências indefinidas e overfull boxes → checksums).
+4. Toda execução experimental ocorre no ambiente congelado do SUT (`uv sync --frozen`, modelo Bonsai 2 do manifesto, sem rede externa); nada é apresentado como resultado medido que não tenha sido efetivamente executado nesta entrega ou registrado com evidência executável.
+
+## Escopo
+- **Incluído:** consolidação/execução da bateria determinística de agenda e consolidação de evidências (`eval/`); `fase4/fase4_relatorio_experimental.tex`, `fase4/references.bib`, `fase4/scripts/verificar_documentos.py`, `fase4/scripts/gerar_entrega.py`, `fase4/README-entrega.md`, PDFs finais nomeados conforme o enunciado, `SHA256SUMS.txt`; atualização de instruções de execução no `README.md` (seção de experimentos da Fase 4).
+- **Excluído:** implementação do harness completo do plano 08 (tasks 001–011 permanecem pendentes); destravamento da anotação humana (plano 06/003 — impedimento dependente de usuário, mantido como ausência); alterações funcionais em `eduagent/`, `ui/`, `schemas/`; modificação de `manifest.json` e `uv.lock`; execução de ablações `MA_FULL`/`SA_EQUIVALENT` completas.
+
+## Contexto
+- `fase4/MO810_2026-Fase4.pdf` — enunciado oficial (requisitos de relatório, nomeação e submissão).
+- `fase4/template-fase4.tex` — template oficial; as instruções em cada seção são critérios de avaliação.
+- `eval/relatorio-testes-mvp.md`, `eval/ensaio_longitudinal.py` — evidência executável já existente (estatuto: não é a etapa 8; ausências declaradas).
+- `eval/datasets/agenda/`, `eval/datasets/contagens-vs-metas.md` — conjunto sintético com ótimo conhecido por construção (D2) e registro de ausências.
+- `fase3/fase3_resultado_pratico.tex`, `fase3/references.bib`, `fase3/scripts/gerar_entrega.py` — base de estilo, bibliografia e pipeline de build a reaproveitar.
+- `fase2/documentos/08_mapa_completo_da_testagem.md` — fonte normativa dos procedimentos de avaliação definidos na Fase 2 (retomados no Contexto da Avaliação).
+- `manifest.json` — condições de execução congeladas (modelo, embedder, extrator, versões).
+
+## Critérios de conclusão
+- `fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf` compilado, com as 4 seções obrigatórias (+ apêndice se usado), zero referências indefinidas e zero overfull boxes, e nomeação exata do enunciado.
+- Todo número apresentado como resultado tem evidência executável registrada (comando, dataset, saída); ausências (consultas, tentativas, trajetórias, ouro humano, ablações completas) declaradas como ausência.
+- `python3 fase4/scripts/verificar_documentos.py` retorna `status: passed`.
+- Repositório com instruções de execução dos experimentos atualizadas; `uv run pytest tests/` integral passando; `eduagent/`, `manifest.json` e `uv.lock` intocados.
+
+## Questões abertas
+- Nenhuma bloqueante. Decisão de escopo registrada: campanha parcial sem avaliadores (28/11); se o usuário destravar avaliadores antes de 30/11, o escopo pode ser estendido, mas o plano otimiza para o prazo atual.
+
+## Tasks
+1. [001-bateria-deterministica-agenda-e-consolidacao-de-evidencias.md](../../tasks/13-fase4-relatorio-experimental/001-bateria-deterministica-agenda-e-consolidacao-de-evidencias.md) — depende de: nenhuma — estado: pendente
+2. [002-esqueleto-do-relatorio-pipeline-de-build-e-bibliografia.md](../../tasks/13-fase4-relatorio-experimental/002-esqueleto-do-relatorio-pipeline-de-build-e-bibliografia.md) — depende de: nenhuma — estado: pendente
+3. [003-relatorio-secoes-1-e-2-contexto-da-avaliacao-e-resultados.md](../../tasks/13-fase4-relatorio-experimental/003-relatorio-secoes-1-e-2-contexto-da-avaliacao-e-resultados.md) — depende de: 001, 002 — estado: pendente
+4. [004-relatorio-secoes-3-e-4-discussao-e-conclusao-apendice.md](../../tasks/13-fase4-relatorio-experimental/004-relatorio-secoes-3-e-4-discussao-e-conclusao-apendice.md) — depende de: 003 — estado: pendente
+5. [005-build-final-verificacao-nomeacao-e-pacote-de-submissao.md](../../tasks/13-fase4-relatorio-experimental/005-build-final-verificacao-nomeacao-e-pacote-de-submissao.md) — depende de: 004 — estado: pendente
