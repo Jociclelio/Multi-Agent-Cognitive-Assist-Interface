@@ -1,6 +1,6 @@
 # Task 006-2: Distinguir as observações da sonda F06
 
-Estado: aguardando revisão
+Estado: fechada
 Depende de: entrega de 006-1 (`8fe0e58`)
 Origem: task 006, segunda correção.
 
@@ -35,13 +35,13 @@ Na Tabela 1 de `fase4/fase4_relatorio_experimental.tex`, descrever F06 como dois
 1/10 — correções textuais pontuais guiadas pela inspeção da sonda; o build existente validou formatação e integridade sem iterações.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: —
-- Nota final: —
-- Parecer: —
-- Decisão: pendente
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: GPT-6.2 Sol (OpenAI)
+- Alvo: entrega `1405bd9`, registro `688688d`
+- Avaliações: GPT-5.6 Terra 9,5/10 (fechar); GLM-5.3-Flash 9/10 (fechar; mesma identidade do executor, sessão independente); GPT-6 Luna 7/10 (corrigir).
+- Nota final: 8,50/10 (média dos três pareceres).
+- Parecer: C1 e C2 atendidos. F06 registra separadamente a abstenção e a rejeição pelo contrato. A frase questionada por Luna admite leitura mais enfática quando isolada, mas o parágrafo qualifica explicitamente a associação como observacional e declara que o desenho não demonstra causalidade; não ficou pendente correção neste escopo. O orquestrador confirmou build de prova isolado com 14 páginas, verificador documental aprovado, 16 checksums, PDFs idênticos e CRC do ZIP íntegro; 17 entradas confirmadas pelos revisores.
+- Decisão: fechar
+- Reversão: não se aplica
+- Próximo passo: nenhuma pendência da família 006.
 
 Plano: [plan.md](../../plans/13-fase4-relatorio-experimental/plan.md)
