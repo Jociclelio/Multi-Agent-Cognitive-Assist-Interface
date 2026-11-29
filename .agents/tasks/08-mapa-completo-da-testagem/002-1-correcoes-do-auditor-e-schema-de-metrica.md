@@ -1,6 +1,6 @@
 # Task 002-1: Correções do auditor de parentesco e do schema de métrica
 
-Estado: pendente
+Estado: aguardando revisão
 Depende de: 002 (entrega `9a1c6a6` preservada)
 Origem: `.agents/tasks/08-mapa-completo-da-testagem/002-schemas-de-registro-e-captura-de-dataset.md` — correção (revisão: glm 9/10 + luna 7/10, decisão corrigir, registro `4a90ef4`)
 
@@ -23,11 +23,16 @@ Restrições: preservar a entrega `9a1c6a6` (não reverter nada); `eduagent/` e 
 - [ ] C3 — `uv run pytest tests/eval/ -q` verde; suíte raiz com apenas as falhas pré-existentes (± flacidez conhecida); `eduagent/` e `manifest.json` intocados; commits entrega/registro separados.
 
 ## Execução
-- Modelo: —
-- Base: —
-- Entrega: —
-- Arquivos da entrega: —
-- Evidências: —
+- Modelo: GLM-5.3-Flash (provedor `sd2`, via `~/sd2-llm.sh`) — identidade informada pelo runtime.
+- Base: 7ccc2f7 (árvore limpa exceto não-rastreados do usuário)
+- Entrega: 95a22b1 (preserva a entrega `9a1c6a6` da task 002 — correção pontual, sem reescrita)
+- Arquivos da entrega: `eval/capture.py`, `eval/audit.py`, `eval/schemas/__init__.py`, `eval/fixtures/records/negativos/metric-negativo-eligible-falso-sem-razao.json` (nova), `eval/datasets/captura/manifesto-captura.json` e `eval/datasets/captura/relatorio-captura.md` (regenerados), `tests/eval/test_task08_002_schemas_e_captura.py` (+4 testes)
+- Evidências:
+  - **Item 1 (derived_from só com pai existente):** `capture.py` emite `derived_from=("agenda-parametros:<fam>",)` somente quando `familia_parametros` existe; os 6 casos de borda (sem `familia_parametros`) ficam sem aresta. Manifesto regenerado de forma determinística (`write_capture()`): diff limitado à remoção das 6 arestas `derived_from_sem_no` e ao campo novo `arestas_com_pai_ausente: []` (+1 linha em `relatorio-captura.md`); auditoria segue `passed`, 135 itens, 35 clusters, e os 6 itens de borda permanecem clusters próprios (asserto em teste).
+  - **Item 2 (auditor rejeita aresta com pai ausente):** `audit.py` registra `arestas_com_pai_ausente` (mensagem apontando os IDs `de`/`pai_ausente`) e qualquer aresta residual `derived_from_sem_no` força `resultado != passed`. Testes novos: grafo sintético com aresta pendente → `failed` com IDs na mensagem; pai presente → `passed` sem arestas pendentes; captura sem nenhuma aresta `derived_from_sem_no`.
+  - **Item 3 (eligible=false exige missing_reason):** `_semantic_checks` rejeita `{"eligible": false, "value": 0.83, ...}` sem `missing_reason` (replica do probe da revisão) com erro claro; fixture negativa `metric-negativo-eligible-falso-sem-razao.json` + teste (rejeição sem razão, aceite com razão); descrição do `metric-record.schema.json` já prometia a regra e agora está coerente com a implementação (schema JSON não alterado).
+  - **Suítes:** `uv run pytest tests/eval/ -q` → 85 passed (81 + 4 novos); `uv run pytest tests/ -q` → 719 passed, 7 failed = 6 pré-existentes do piso (Docling/chunking: 006×3, 007×2, 017×1) + `test_rlimit_applied_to_subprocess` (flacidez conhecida: falhou sob carga integral e **passa isolada** — confirmado com execução isolada verde, 1 passed em 0.20s); sem regressão.
+  - **Isolamento:** `git diff` restrito a `eval/` e `tests/eval/`; `eduagent/`, `manifest.json`, submódulo, `ui/`, `schemas/` (raiz), `fase3/`, `fase4/` intocados; não-rastreados do usuário não commitados.
 
 ## Notas
 
@@ -35,7 +40,7 @@ Restrições: preservar a entrega `9a1c6a6` (não reverter nada); `eduagent/` e 
 3/10 — Três correções pontuais com achados evidenciados (arquivo:linha) e padrões de teste já existentes na entrega.
 
 ### Dificuldade sentida
-_/10 — <Justificativa do executor, na mesma escala.>
+2/10 — As três correções foram pontuais e os achados vieram com arquivo:linha e probe reproduzível, como previsto (esperada 3/10). Único atrito: o primeiro teste do item 2 falhou porque a mensagem de violação era genérica sem citar os IDs — o requisito "mensagem clara apontando os IDs" exigiu interpolar `de`/`pai_ausente` na `regra` do registro. A regeneração do manifesto foi trivialmente determinística (inputs commitados, `write_capture()` idempotente) e o relatório Markdown só mudou na linha nova do contador de arestas com pai ausente.
 
 ### Revisão
 - Orquestrador: —
