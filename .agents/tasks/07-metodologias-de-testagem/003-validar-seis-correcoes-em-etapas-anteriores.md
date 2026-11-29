@@ -36,13 +36,13 @@ Restrições: documentos das etapas 1–6, relatórios 07a/07b e código `eduage
 4/10 — A leitura cruzada foi direta porque os documentos das etapas 1–6 já incorporam as correções (com marcas explícitas "identificada na pesquisa da etapa7") e o código da v0.1 implementa as correções 2–5. O principal cuidado foi não confundir "correção registrada como exigência" com "correção já medida/aplicada em experimento": nada foi apresentado como resultado medido, e a única edição (documento 07) ficou restrita a identificar a etapa afetada nos itens 5–6 e completar "aceitas" no item 3.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega `5a57a31` (dif mínimo no doc 07, 3+/3−); registro revisado `92727f5` (base `ec609ea`)
+- Avaliações: GLM-5.3-Flash (sd2): 9/10; GPT-6 Luna (openai): 9/10 — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only sobre fluxo documental).
+- Nota final: 9/10 — as seis correções verificadas independentemente (presentes, fiéis a 07a/07b, sem contradição com docs 04/05/06, coerentes com o código v0.1); dif mínimo fiel e justificado; verificador passed; desconto por nuances menores de redação
+- Parecer: GLM-5.3-Flash (aprovada, 9/10): A-01 (baixo) enumeração do item 3 tem fonte no doc 04:156 e no redutor (`assessment.py:28`), não literalmente em 07a §12 item 4 — redação mais fiel ao estado normativo vigente, desejável; opcionalmente citar doc 04:156. A-02 (baixo, pré-existente e fora do dif) espaço faltante em "a[0,1]" no doc 07:29. GPT-6 Luna (aprovada, 9/10): sem achados; C1–C3 verificadas, coerência confirmada em `effects.py`/`calendar.py`/`scheduling.py`/`assessment.py`. Divergência essencial: nenhuma; ambos recomendam fechar.
+- Decisão: fechar — todos os critérios comprovados; nenhuma divergência código-versus-correção encontrada
+- Reversão: não se aplica
+- Próximo passo: liberada a task 004 (validar decisões do testbed, remissão à etapa 8 e consolidar — fechamento do plano 07)
 
 Plano: [plan.md](../../plans/07-metodologias-de-testagem/plan.md)
