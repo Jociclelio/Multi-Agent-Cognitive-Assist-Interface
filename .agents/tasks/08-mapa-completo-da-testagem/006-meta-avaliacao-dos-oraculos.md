@@ -45,13 +45,13 @@ Restrições: `eduagent/` INTOCADO; mapa §8 como fonte; correção de oráculo 
 7/10 — O desenho por oráculo foi o grosso: cada controle ± precisou casar com a semântica exata do predicado (ex.: F1 indefinido quando precision+recall=0, `token_error` medindo o lado do reported, vetores lexicográficos do O13), e dois bugs sutis consumiram tempo — a inversão de semântica entre "verifica() = comportou-se como esperado" e "aprovou" no executor de controles (detectada por não-determinismo entre execução individual e em lote) e a rederivação da independência no O09, onde `assistido=True` com `hint 0` é legítimo por §12, obrigando a introduzir marcadores `hint_nivel`/`reveal` em vez de simplesmente negar a flag. Distinguir mutante não equivalente de equivalente ao nível de informação do oráculo (ajuda totalmente apagada) exigiu decidir e documentar o limite do que o instrumento pode ver. A máquina stateful em si comportou-se bem após corrigir o posicionamento dos planos no modelo; as direções metamórficas de O13 (vetor lexicográfico, não plano empatado) exigiram comparar vetores e renomear também `obrigatorias`.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega `23a1061`; registro revisado `ec69907` (base `02c6cd5`)
+- Avaliações: GLM-5.3-Flash (sd2): 9/10; GPT-6 Luna (openai): 9/10 — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only, testes usam tmp dirs).
+- Nota final: 9/10 — máquina de estados com 6 invariantes pós-ação, 68/68 controles (10 mandatórios do §8 com direção correta; O01–O18 com aprovar+reprovar), 8 metamorfismos com direção explícita (MET-08 sensibilidade), 25 mutantes com sondas consistentes (22 detectados re-executados, 3 equivalentes justificados), correção do O09 provada não-regressiva por sonda independente (teorema de preservação amostrado em 200 casos); 351 passed em tests/eval/; desconto por A1/A2 baixos
+- Parecer: GLM-5.3-Flash (aprovada, 9/10): A1 (baixo) máquina de estados não tem regra `restaurar` como transição (restore modelado como flags estáticas consumidas por verificações; ciclo delete/restore não percorrido na máquina) — adicionar regra ou documentar a escolha; A2 (baixo) negativa DTSTAMP sintética (não derivada do estado de exportação real, diferente do padrão das demais) — válido mas sintético. GPT-6 Luna (aprovada, 9/10): sem achados; 68/68 controles confirmados por sonda. Divergência essencial: nenhuma; ambos recomendam fechar. Suíte raiz: 985 passed/7 failed (padrão conhecido do piso + rlimit, que passa isolada — reconfirmada).
+- Decisão: fechar — todos os critérios comprovados; A1/A2 anotados como refinamento opcional (A1 relevante para a task 011 se o relatório citar ciclo de vida delete/restore na máquina de referência)
+- Reversão: não se aplica
+- Próximo passo: task 007 liberada (anotação cega e estatística por cluster)
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
