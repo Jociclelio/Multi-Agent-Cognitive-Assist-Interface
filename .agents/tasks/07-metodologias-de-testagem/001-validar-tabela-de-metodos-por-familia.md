@@ -43,13 +43,13 @@ Restrições: `fase2/documentos/04_mapa_completo_do_sistema.md`, `05_fluxos_resu
 4/10 — Conferência cruzada densa como previsto, mas os dois relatórios são bem estruturados (matriz de cobertura em 07a §10.1 e matriz F01–F24 em 07b §7) e o doc 07 declara sua política de reuso de chaves, o que resolveu as aparentes discrepâncias de bibliotecas (MemGPT/OR-Tools/MCP/RFC4791) sem edição; o risco de validar por amostragem foi mitigado verificando todas as linhas e todas as bibliotecas por grep.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega — não se aplica (sem artefatos); registro revisado `7e7e7ba` (base `6c05f1c`)
+- Avaliações: GLM-5.3-Flash (sd2): 9/10; GPT-6 Luna (openai): 9/10 — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only sobre fluxo documental, sem recursos compartilhados). Registro de falhas/substituições: `luna` falhou 2× (limite de uso do provider); fallback do pool esgotado (`qwen` ECONNREFUSED; `pickle`, `mimo`, `nemotron-super-vl`, `beam`, `deepseek`, `nemotron-lightning` limite free; `minimax`, `longcat`, `glm-free`, `nemotron-ultra` indisponíveis); rodada válida concluída com a retentativa da `luna` quando o provider recuperou.
+- Nota final: 9/10 — validação confirmada independentemente pelos dois revisores (cobertura O01–O18/F01–F24/C18–C19 completa, fidelidade de fórmulas, bibliotecas com lastro, verificador passed); desconto por omissões menores de evidência no registro
+- Parecer: GLM-5.3-Flash (aprovada, 9/10): A1 (baixo, registro) lista de bibliotecas omite pyBKT, que tem lastro (07a:188) — sem efeito no artefato; A2 (baixo) Docling/OCRmyPDF citados como antecedentes, política de reuso declarada no doc 07 — não é desvio. GPT-6 Luna (aprovada, 9/10): sem achados; cobertura e fidelidade confirmadas por cruzamento com as matrizes dos relatórios e IDs de origem do doc 05. Divergência essencial: nenhuma; ambos recomendam fechar.
+- Decisão: fechar — todos os critérios obrigatórios comprovados; task de verificação sem alteração de artefatos (reversão não se aplica)
+- Reversão: não se aplica — sem artefatos
+- Próximo passo: liberada a task 002 (validar bibliografias e deduplicação)
 
 Plano: [plan.md](../../plans/07-metodologias-de-testagem/plan.md)

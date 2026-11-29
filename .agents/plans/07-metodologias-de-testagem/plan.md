@@ -37,7 +37,7 @@ Os itens abaixo descrevem o conteúdo já existente nos artefatos acordados, a s
 ## Tasks
 | Ordem | Task | Cobertura (plano) | Depende de | Estado |
 |---|---|---|---|---|
-| 1 | [001-validar-tabela-de-metodos-por-familia.md](../../tasks/07-metodologias-de-testagem/001-validar-tabela-de-metodos-por-familia.md) | Abordagem 1 (tabela de métodos por família, 07a/07b) | nenhuma | pendente |
+| 1 | [001-validar-tabela-de-metodos-por-familia.md](../../tasks/07-metodologias-de-testagem/001-validar-tabela-de-metodos-por-familia.md) | Abordagem 1 (tabela de métodos por família, 07a/07b) | nenhuma | fechada (glm 9/10 + luna 9/10; sem desvio) |
 | 2 | [002-validar-bibliografias-e-deduplicacao.md](../../tasks/07-metodologias-de-testagem/002-validar-bibliografias-e-deduplicacao.md) | Abordagem 2 (bibliografias novas, reuso, `zheng2023judge`) | 001 | pendente |
 | 3 | [003-validar-seis-correcoes-em-etapas-anteriores.md](../../tasks/07-metodologias-de-testagem/003-validar-seis-correcoes-em-etapas-anteriores.md) | Abordagem 3 (seis correções exigidas) | 002 | pendente |
 | 4 | [004-validar-decisoes-do-testbed-indice-e-verificador.md](../../tasks/07-metodologias-de-testagem/004-validar-decisoes-do-testbed-indice-e-verificador.md) | Abordagens 4–5 (decisões do testbed, remissão à etapa 8) + critérios de conclusão | 003 | pendente |
