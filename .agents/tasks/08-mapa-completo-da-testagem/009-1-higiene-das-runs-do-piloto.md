@@ -1,6 +1,6 @@
 # Task 009-1: Higiene das runs do piloto (órfãos de traces/resources e valor de horas_exec)
 
-Estado: pendente
+Estado: aguardando revisão
 Depende de: 009 (entregas `35bea3d` + `6ceb6fe` preservadas)
 Origem: `.agents/tasks/08-mapa-completo-da-testagem/009-piloto-e-aprovacao-de-orcamento.md` — correção (revisão: glm 8/10 + luna 8/10, decisão corrigir, registro `37f88d2`)
 
@@ -22,11 +22,15 @@ Restrições: preservar as entregas `35bea3d`/`6ceb6fe` (não re-executar o pilo
 - [ ] C3 — `uv run pytest tests/eval/ -q` verde (462 passed); suíte raiz com apenas as falhas pré-existentes (± flacidez conhecida); `eduagent/` e `manifest.json` intocados; commits entrega/registro separados.
 
 ## Execução
-- Modelo: —
-- Base: —
-- Entrega: —
-- Arquivos da entrega: —
-- Evidências: —
+- Modelo: GLM-5.3-Flash (via ~/sd2-llm.sh; provider sd2, model GLM-5.3-Flash — identidade real informada pelo runtime)
+- Base: 880ee2043b6adbcf16828c03922a5a2ec638b2ab (branch melhorias-jociclelio)
+- Entrega: a670f00b67e396f2b0e01dfdb0eb77713ae6e534
+- Arquivos da entrega: `eval/runs/pilot-development/traces/` (−20 órfãos) e `eval/runs/pilot-development/resources/` (−20 órfãos); correção do item 2 no REGISTRO: `.agents/tasks/08-mapa-completo-da-testagem/009-piloto-e-aprovacao-de-orcamento.md` (1 linha de prosa).
+- Evidências:
+  - **Item 1 (A1) — limpeza criteriosa com validação programática** (script `/tmp/opencode/task009-1/validar_refs.py`): união conservadora de TODOS os valores `sha256:*` presentes em qualquer campo dos 20 `RUN-*.json` (não só `trace_ref`/`resource_ref`/`ledger_ref` — inclui `output_refs`, `manifest_hash`, `initial_snapshot_hash`); 63 hashes referenciados no total. ANTES: traces/ 40 arquivos (20 órfãos, 20 referenciados), resources/ 40 (20 órfãos, 20 referenciados), 0 falhas de resolução. Remoção via `git rm` dos 40 paths exatos (lista em `/tmp/opencode/task009-1/orfaos.txt`). DEPOIS (`/tmp/opencode/task009-1/refs-depois.txt`): 20/20 em traces/ e resources/, zero órfãos, e os 20 records continuam resolvendo `trace_ref`, `resource_ref` e `ledger_ref` (verificação 1-a-1; ledger: 20 arquivos `<hash>-RUN-*.jsonl` referenciados + `experiment-preflight-0000.jsonl`, preflight acumulado deliberadamente preservado por `6ceb6fe` — não é órfão de run, fora do escopo dos 40). Entregas `35bea3d`/`6ceb6fe` preservadas; piloto NÃO re-executado; `eduagent/` e `manifest.json` intocados (verificado por `git diff` vazio).
+  - **Item 2 (A2) — prosa da task 009 corrigida**: `horas_exec = 0,00125 h` → `0,000988 h` (linha ~31 da Execução), alinhada ao artefato commitado `eval/manifests/pilot-report.json` (`horas_exec.valor = 0.000988`; conferido também no script: soma dos `active_s` da execução final = 3,5566 s → 0,000988 h). Rotulagem do piloto inalterada (insumo de planejamento, não-aprovável para orçamento, aprovação humana PENDENTE).
+  - **Suítes**: `uv run pytest tests/eval/ -q` → **462 passed** em 17,12 s; `uv run pytest tests/ -q` → 1096 passed / 7 failed = as 6 falhas pré-existentes (Docling ×3, chunking ×2, G5 smoke) + `test_rlimit_applied_to_subprocess` (flacidez conhecida sob carga; **passa isolada: 1 passed reconfirmado**). Nenhuma falha nova introduzida.
+  - Extensão da limpeza (item 1): 40 arquivos removidos definitivamente (não movidos para subdiretório histórico — os originais permanecem recuperáveis pelo commit `35bea3d`).
 
 ## Notas
 
@@ -34,7 +38,7 @@ Restrições: preservar as entregas `35bea3d`/`6ceb6fe` (não re-executar o pilo
 2/10 — Limpeza criteriosa com validação programática de refs e correção de 1 linha na prosa.
 
 ### Dificuldade sentida
-_/10 — <Justificativa do executor, na mesma escala.>
+2/10 — Execução direta e conforme o esperado. O único ponto que exigiu cuidado foi a extração programática da lista de órfãos (o primeiro nome de arquivo de cada grupo saía colado ao marcador `ORPHAN:` no output do script; o parser inicial perdeu 2 paths e o `git rm` foi abortado antes de remover qualquer coisa — nada foi deletado incorretamente). A decisão de escopo sobre `experiment-preflight-0000.jsonl` (único arquivo de ledger/ sem record apontando para ele) foi tomada a favor de PRESERVAR: a mensagem de `6ceb6fe` explica que é o preflight acumulado com linhas idênticas entre execuções (plano determinístico), não um órfão da primeira tentativa — removê-lo excederia o escopo dos 40 órfãos de traces/resources e contradiria a entrega preservada.
 
 ### Revisão
 - Orquestrador: —
