@@ -53,6 +53,7 @@ Produzir a entrega da **Fase 4 — Resultado Experimental** (`fase4/MO810_2026-F
 ### Revisão posterior da entrega
 
 6. [006-ajusta-alcance-das-evidencias.md](../../tasks/13-fase4-relatorio-experimental/006-ajusta-alcance-das-evidencias.md) — depende de: 005 — correções solicitadas após a revisão da entrega atual.
+   - [006-1-retira-atribuicao-causal-residual.md](../../tasks/13-fase4-relatorio-experimental/006-1-retira-atribuicao-causal-residual.md) — correção pontual da redação após revisão independente da 006.
 
 ## Conclusão do plano
 Estado: **CONCLUÍDO (30/11/2026)** — todas as 5 famílias resolvidas (001: 2 tasks; 002: 7; 003: 1; 004: 3; 005: 1). Entrega final: `fase4/fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf` (11 páginas, nomeação do enunciado, checksums 10/10, verificador `passed` com `--check-delivery`).

@@ -44,13 +44,13 @@ Corrigir a redação, a apresentação das métricas e o pacote da Fase 4 com os
 5/10 — correção apoiada em evidências existentes conforme esperado; a maior parte do esforço foi sincronizar a mesma correção entre LaTeX, consolidação, README, gerador de figuras e metadados de entrega, além de encaixar a nova tabela de alinhamento sem overfull boxes (duas iterações de larguras de coluna) e absorver a mudança de 13→14 páginas no checklist de submissão.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: —
-- Nota final: —
-- Parecer: —
-- Decisão: pendente
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: GPT-6.2 Sol (OpenAI)
+- Alvo: entrega `4451557`, registro `3f95f64`
+- Avaliações: GPT-6 Luna 9/10 (fechar); GLM-5.3-Flash 9/10 (fechar; identidade igual à do executor, sessão independente); GPT-5.6 Terra 8,5/10 (corrigir).
+- Nota final: 8,83/10 (média dos três pareceres).
+- Parecer: C2–C5 verificados. Aceito o achado TA-006-01: a apresentação de síntese causal e o cabeçalho da tabela de contexto contradizem a delimitação observacional de C1. A conclusão também deve explicitar a concordância de status no modo contíguo. Retificação do registro de execução: os cinco PDFs das figuras mudaram em bytes; o texto extraído das Figuras 1 e 3 permaneceu idêntico.
+- Decisão: corrigir
+- Reversão: não se aplica
+- Próximo passo: [006-1](006-1-retira-atribuicao-causal-residual.md)
 
 Plano: [plan.md](../../plans/13-fase4-relatorio-experimental/plan.md)
