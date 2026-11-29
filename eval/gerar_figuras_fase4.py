@@ -5,9 +5,9 @@ sobreposição de rótulos e 100% dirigidos pelas evidências gravadas em
 ``eval/evidencias-fase4/``):
 
 1. ``bateria-latencia.pdf`` (Fig. 1): boxplot horizontal + p95 por família (F01–F10).
-2. ``bateria-modos.pdf`` (Fig. 2): concordância homogênea Emulado (100/100) vs Contíguo (14/100).
+2. ``bateria-modos.pdf`` (Fig. 2): concordância homogênea Emulado (100/100) vs Contíguo (14/100 em status de viabilidade).
 3. ``ensaio-telemetria-passos.pdf`` (Fig. 3): latência dos 16 passos + tokens LLM reais.
-4. ``comparativo-ablacoes.pdf`` (Fig. 4): acurácia/pass^k e custo em tokens por família/ablação.
+4. ``comparativo-ablacoes.pdf`` (Fig. 4): acurácia/pass^k e custo em tokens por família/ablação (pass^3 marcado como n/a para o CP-SAT, execução única por caso).
 5. ``injecao-falhas.pdf`` (Fig. 5): matriz de contenção F02–F17, F19–F22 e ASR de F16.
 
 Uso::
@@ -220,7 +220,7 @@ def gerar_fig2_modos(plt: Any, dados_agenda: dict, destino: Path) -> dict[str, A
 
     ax_l.text(1, 7, f"{co_opt_ok}+{co_inf_ok}", ha="center", va="center", color="white", fontsize=8.2, fontweight="bold")
     ax_l.text(1, 57, f"{co_div}\ndivergências", ha="center", va="center", color="white", fontweight="bold")
-    ax_l.text(1, 102.5, "14/100 exatos", ha="center", va="bottom", fontsize=8.8, fontweight="bold", color=RED)
+    ax_l.text(1, 102.5, "14/100 em status", ha="center", va="bottom", fontsize=8.8, fontweight="bold", color=RED)
 
     ax_l.set_xticks(x, modos)
     ax_l.set_ylim(0, 114)
@@ -249,7 +249,7 @@ def gerar_fig2_modos(plt: Any, dados_agenda: dict, destino: Path) -> dict[str, A
     ax_r.grid(axis="x", linestyle="--", alpha=0.3)
     ax_r.legend(loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=2, frameon=False)
 
-    fig.suptitle("Fig. 2 — Comparação de acurácia: solver com blocos vs. modo contíguo indivisível", fontweight="bold")
+    fig.suptitle("Fig. 2 — Concordância de status de viabilidade: solver com blocos vs. modo contíguo indivisível", fontweight="bold")
     fig.savefig(destino, format="pdf", bbox_inches="tight")
     plt.close(fig)
 
@@ -386,7 +386,10 @@ def gerar_fig4_comparativo(plt: Any, comp: dict, destino: Path) -> dict[str, Any
         "LLM_NO_SOLVER": RED,
     }
 
-    bar_entries: list[tuple[str, float, float, int, str]] = []
+    # pass^3 não se aplica ao MA_FULL da Família D (CP-SAT determinístico, uma execução por caso)
+    pass_k_na: set[tuple[str, str]] = {("D_agenda_vs_llm", "MA_FULL")}
+
+    bar_entries: list[tuple[str, float | None, float, int, str]] = []
     for fam_key in (
         "A_skills_e_evidencia",
         "B_memoria_e_superseding",
@@ -397,14 +400,16 @@ def gerar_fig4_comparativo(plt: Any, comp: dict, destino: Path) -> dict[str, Any
         for var_key, stats in fam_data.items():
             label = f"{fam_titles[fam_key].split(':')[0]} · {var_labels.get(var_key, var_key)}"
             acc = float(stats["accuracy_trials"]) * 100.0
-            pass_k = float(stats["pass_pow_k_all_seeds"]) * 100.0
+            pass_k: float | None = (
+                None if (fam_key, var_key) in pass_k_na else float(stats["pass_pow_k_all_seeds"]) * 100.0
+            )
             tok = int(stats["tokens_total"])
             bar_entries.append((label, acc, pass_k, tok, var_colors.get(var_key, GRAY)))
 
     entries_rev = list(reversed(bar_entries))
     labels = [e[0] for e in entries_rev]
     accs = [e[1] for e in entries_rev]
-    passks = [e[2] for e in entries_rev]
+    passks: list[float | None] = [e[2] for e in entries_rev]
     toks_k = [e[3] / 1000.0 for e in entries_rev]
     colors = [e[4] for e in entries_rev]
 
@@ -418,10 +423,18 @@ def gerar_fig4_comparativo(plt: Any, comp: dict, destino: Path) -> dict[str, Any
 
     y = list(range(len(labels)))
     ax_l.barh(y, accs, color=colors, height=0.62, alpha=0.9, label="Acerto nas tentativas (%)")
-    ax_l.scatter(passks, y, marker="o", s=34, color=DARK, zorder=5, label="pass^3 (todos os seeds)")
+    ax_l.scatter(
+        [pk for pk in passks if pk is not None],
+        [yi for yi, pk in zip(y, passks) if pk is not None],
+        marker="o", s=34, color=DARK, zorder=5, label="pass^3 (sucesso nas 3 sementes)",
+    )
     for yi, ac, pk in zip(y, accs, passks):
-        anchor = max(ac, pk) + 3.5
-        ax_l.text(anchor, yi, f"{ac:.0f}% (p^3={pk:.0f}%)", va="center", fontsize=7.6, color=DARK)
+        if pk is None:
+            anchor = ac + 3.5
+            ax_l.text(anchor, yi, f"{ac:.0f}% (p^3=n/a)", va="center", fontsize=7.6, color=DARK)
+        else:
+            anchor = max(ac, pk) + 3.5
+            ax_l.text(anchor, yi, f"{ac:.0f}% (p^3={pk:.0f}%)", va="center", fontsize=7.6, color=DARK)
     ax_l.set_yticks(y, labels)
     ax_l.set_xlim(-4, 146)
     ax_l.set_xlabel("Taxa de sucesso controlada (%)")
@@ -516,7 +529,7 @@ def gerar_fig5_falhas(plt: Any, falhas: dict, destino: Path) -> dict[str, Any]:
     ax.set_yticks(y, labels)
     ax.set_xlabel("Tempo de verificação do cenário injetado (ms, escala logarítmica)")
     ax.set_title(
-        f"Fig. 5 — Injeção programática de falhas ({falhas['contained_count']}/{falhas['total_probes']} contidas; F18 em crash WAL)",
+        f"Fig. 5 — Injeção programática de falhas ({falhas['contained_count']}/{falhas['total_probes']} contidas; F18 no ensaio de crash WAL)",
     )
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)

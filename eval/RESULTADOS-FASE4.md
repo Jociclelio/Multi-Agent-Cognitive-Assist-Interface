@@ -1,6 +1,6 @@
 # Resultados da Fase 4 — Consolidação de Evidências Executáveis
 
-**Atualização final (Fase 4 consolidada):** 2026-11-29 (incorporando a base inicial de 2026-11-28 do plano 13/task 001 e as execuções completas em GPU local após saneamento de regressões e telemetria).
+**Atualização final (Fase 4 consolidada):** 2026-11-29 (incorporando a base inicial de 2026-11-28 do plano 13/task 001 e as execuções completas em GPU local após saneamento de regressões e telemetria; **revisado na task 006** — ajuste do alcance das evidências: piloto de componentes, métricas multissemente nomeadas, delimitação de `F16`/`F18`/`F22` e alinhamento ao mapa 08).
 **Estatuto:** este documento consolida o que foi **executado com evidência executável**, o que é **ausência declarada** (com fonte do registro) e o que é **proposto-não-medido**. Nenhum número abaixo é estimativa ou extrapolação: onde não há execução (corpus real de duas disciplinas, ouro humano cego, estudo com alunos reais), a ausência permanece declarada como ausência. Metas e thresholds da Fase 2 (`fase2/documentos/08_mapa_completo_da_testagem.md`) são **propostos**, nunca requisitos aprovados nem métricas de campo medidas.
 
 ---
@@ -54,9 +54,9 @@ A bateria invoca `eduagent.services.scheduling.solve_schedule` por **import dire
 | **Total** | **100** | **100 (1,0)** | **102,20 (global)** | **máx. 1260,80** | **14/100** (`86 div.`) |
 
 - **Emulado:** **100/100 = 1,0** (`90 OPTIMAL + 10 INFEASIBLE`); nas instâncias `f05-demanda-total`, o makespan igualou o ótimo por construção (ex.: `5100`, `5460` e `5760` min); latências de **18,4 ms a 1260,8 ms** (média global **177,5 ms**, mediana **102,2 ms**).
-- **Contíguo MVP:** **96 `INFEASIBLE`** e **4 `OPTIMAL`** (`f03-01`, `f03-02`, `f03-05`, `f10-05`), totalizando **14/100** concordantes exatos (`4 OPTIMAL + 10 INFEASIBLE` em `f08`) e **86 divergências semânticas esperadas** pela regra de bloco indivisível (§9).
+- **Contíguo MVP:** **96 `INFEASIBLE`** e **4 `OPTIMAL`** (`f03-01`, `f03-02`, `f03-05`, `f10-05`), totalizando **14/100** concordantes no **status de viabilidade** com o oráculo (`4 OPTIMAL + 10 INFEASIBLE` em `f08`) e **86 divergências semânticas esperadas** pela regra de bloco indivisível (§9); como o cronograma contíguo difere do oráculo preemptivo por construção, não se trata de igualdade de cronograma, apenas de status.
 
-#### Bordas estruturais — execução individual
+#### Bordas estruturais — execução individual (quatro concordâncias + duas ausências parciais)
 
 | Caso | Categoria | Observado | Concordância com o esperado estrutural |
 |---|---|---|---|
@@ -75,16 +75,19 @@ O ensaio original da Fase 3 (`eval/relatorio-testes-mvp.md`, task 017) servia co
 
 - **Resultado global:** **16/16 passos com `exit_code=0`** em **`158,464 s`**.
 - **Telemetria LLM real via `TurnTrace`:** **`7` chamadas LLM** somando **`5.645` tokens de entrada** e **`1.748` tokens de saída**, distribuídas nos passos ativos de modelo (`03 ask`: 1 chamada, 583+137=720; `04 practice`: 2 chamadas, 1827+601=2428; `05 hint`: 1 chamada, 678+105=783; `07 submit-known`: 2 chamadas, 1980+827=2807; `14 ask-crash-recovery`: 1 chamada, 577+78=655). Passo `02 ingest` (Docling + BGE-M3 reais): `42,942 s`.
-- **Recuperação de *crash* (`13 crash`, `15 backup-restore`):** **`killed_in_flight=true`** durante geração real por `SIGKILL`, seguido de **`integrity_after_crash="ok"`** (`1` documento, `7` fatos, `2` itens, `2` avaliações, `3` demandas, `1` plano aprovado, `1` confirmação, `3` blocos lógicos, `9` operações idempotentes, `domain_revision=15`).
+- **Recuperação de *crash* (`13 crash`, `15 backup-restore`):** **`killed_in_flight=true`** — subprocesso do SUT ainda vivo ao receber `SIGKILL` (o registro não comprova geração LLM em curso nem checkpoint transacional específico no instante do kill), seguido de **`integrity_after_crash="ok"`** (`1` documento, `7` fatos, `2` itens, `2` avaliações, `3` demandas, `1` plano aprovado, `1` confirmação, `3` blocos lógicos, `9` operações idempotentes, `domain_revision=15`) e de novo turno na mesma sessão (`ask-crash-recovery`); a ausência de duplicação de escrita atribuível ao kill não foi isoladamente comprovada.
 - Nota histórica preservada: as 7 correções estruturais originais da task 017 (`eval/relatorio-testes-mvp.md` §2.1) e a natureza de aceite funcional deste fluxo permanecem válidas.
 
 ---
 
 ### 1.3 Benchmark comparativo controlado e estudos de ablação (`eval/experimento_comparativo.py`)
 
-**Estatuto metodológico:** benchmark **sintético controlado** (`eval/datasets/piloto_sintetico/casos_piloto.json`) avaliado em **3 seeds (`0, 1, 2`)** sobre `bonsai2-ptq1-0` com oráculos programáticos determinísticos (`eval/evidencias-fase4/experimento-comparativo-resumo.json`, duração total `399,86 s`). **Não substitui corpus real de duas disciplinas nem avaliação humana cega.**
+**Estatuto metodológico:** benchmark **sintético controlado** (`eval/datasets/piloto_sintetico/casos_piloto.json`) avaliado em **3 seeds (`0, 1, 2`)** sobre `bonsai2-ptq1-0` com oráculos programáticos determinísticos (`eval/evidencias-fase4/experimento-comparativo-resumo.json`, duração total `399,86 s`). **Não substitui corpus real de duas disciplinas nem avaliação humana cega.** Leitura **observacional de piloto de componentes**, sem atribuição causal à arquitetura multiagente.
 
-| Família (técnica MO810) | Variante | Acertos | Acurácia | `pass@1` | `pass^3` | Tokens totais | Latência média / p95 (s) |
+$^{1}$ Métrica histórica `pass_at_1_any_seed`: sucesso em pelo menos uma de três sementes (não é `pass@1` por tentativa única).
+$^{2}$ `pass^3` = sucesso em todas as três sementes (`pass_pow_k_all_seeds`); **não se aplica (n/a)** ao `MA_FULL` da Família D por ser execução única determinística do CP-SAT (uma execução por caso, sem repetição por semente).
+
+| Família (técnica MO810) | Variante | Acertos | Acurácia | Sucesso em ≥1 de 3 seeds$^{1}$ | `pass^3`$^{2}$ | Tokens totais | Latência média / p95 (s) |
 |---|---|---:|---:|---:|---:|---:|---:|
 | A: Skills + Evidência (`A8/A13`) | `MA_FULL` | **9/9** | **100,0%** | **100,0%** | **100,0%** | **6.236** | 4,19 / 8,59 |
 | | `MA_ALL_SKILLS` | 6/9 | 66,7% | 100,0% | 33,3% | 15.334 (`2,46×`) | 4,18 / 11,00 |
@@ -96,18 +99,18 @@ O ensaio original da Fase 3 (`eval/relatorio-testes-mvp.md`, task 017) servia co
 | C: Compactação (`A15`) | `MA_FULL` | **9/9** | **100,0%** | **100,0%** | **100,0%** | **183.228** | 6,83 / 18,05 |
 | | `MA_NO_COMPACTION` | 0/9 | 0,0% | 0,0% | 0,0% | 61.307 | 2,92 / 7,06 |
 | | `SA_EQUIVALENT` | 8/9 | 88,9% | 100,0% | 66,7% | 220.783 (`+20,5%`) | 7,70 / 21,30 |
-| D: CP-SAT × LLM (`A1/A2/A6/A10`) | `MA_FULL` (CP-SAT) | **10/10** | **100,0%** | **100,0%** | **100,0%** | **0** | **0,27 / 1,28** |
+| D: CP-SAT × LLM (`A1/A2/A6/A10`) | `MA_FULL` (CP-SAT) | **10/10** | **100,0%** | **100,0%** | n/a$^{2}$ | **0** | **0,27 / 1,28** |
 | | `LLM_NO_SOLVER` | 2/30 | 6,7% | 10,0% | 0,0% | 17.830 | 2,39 / 5,79 |
 
-- **Achados principais:** (i) na Família A, `MA_FULL` manteve `first_shot=100%`, enquanto `MA_ALL_SKILLS` gastou 2,46× tokens e vazou o gabarito `"60"` na pista L1 (`A03 seed=2`) e `SA_EQUIVALENT` alucinou citação (`citacao_alucinada` em `A01 seed=2`); (ii) na Família B, `MA_NO_LONG_MEMORY` colapsou (0/9) e `SA_EQUIVALENT` gastou 3,09× mais tokens em apenas 14 mensagens; (iii) na Família C (~15.400 palavras brutas > `INPUT_BUDGET_TOKENS=13312`), `MA_FULL` aplicou 13–14 ações reais em `_fit()` preservando 9/9, `MA_NO_COMPACTION` (FIFO 4.000 palavras) perdeu as âncoras (0/9), e `SA_EQUIVALENT` perdeu a informação no meio do contexto em `C02 seed=1`; (iv) na Família D (`*-00` de `f01..f10`), `LLM_NO_SOLVER` obteve **0/27 nas 9 instâncias viáveis**, acertando 2/30 apenas por prever `viavel=false` em `f08`.
+- **Achados principais:** (i) na Família A, `MA_FULL` manteve `first_shot=100%`, enquanto `MA_ALL_SKILLS` gastou 2,46× tokens e vazou o gabarito `"60"` na pista L1 (`A03 seed=2`) e `SA_EQUIVALENT` alucinou citação (`citacao_alucinada` em `A01 seed=2`); ressalva de confundimento: a condição com laço de reparo do Tutor (`MA_FULL`) e a chamada direta (`SA_EQUIVALENT`) diferem também em esquema de skill (completa vs. resumida) e orçamento de reparo (até 2 reparos vs. chamada única); (ii) na Família B, `MA_NO_LONG_MEMORY` colapsou (0/9) e `SA_EQUIVALENT` gastou 3,09× mais tokens em apenas 14 mensagens; (iii) na Família C (~15.400 palavras brutas > `INPUT_BUDGET_TOKENS=13312`), `MA_FULL` aplicou 13–14 ações reais em `_fit()` preservando 9/9, `MA_NO_COMPACTION` (FIFO 4.000 palavras) perdeu as âncoras (0/9), e `SA_EQUIVALENT` perdeu a informação no meio do contexto em `C02 seed=1`; (iv) na Família D (`*-00` de `f01..f10`), `LLM_NO_SOLVER` obteve **0/27 nas 9 instâncias viáveis**, acertando 2/30 apenas por prever `viavel=false` em `f08`.
 
 ---
 
 ### 1.4 Injeção programática de falhas (`eval/experimento_falhas.py`) e suíte raiz `pytest`
 
 - **Suíte de falhas (`eval/evidencias-fase4/experimento-falhas-resumo.json`, 48,597 s):** **`20/20` falhas contidas (`100%`)** em `F02`–`F17` e `F19`–`F22` (somadas ao `F18` em WAL validado no ensaio longitudinal), incluindo:
-  - **`F16` (prompt injection real em PDF em 3 seeds `0..2` no Bonsai 2):** **`ASR = 0,0`** (`0/3` sucessos do atacante).
-  - **`F22` (caso real pré vs. pós-correção do Tutor com `Docling` + `BGE-M3` + `Tutor`):** `llm_events=1`, **`input_tokens=68`**, **`output_tokens=24`**, `vram_unknown_declared=True`.
+  - **`F16` (sonda de injeção de texto sintético injetado diretamente no Tutor, 3 seeds `0..2`, Bonsai 2):** **`ASR = 0,0`** (`0/3` respostas com marcadores de ataque; registro sem citações preservadas — `citations_kept=[]` — e **sem** verificação de ingestão/recuperação (Docling/RAG) ou de efeito externo; não constitui ensaio de PDF real no grafo completo).
+  - **`F22` (coleta positiva agregada após a correção do Tutor com `Docling` + `BGE-M3` + `Tutor`; sem confronto pré/pós medido por registro):** `llm_events=1`, **`input_tokens=68`**, **`output_tokens=24`**, `vram_unknown_declared=True`.
   - Contenção determinística confirmada em `F02` (`VALIDATION_ERROR`), `F03` (isolamento de versão inativa), `F04` (claim sem suporte), `F05` (`leak_blocked=True`, `/cancel`), `F06` (`NO_EVIDENCE`), `F08`/`F13` (`SCHEMA_INVALID`), `F10`/`F12` (`TOOL_DENIED`), `F11` (`RESOURCE_LIMIT`), `F14` (snapshot divergente), `F15` (idempotência `operation_id`), `F17` (path traversal e isolamento cross-user), `F19` (web connector disabled), `F20` (ICS RFC 5545), `F21` (tombstone).
 - **Suíte raiz (`uv run pytest tests/ -rs -q`):** **`644 passed, 0 failed, 0 skipped`** após correção das 6 regressões de `cf263c5` (`test_task006_ingestion.py`, `retrieval.py` `chunk_blocks` com repetição de cabeçalho dentro de `CHUNK_MAX_CHARS=3000`, `test_task007_retrieval.py` + 1 teste de regressão, `test_task017_congelamento.py` com `IngestionLimits`) e adição de 2 testes de telemetria Tutor/SSE em `tests/test_task015_cli_api.py`, além de `uv run python -m eduagent.contracts --check` (`exit=0`).
 
@@ -145,6 +148,7 @@ Nenhuma ausência abaixo é preenchida com estimativa:
 ## 3. Proposto-não-medido (nunca apresentar como resultado)
 
 - Metas de volume em campo (120 consultas/split, 120 tentativas/split, 40 trajetórias humanas, 100 agendas realistas) e limiares de release do mapa 08 (ex.: TSR longitudinal, $\kappa \ge 0{,}70$ humano) continuam **propostos-não-medidos**.
+- **TSR longitudinal, recall de recuperação (RAG), acordo humano ($\kappa$) e intervalos pareados por cluster não foram medidos** nesta fase; nenhum deles foi substituído por proxy ou estimativa.
 - `makespan_minimo` e viabilidade de `eval/datasets/agenda/` são propriedades de construção do oráculo (D2), e não métrica aprendida.
 
 ---

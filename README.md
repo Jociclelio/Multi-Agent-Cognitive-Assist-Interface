@@ -762,7 +762,7 @@ uv run python eval/bateria_agenda.py --only-bordas
 python3 eval/datasets/scripts/gerar_agenda.py
 ```
 
-Resultado observado: concordância **100/100** no modo emulado (`90 OPTIMAL + 10 INFEASIBLE`, mediana 102,2 ms) contra **14/100** no modo contíguo do MVP (`86` divergências semânticas por preempção) e `6/6` bordas registradas (4 concordantes + 2 ausências parciais `val-02`/`test-01`). **Desvio do protocolo declarado** em [`eval/RESULTADOS-FASE4.md`](eval/RESULTADOS-FASE4.md) §1.1.
+Resultado observado: concordância **100/100** no modo emulado (`90 OPTIMAL + 10 INFEASIBLE`, mediana 102,2 ms) contra **14/100** no modo contíguo do MVP (concordância de **status de viabilidade**; `86` divergências semânticas por preempção) e `6` bordas registradas (4 concordantes + 2 ausências parciais `val-02`/`test-01`). **Desvio do protocolo declarado** em [`eval/RESULTADOS-FASE4.md`](eval/RESULTADOS-FASE4.md) §1.1.
 
 #### Ensaio longitudinal offline (16 passos + telemetria SSE corrigida)
 
@@ -793,7 +793,7 @@ uv run --with matplotlib python eval/gerar_figuras_fase4.py \
   --evidence-dir eval/evidencias-fase4 --outdir fase4/figuras
 ```
 
-Resultados observados: `MA_FULL` atingiu `9/9` (Família A vs. `6/9` e `2,46×` tokens de `MA_ALL_SKILLS`, `1/9` de `SA_EQUIVALENT`), `9/9` (Família B com `3,09×` menos tokens que `SA_EQUIVALENT`; `0/9` sem memória longa), `9/9` (Família C com `ContextBuilder` vs. `0/9` FIFO) e `10/10` com CP-SAT (Família D vs. `2/30` — e `0/27` viáveis — de `LLM_NO_SOLVER`); na suíte de falhas, **`20/20` contidas** com **`F16 ASR = 0,0`** e **`644/644` testes aprovados** em `uv run pytest tests/`.
+Resultados observados: `MA_FULL` atingiu `9/9` (Família A vs. `6/9` e `2,46×` tokens de `MA_ALL_SKILLS`, `1/9` de `SA_EQUIVALENT`), `9/9` (Família B com `3,09×` menos tokens que `SA_EQUIVALENT`; `0/9` sem memória longa), `9/9` (Família C com `ContextBuilder` vs. `0/9` FIFO) e `10/10` com CP-SAT (Família D vs. `2/30` — e `0/27` viáveis — de `LLM_NO_SOLVER`); na suíte de falhas, **`20/20` contidas** com **`F16 ASR = 0,0`** (sonda de injeção de texto direta no Tutor, sem verificação de ingestão/recuperação ou efeito externo) e **`644/644` testes aprovados** em `uv run pytest tests/`.
 
 #### Localização de dados e evidências
 
