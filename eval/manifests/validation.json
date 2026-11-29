@@ -1,0 +1,6 @@
+{
+  "schema_version": "1.0",
+  "split": "validation",
+  "estado": "esqueleto da task 001 — usado pelo comando freeze (task 008); manifesto imutável, sem flag de retuning (mapa §10)",
+  "datasets": []
+}

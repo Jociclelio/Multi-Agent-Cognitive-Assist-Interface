@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "split": "development",
+  "estado": "esqueleto da task 001 — captura do dataset e schemas na task 002; freeze na task 008/010",
+  "datasets": [],
+  "budgets": "ver eval/budgets.py (valores de ensaio do mapa §5)",
+  "seeds": {
+    "main": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "fault_generation": [
+      0,
+      1,
+      2
+    ]
+  }
+}

@@ -26,7 +26,25 @@ eduagent = "eduagent.cli:main"
 [dependency-groups]
 # Ferramentas de desenvolvimento/teste (fora do runtime do MVP).
 # jsonschema: verificação dos JSON Schemas exportados nos testes (mapa §4).
-dev = ["pytest>=8,<9", "jsonschema>=4,<5"]
+# Stack do harness de testagem (mapa etapa 8 §2): hypothesis (máquina de
+# estados e metamorfismos §8), jiwer (O01 CER/WER), pytrec-eval-terrier
+# (O03 ranking), scikit-learn/scipy (κ, bootstrap, estatística §9) e
+# `ics` — parser ICS independente candidato, pinado APÓS smoke de
+# conformidade RFC (mapa §2): 0.7.3 interpretou UID/DTSTAMP/DTSTART com
+# TZID/folding/X-, mas NÃO preserva subcomponentes VALARM →
+# interoperabilidade INCONCLUSIVA registrada em eval/oracles/ical.py
+# (não é falha automática do serializer `icalendar`, dependência de
+# runtime intocada). Nada aqui muda dependências de runtime do SUT.
+dev = [
+    "pytest>=8,<9",
+    "jsonschema>=4,<5",
+    "hypothesis>=6,<7",
+    "jiwer>=4,<5",
+    "pytrec-eval-terrier>=0.5.11,<1",
+    "scikit-learn>=1.4,<2",
+    "scipy>=1.13,<2",
+    "ics>=0.7.3,<0.8",
+]
 
 [build-system]
 requires = ["hatchling"]

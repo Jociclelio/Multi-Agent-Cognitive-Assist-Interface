@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "estado": "esqueleto da task 001 — condições do mapa §5 espelhadas de eval/adapters.CONDITIONS",
+  "conditions": [
+    "MA_FULL",
+    "SA_EQUIVALENT",
+    "MA_NO_LONG_MEMORY",
+    "MA_NO_COMPACTION",
+    "MA_ALL_SKILLS",
+    "MA_REDUCED_SKILL"
+  ],
+  "modelo_runtime": "mesmo modelo/runtime, corpus e permissão em todas as condições (mapa §5); MockLLM não é condição comparativa (mapa §1)"
+}
