@@ -40,13 +40,13 @@ Restrições: código do sistema `eduagent/` e o manifesto congelado (`manifest.
 6/10 — O contrato do adapter foi o ponto crítico: alinhar a interface literal do mapa §1 (resume/cancel por `turn_id`) com o SUT real (que opera por `session_id`) exigiu mapeamento turno→sessão no `Handle`, e o status de trace real do SUT difere do id efêmero do estado do turno (descoberto em teste). A ablação MA_NO_COMPACTION não tem knob no SUT MVP — resolvido com `pending_knobs` declarado em vez de override silencioso. O conflito G2×uv.lock foi genuinamente imprevisto pela task e consumiu investigação (o gate compara o hash do lock congelado no manifest.json, intocável); resolvido com consulta ao operador e flag para o master em vez de decisão silenciosa. O restante (esqueletos conforme §2) foi mecânico; Docling pesado contornado com `ingestion.extractor: none` explícito nos sandboxes do harness.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega `264ad7e`; registro revisado `b0af7d1` (base `7e7e7ba`)
+- Avaliações: GLM-5.3-Flash (sd2): 8/10; GPT-6 Luna (openai): 8/10 — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo)
+- Nota final: 8/10 — isolamento perfeito (entrega só em `eval/`, `tests/eval/`, `pyproject.toml`, `uv.lock`), interface §1 fiel, smoke ICS inconclusivo registrado corretamente, registro honesto; desconto pelos achados A1/R1
+- Parecer: GLM-5.3-Flash (aprovada com correção, 8/10): A1 (médio) `MA_NO_LONG_MEMORY` usa knob `memory_tokens` que é no-op silencioso no SUT (nenhum consumidor; `RuntimeContext.open` faz merge sem validar), contrariando a regra `pending_knobs` da própria task — deve ser reclassificado antes da task 003; A2 (médio/baixo) `restart`/`load_snapshot` reabrem `RuntimeContext` sem re-injetar backend/embedder/extractor; A3 (baixo) convenção captura↔carga de snapshot por ref inconsistente e não exercitada; A4 (baixo) `initialize` fixa timezone UTC no sandbox, adjacente a questão aberta do SUT; A5 (baixo) pré-check textual de DTSTART no smoke ICS casa com VTIMEZONE, não com o VEVENT. GPT-6 Luna (requer correções, 8/10): R1 (médio) hash do `uv.lock` regenerado (`6d3fb10d…`) ≠ hash congelado no `manifest.json` (`40c5156c…`), falha nova no gate G2 — conflito entre autorização de regeneração e registro congelado. Divergência: nenhuma essencial; ambos recomendam correção delimitada.
+- Decisão: corrigir — subtask 001-1 única cobrindo A1–A5 e R1. Sobre R1, decisão do master: a regeneração do lock foi explicitamente autorizada pelo usuário (única exceção de lock, task 001 do plano 08); a honestidade do registro exige atualização mínima e documentada de `congelamento.lock` no `manifest.json` + constante `EXPECTED_UV_LOCK_SHA256` do gate G2, como consequência mecânica da autorização — sem tocar em código/dependências de runtime do SUT.
+- Reversão: não se aplica — entrega preservada
+- Próximo passo: executar 001-1; task 002 liberada após resolução da família 001 (001-1 fecha a família)
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
