@@ -1,0 +1,49 @@
+# Task 009-1: Higiene das runs do piloto (órfãos de traces/resources e valor de horas_exec)
+
+Estado: pendente
+Depende de: 009 (entregas `35bea3d` + `6ceb6fe` preservadas)
+Origem: `.agents/tasks/08-mapa-completo-da-testagem/009-piloto-e-aprovacao-de-orcamento.md` — correção (revisão: glm 8/10 + luna 8/10, decisão corrigir, registro `37f88d2`)
+
+## Prompt
+Corrigir a entrega da task 009 preservando-a, em dois pontos de higiene delimitados:
+
+1. **A1 (médio) — artefatos órfãos das runs do piloto** (`eval/runs/pilot-development/traces/` e `eval/runs/pilot-development/resources/`): o commit `6ceb6fe` removeu apenas os 20 ledgers órfãos da primeira tentativa; ainda há **20 traces + 20 resources órfãos** commitados (órfãos com `started_at < 13:34:30Z`; os referenciados pelos records, ≥ 13:34:35Z; resources órfãos com `watchdog.active_s` distintos). Nenhum consumo do pipeline lê esses diretórios (`ler_records` lê só `records/RUN-*.json`; `release.py` não faz glob de traces/resources), mas a árvore deve ficar coerente com a execução final. Correção: remover os 40 arquivos órfãos (criterioso: remover SOMENTE os não referenciados por nenhum `RUN-*.json` — validar programaticamente que os 20 records continuam resolvendo todos os seus refs) — ou, se preferir preservar histórico, movê-los para subdiretório `historico-primeira-tentativa/` com README de uma linha explicando. Registrar no registro da task 009 (linha da correção) a extension da limpeza.
+2. **A2 (baixo) — valor de `horas_exec` na prosa do registro** (`.agents/tasks/08-mapa-completo-da-testagem/009-piloto-e-aprovacao-de-orcamento.md`, linha ~31 da Execução): corrigir `0,00125 h` → `0,000988 h` (soma dos `active_s` da execução final: 3,5566 s), alinhando a prosa ao `eval/manifests/pilot-report.json` commitado. Esta correção entra no commit de REGISTRO desta subtask (a task 009 é documento de acompanhamento).
+
+Restrições: preservar as entregas `35bea3d`/`6ceb6fe` (não re-executar o piloto); `eduagent/` e `manifest.json` INTOCADOS; submódulo, `ui/`, `schemas/` (raiz), `fase3/`, `fase4/` intocados; rotulagem do piloto inalterada (insumo de planejamento, não-aprovável para orçamento; aprovação humana PENDENTE); suíte raiz com no máximo as 6 falhas pré-existentes (± flacidez `test_rlimit_applied_to_subprocess`, passa isolada); `tests/eval/` integral verde (462 passed); commits de entrega e registro separados; temporários em `/tmp/opencode`; branch `melhorias-jociclelio`; nunca `git add -A`.
+
+## Contexto
+- `eval/runs/pilot-development/` — árvore de runs do piloto (entrega da task 009).
+- `.agents/tasks/08-mapa-completo-da-testagem/009-piloto-e-aprovacao-de-orcamento.md` — seção Revisão com os achados A1/A2 completos e o campo Execução a corrigir (item 2).
+
+## Corretude
+- [ ] C1 — Árvore de runs coerente: todos os `RUN-*.json` resolvem `trace_ref`/`resource_ref`/`ledger_ref` para arquivos existentes; zero órfãos remanescentes em `traces/`/`resources/`/`ledger/` (ou órfãos explicitamente isolados em subdiretório histórico com README).
+- [ ] C2 — Prosa do registro da 009 com `horas_exec = 0,000988 h` alinhada ao artefato commitado; rotulagem do piloto inalterada.
+- [ ] C3 — `uv run pytest tests/eval/ -q` verde (462 passed); suíte raiz com apenas as falhas pré-existentes (± flacidez conhecida); `eduagent/` e `manifest.json` intocados; commits entrega/registro separados.
+
+## Execução
+- Modelo: —
+- Base: —
+- Entrega: —
+- Arquivos da entrega: —
+- Evidências: —
+
+## Notas
+
+### Dificuldade esperada
+2/10 — Limpeza criteriosa com validação programática de refs e correção de 1 linha na prosa.
+
+### Dificuldade sentida
+_/10 — <Justificativa do executor, na mesma escala.>
+
+### Revisão
+- Orquestrador: —
+- Alvo: —
+- Avaliações: <modelo A: _/10; modelo B: _/10>
+- Nota final: _/10
+- Parecer: —
+- Decisão: —
+- Reversão: —
+- Próximo passo: —
+
+Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
