@@ -50,6 +50,10 @@ Produzir a entrega da **Fase 4 — Resultado Experimental** (`fase4/MO810_2026-F
    - [004-2-correcao-dominancia-residual.md](../../tasks/13-fase4-relatorio-experimental/004-2-correcao-dominancia-residual.md) — subtask de correção da 004-1 — depende de: 004-1 — estado: fechada (unânime; nota final 9/10)
 5. [005-build-final-verificacao-nomeacao-e-pacote-de-submissao.md](../../tasks/13-fase4-relatorio-experimental/005-build-final-verificacao-nomeacao-e-pacote-de-submissao.md) — depende de: 004 (família fechada), 002 (família fechada) — estado: fechada (2/3 fechar; nota final 9/10)
 
+### Revisão posterior da entrega
+
+6. [006-ajusta-alcance-das-evidencias.md](../../tasks/13-fase4-relatorio-experimental/006-ajusta-alcance-das-evidencias.md) — depende de: 005 — correções solicitadas após a revisão da entrega atual.
+
 ## Conclusão do plano
 Estado: **CONCLUÍDO (30/11/2026)** — todas as 5 famílias resolvidas (001: 2 tasks; 002: 7; 003: 1; 004: 3; 005: 1). Entrega final: `fase4/fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf` (11 páginas, nomeação do enunciado, checksums 10/10, verificador `passed` com `--check-delivery`).
 Ressalvas honestas registradas (ausências/impedimentos, nunca silenciados):
