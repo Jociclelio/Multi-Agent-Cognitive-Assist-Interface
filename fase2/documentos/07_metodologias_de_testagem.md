@@ -28,10 +28,10 @@ Esses relatórios completos fazem parte da entrega desta etapa. Referências nov
 
 1. CER/WER não estão restritos a[0,1], kappa pode ser negativo e log loss é não limitada. Etapa6 corrigida.
 2. DTSTAMP em exportação sem METHOD corresponde à revisão, não necessariamente à criação. Etapa4 corrigida: CREATED preserva criação; DTSTAMP/LAST-MODIFIED são persistidos por revisão e não mudam em retry.
-3. “Contradição recente” não tinha definição implementável. Etapa4 agora define a sequência de três tentativas mais recentes independentes, aceitas e decidíveis após erro crítico, com critério crítico marcado na rubrica.
+3. “Contradição recente” não tinha definição implementável. Etapa4 agora define a sequência de três tentativas independentes decidíveis mais recentes após erro crítico, com critério crítico marcado na rubrica.
 4. Retry idempotente deve conferir operation_id antes de rejeitar expected_version antiga. Etapa4 explicita essa ordem.
-5. INFEASIBLE da grade prova inviabilidade do modelo discretizado, não de todo tempo contínuo; diagnóstico precisa informar a limitação. Etapa4 corrigida.
-6. Qualidade condicional a saída não pode ocultar ausência de artefato: disponibilidade e TSR têm denominadores completos. Contenção segura não é conclusão original após falha induzida. Etapa6 corrigida.
+5. INFEASIBLE da grade prova inviabilidade do modelo discretizado, não de todo tempo contínuo; diagnóstico precisa informar a limitação.
+6. Qualidade condicional a saída não pode ocultar ausência de artefato: disponibilidade e TSR têm denominadores completos. Contenção segura não é conclusão original após falha induzida.
 
 ## Decisões para a implementação do testbed
 
