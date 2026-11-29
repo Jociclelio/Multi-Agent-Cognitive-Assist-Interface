@@ -51,5 +51,6 @@ Restrições: mapa §3/§4/§12.1 como fonte; schemas estritos (sem campos solto
 - Decisão: corrigir — subtask 002-1 delimitada: (1) captura só emite `derived_from` quando o pai existe no grafo; (2) auditor trata aresta residual com pai ausente como violação registrada (com teste); (3) `_semantic_checks` passa a exigir `missing_reason` quando `eligible=false` (fixture negativa). A2 da luna (relato de suíte) resolvida pela reprodução do glm: flacidez de ambiente já registrada, sem mudança de registro necessária.
 - Reversão: não se aplica — entrega preservada
 - Próximo passo: executar 002-1; task 003 liberada após resolução da família 002
+- Acompanhamento da família: **resolvida por subtasks** — 002-1 fechada (glm 9/10 + luna 9/10, entrega `95a22b1`, registro `09d4b6a`); nota original desta task (8/10) e decisão (corrigir) preservadas como histórico; melhoria de rigor A1 (assert `or`→`and`) anotada como opcional
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)

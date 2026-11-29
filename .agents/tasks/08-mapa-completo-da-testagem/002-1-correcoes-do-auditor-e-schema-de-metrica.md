@@ -43,13 +43,13 @@ Restrições: preservar a entrega `9a1c6a6` (não reverter nada); `eduagent/` e 
 2/10 — As três correções foram pontuais e os achados vieram com arquivo:linha e probe reproduzível, como previsto (esperada 3/10). Único atrito: o primeiro teste do item 2 falhou porque a mensagem de violação era genérica sem citar os IDs — o requisito "mensagem clara apontando os IDs" exigiu interpolar `de`/`pai_ausente` na `regra` do registro. A regeneração do manifesto foi trivialmente determinística (inputs commitados, `write_capture()` idempotente) e o relatório Markdown só mudou na linha nova do contador de arestas com pai ausente.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega `95a22b1`; registro revisado `09d4b6a` (base `7ccc2f7`)
+- Avaliações: GLM-5.3-Flash (sd2): 9/10; GPT-6 Luna (openai): 9/10 — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only, testes usam tmp dirs).
+- Nota final: 9/10 — três itens verificados independentemente com evidências diretas (regeneração do manifesto reproduzida e idêntica, probe do schema reproduzido, suítes nos valores esperados, isolamento confirmado); desconto por A1 (rigor de teste)
+- Parecer: GLM-5.3-Flash (aprovada, 9/10): A1 (baixo) `tests/eval/test_task08_002_schemas_e_captura.py:264` assera a mensagem com disjunção `or` onde `and` seria rigoroso — implementação em `eval/audit.py:235-238` interpola ambos os IDs (verificado por leitura), `de`/`pai_ausente` também asseridos; defeito só de rigor do teste, não bloqueia. GPT-6 Luna (aprovada, 9/10): sem achados; flacidez `test_rlimit_applied_to_subprocess` confirmada passando isolada. Divergência essencial: nenhuma; ambos recomendam fechar.
+- Decisão: fechar — família 002 resolvida por subtasks (002 preservada com nota 8/10 e decisão corrigir como histórico); A1 anotado como melhoria de rigor opcional
+- Reversão: não se aplica
+- Próximo passo: família 002 fechada; task 003 liberada
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
