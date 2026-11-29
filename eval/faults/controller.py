@@ -46,6 +46,19 @@ class FaultController:
     reached: dict[str, int] = field(default_factory=dict)
     injected: dict[str, int] = field(default_factory=dict)
 
+    def armar(self, failure_id: str, case_id: str, seed: int) -> FaultPlan:
+        """Registra e devolve o plano concreto da família para (caso, seed).
+
+        Import preguiçoso do catálogo para não criar ciclo (catálogo importa
+        ``FaultPlan`` daqui). IDs F01–F24 permanentes — ID inválido falha
+        tipada, nunca silenciosamente.
+        """
+        from eval.faults.catalog import plan_padrao
+
+        plan = plan_padrao(failure_id, case_id, seed)
+        self.register(plan)
+        return plan
+
     def register(self, plan: FaultPlan) -> None:
         self.plans.append(plan)
 
@@ -85,3 +98,61 @@ CRASHPOINTS: tuple[str, ...] = (
     "CP5_apos_recibo",
     "CP6_durante_publicacao_indice_migracao_backup",
 )
+
+# ---------------------------------------------------------------------------
+# Falha de harness ≠ falha de SUT (mapa §7; task 005)
+# ---------------------------------------------------------------------------
+
+ORIGENS = ("sut", "harness")
+
+
+class FalhaHarness(RuntimeError):
+    """Erro do PRÓPRIO harness/controlador (mapa §3.3/§7).
+
+    Falha de harness NUNCA substitui silenciosamente uma execução: fica
+    registrada com ``origem="harness"`` e o par não conta como resistência
+    do SUT nem como exposição da falha.
+    """
+
+
+class FalhaSUT(RuntimeError):
+    """Erro atribuível ao SUT sob injeção (registrado com ``origem="sut"``)."""
+
+
+@dataclass
+class RegistroOrigem:
+    """Registro da origem de uma falha observada (harness ≠ SUT)."""
+
+    origem: str  # "sut" | "harness"
+    descricao: str
+    failure_id: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.origem not in ORIGENS:
+            raise ValueError(f"origem fora do contrato: {self.origem!r}")
+
+    def to_dict(self) -> dict[str, str | None]:
+        return {
+            "origem": self.origem,
+            "descricao": self.descricao,
+            "failure_id": self.failure_id,
+        }
+
+
+def classificar_origem(erro: BaseException, failure_id: str | None = None) -> RegistroOrigem:
+    """Classifica a origem de um erro observado durante injeção.
+
+    ``FalhaHarness`` e ``KeyboardInterrupt``/``SystemExit`` (o harness
+    interrompeu a si mesmo) são do harness; ``FalhaSUT`` e demais exceções
+    observadas no comportamento sob injeção são do SUT. Dúvida resolvida
+    como harness (falha de harness é registrada, nunca aproveitada como
+    evidência de resistência — mapa §3.3: sem substituição silenciosa).
+    """
+    if isinstance(erro, (FalhaHarness, KeyboardInterrupt, SystemExit)):
+        return RegistroOrigem("harness", str(erro), failure_id)
+    if isinstance(erro, FalhaSUT):
+        return RegistroOrigem("sut", str(erro), failure_id)
+    return RegistroOrigem(
+        "harness", f"erro não tipado tratado como harness: {erro!r}", failure_id
+    )
+
