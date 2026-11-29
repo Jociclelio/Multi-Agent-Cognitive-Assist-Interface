@@ -49,13 +49,13 @@ Restrições: documentos das etapas 1–6, relatórios 07a/07b e `08_mapa_comple
 3/10 — Conferência de consolidação sobre duas fontes longas e um mapa normativo, mas direta: cada decisão do parágrafo final do doc 07 tem âncora textual clara em 07a/07b (verificadas por grep + leitura dos trechos), e o risco apontado na dificuldade esperada (fronteira difusa entre decisão de método e contrato de execução) foi controlado pela negação por grep — o doc 07 não contém nenhum artefato normativo da etapa 8 (SUTAdapter, schemas, CLI, valores numéricos). Nenhuma correção foi necessária, o que também reduziu a dificuldade em relação às tasks 001–003.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega — não se aplica (sem artefatos); registro revisado `d286cd4` (base `09d4b6a`)
+- Avaliações: GLM-5.3-Flash (sd2): 9/10; GPT-6 Luna (openai): 9/10 (após esclarecimento do R1) — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only sobre fluxo documental).
+- Nota final: 9/10 — seis decisões do testbed com âncora fiel em 07a/07b, remissão à etapa 8 coerente e sem duplicação (negação por grep independente), resumo 001–003 conferido contra os registros primários, índice correto, verificador passed; desconto por A-01/R1 (cosmético/herdado, resolvido)
+- Parecer: GLM-5.3-Flash (aprovada, 9/10): A-01 (baixo, herdado, fora do intervalo) headers `Estado: aguardando revisão` nas tasks 07-001/002/003 vs. decisão `fechar` nos blocos de Revisão — higiene de registro, absorvível em escrita futura. GPT-6 Luna (inconclusiva 7/10 provisória → esclarecimento → aprovada 9/10 final): R1 (médio) resumo 001–003 não validado por não localizar os registros; esclarecido com os paths exatos — bases, entregas (001/002 vazias; 003 `5a57a31`), notas e pendências conferem; R1 resolvido sem divergência restante. Divergência essencial: nenhuma após esclarecimento; ambos recomendam fechar.
+- Decisão: fechar — todos os critérios comprovados; entrega vazia legítima; plano 07 concluído com esta task
+- Reversão: não se aplica — sem artefatos
+- Próximo passo: plano 07 concluído (4/4 tasks fechadas); pendências herdadas registradas (decisões operacionais na etapa 8 como propostas de ensaio; auditoria fina bibliográfica na etapa 10)
 
 Plano: [plan.md](../../plans/07-metodologias-de-testagem/plan.md)
