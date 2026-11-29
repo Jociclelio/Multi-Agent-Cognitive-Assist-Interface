@@ -1,6 +1,6 @@
 # Task 003: Validar as seis correções exigidas em etapas anteriores
 
-Estado: pendente
+Estado: aguardando revisão
 Depende de: 002
 Origem: nenhuma
 
@@ -21,11 +21,11 @@ Restrições: documentos das etapas 1–6, relatórios 07a/07b e código `eduage
 - [ ] C3 — Verificador passa ao final; correções no documento 07 em dif mínimo com justificativa; nada como resultado medido.
 
 ## Execução
-- Modelo: —
-- Base: —
-- Entrega: —
-- Arquivos da entrega: —
-- Evidências: —
+- Modelo: GLM-5.3-Flash (via ~/sd2-llm.sh; provider sd2)
+- Base: ec609ea
+- Entrega: 5a57a31 (documento 07 em dif mínimo; ver detalhe em Evidências)
+- Arquivos da entrega: `fase2/documentos/07_metodologias_de_testagem.md`
+- Evidências: conferência cruzada das seis correções entre o documento 07, os relatórios 07a/07b (07a §2.2 linhas 29–32; 07a §12 itens 4–6; 07b §5/M05 linha 131 e §9 pendência 4; 07b §2.2 linha 216), os documentos vigentes das etapas afetadas (doc 04 linhas 156, 170, 210; doc 06 linhas 22, 80, 82) e o código da v0.1 (leitura apenas): `eduagent/services/effects.py` (commit idempotente confere operation_id antes de expected_version), `eduagent/services/assessment.py` (linhas 503–506 e 696–700; redutor da sequência de três tentativas independentes/aceitas/decidíveis), `eduagent/services/calendar.py` (CREATED=created_at; DTSTAMP/LAST-MODIFIED=modified_at, estáveis em retry), `eduagent/services/scheduling.py` (`_CONSERVATIVE_GRID_MESSAGE`: "inviável na grade conservadora de {slot} min; viabilidade contínua não determinada"). Resultado por correção: (1) registrada; etapa 6 já vigente com a convenção corrigida (doc 06 linha 22, "Correção de convenção identificada na pesquisa da etapa7"); sem contradição; sem comportamento implementado afetado (métricas de avaliação são do testbed, etapa 8 em andamento). (2) registrada; fiel a 07a §12 item 6; coerente com doc 04 linha 170 e com calendar.py; sem divergência. (3) registrada; fiel a 07a §12 item 4 e a 07a linha 186 ("contradição vigente"); coerente com doc 04 linha 156 e com o redutor em assessment.py; ajuste de fidelidade aplicado (adição de "aceitas"). (4) registrada; fiel a 07b linha 131 e pendência 4 de §9; coerente com doc 04 linha 210 ("primeiro verifica operation_id") e com effects.py/assessment.py; sem divergência. (5) registrada; fiel a 07a §12 item 5; coerente com doc 04 linha 166 ("INFEASIBLE é conflito provado para modelo") e com scheduling.py (mensagem conservadora de grade); identificação da etapa afetada adicionada. (6) registrada; fiel a 07a §2.2 (denominadores completos; timeout/ausência não é retirado do TSR) e a 07b linhas 13/216 (contenção segura não é conclusão original); coerente com doc 06 linhas 22/80/82; identificação da etapa afetada adicionada. Nenhuma divergência código-versus-correção encontrada; correções 1 e 6 não tocam comportamento implementado de serviço na v0.1 (pertencem ao protocolo/testbed). Nada apresentado como resultado medido; nenhum documento de etapa, relatório de pesquisa ou código alterado. Edição do documento 07 justificada: itens 5 e 6 não identificavam a etapa afetada (C1) e o item 3 resumia a sequência da etapa 4 omitindo "aceitas", presente no texto vigente do doc 04. Verificador `python3 fase2/scripts/verificar_documentos.py` executado antes e depois: status "passed" (exit 0; saídas em /tmp/opencode/verificador_base_003.json e verificador_final_003.json).
 
 ## Notas
 
@@ -33,7 +33,7 @@ Restrições: documentos das etapas 1–6, relatórios 07a/07b e código `eduage
 5/10 — Exige leitura cruzada de especificação, pesquisa e código; o risco é marcar correção como "aplicada" quando ela é apenas "registrada como exigência".
 
 ### Dificuldade sentida
-_/10 — <Justificativa do executor, na mesma escala.>
+4/10 — A leitura cruzada foi direta porque os documentos das etapas 1–6 já incorporam as correções (com marcas explícitas "identificada na pesquisa da etapa7") e o código da v0.1 implementa as correções 2–5. O principal cuidado foi não confundir "correção registrada como exigência" com "correção já medida/aplicada em experimento": nada foi apresentado como resultado medido, e a única edição (documento 07) ficou restrita a identificar a etapa afetada nos itens 5–6 e completar "aceitas" no item 3.
 
 ### Revisão
 - Orquestrador: —
