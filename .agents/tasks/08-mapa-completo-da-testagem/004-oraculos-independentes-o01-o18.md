@@ -41,13 +41,13 @@ Restrições: oráculos independentes (reimplementação a partir da especifica�
 7/10 — Volume real de 18 oráculos em uma task só, com necessidade de extrair as regras de três fontes normativas (mapa §6, §12 e pesquisa 7a) sem contradições automáticas — a tensão "inclusive assistido" (§12) vs "três independentes" (7a) em O09 exigiu decisão interpretativa documentada; o maior risco operacional foram erros próprios de primeira escrita (tupla de retorno em O15, DFS FIFO em históricos, corte de conhecimento em O10) que os próprios testes capturaram antes da entrega. Independência foi trivial de garantir (nenhum momento tentou-se importar o SUT), e a conciliação de fórmulas com domínios não triviais (kappa negativo, log loss infinita, CER > 1) consumiu mais tempo que a mecânica dos oráculos.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega `6723d5f` (18 arquivos, +5714/−92); registro revisado `80bab75` (base `ecb640d`)
+- Avaliações: GLM-5.3-Flash (sd2): 8/10 (requer correções); GPT-6 Luna (openai): 9/10 (aprovada) — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only, testes usam tmp dirs).
+- Nota final: 8,5/10 — independência real comprovada (grep + sys.modules), 18 oráculos com domínios/unidades corretos, nDCG/recall idênticos a pytrec_eval (sonda independente, max |Δ|≈5.6e-17), CP/CR/abstinência conforme §6, controles +/− por oráculo, 209 passed em tests/eval/ e raiz sem regressão; desconto por A-01/A-02 (gates normativos)
+- Parecer: divergência resolvida pela evidência: GLM-5.3-Flash demonstrou A-01 (médio) `eval/oracles/state.py:232-243` — `avalia_replay` compara a mesma função pura com o mesmo input (tautologia; teste não pode falhar; gate "Replay 100%" sem exercício real) e A-02 (médio) `eval/oracles/schedules.py:240-295` — prioridade 1 como posição absoluta no relógio (não proximidade de avaliação confirmada), ramo "≤7 dias" da prioridade 2 ausente, `due` nunca limitado por avaliação confirmada → tabela de O12 diverge do §12 e produzirá falsos falha/sem-check na comparação com o SUT; ambos têm correção delimitada. Achados baixos incluídos na mesma passada: A-03 `ical.py:384` (`"VALUE=DATE" in params` testa chave, sempre falso), A-04 `bundle.py:157` (`is not False` aprova mutante não executado), A-05 teste com nome maior que a prova (stub de tokenizer). GPT-6 Luna (sem achados) confirmou independência, fórmulas de ranking, CP/CR, domínios e a legitimidade de `resources.py` para O15; raiz 844 passed/6 failed no ambiente dela (flacidez ausente).
+- Decisão: corrigir — subtask 004-1: (A-01) replay real incremental-com-estado vs. lote, ou renomear/documentar como determinismo e deferir replay de campanha com registro da limitação; (A-02) alinhar a escada de prioridades e o `due` de O12 ao §12 (ou justificar/documentar divergência no módulo); (A-03/A-04/A-05) correções pontuais na mesma passada.
+- Reversão: não se aplica — entrega preservada
+- Próximo passo: executar 004-1; task 005 liberada após resolução da família 004
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
