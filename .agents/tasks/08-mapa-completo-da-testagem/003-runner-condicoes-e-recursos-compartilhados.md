@@ -50,5 +50,6 @@ Restrições: `eduagent/` INTOCADO (condições via adapter da task 001); mapa �
 - Decisão: corrigir — subtask 003-1: (A1) injetar `Budgets.to_config()` na config do `initialize` (ou, se injeção adiada deliberadamente, declarar `turno_ativo/geracao/solver` como knobs pendentes do runner com a mesma transparência das ablações — sem afirmar "implementado"); (A2) remover ou repassar `sandbox_timezone` com teste; (A3) consumir o RNG derivado de shuffle ou remover de `RNG_PURPOSES` e documentar a fonte da seed.
 - Reversão: não se aplica — entrega preservada
 - Próximo passo: executar 003-1; task 004 liberada após resolução da família 003
+- Acompanhamento da família: **resolvida por subtasks** — 003-1 fechada (glm 9/10 + luna 9/10, entrega `187b578`, registro `e924457`); nota original desta task (8/10) e decisão (corrigir) preservadas como histórico; turno ativo e geração agora chegam ao SUT (solver e chaves sem consumidor declaradas como pendências explícitas)
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)

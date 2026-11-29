@@ -48,13 +48,13 @@ Restrições: preservar a entrega `a51da05` (não reverter nada); `eduagent/` e 
 5/10 — A correção em si foi direta, mas dois pontos exigiram cuidado: (1) o mapeamento de chaves revelou surpresas além do previsto pela revisão — além de `solver_budget_s` ser file-based (não alcançável pelo config injetado), a chave raiz `llm_timeout_s` de `config/default.yaml` NÃO tem consumidor (só `tutor.llm_timeout_s`), e o envelope `window/max_output_tokens/tool_reserve/margin/max_repair_artifact` do antigo `to_config()` também não tinha consumidor nenhum; emitir essas chaves seria no-op silencioso, então `to_config()` foi enxugado para só chaves reais com pendências explícitas em `PENDING_CONFIG_KNOBS`. (2) O teste do caminho A1 precisava provar consumo no SUT REAL (não só presença no dict): o `_AdapterEspy` captura `graph._limits_config` e `graph._tutor._config` no momento do `initialize`, com valores de ensaio distintos de todos os defaults (111/77) para eliminar coincidência. Toque mínimo preservado: nenhuma mudança de comportamento fora dos três achados; suítes e rótulos ENSAIO intactos.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega `187b578`; registro revisado `e924457` (base `d8d539a`)
+- Avaliações: GLM-5.3-Flash (sd2): 9/10; GPT-6 Luna (openai): 9/10 — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only, testes usam tmp dirs).
+- Nota final: 9/10 — três itens corrigidos com lastro verificado independentemente (mapeamento de chaves 100% confirmado em `eduagent/`, nenhuma chave inventada; caminho A1 provado END-TO-END no SUT real com 111s/77s; suítes reproduzidas); desconto por 2 achados cosméticos/latentes
+- Parecer: GLM-5.3-Flash (aprovada, 9/10): A1-baixo resource doc lista chave aninhada só como "tutor" (`sorted(dict)` de topo) — impreciso para auditoria automática, cosmético; A2-baixo merge shallow do `RuntimeContext.open` (`eduagent/runtime.py:138-139`) descartaria chaves futuras de `tutor:` — fragilidade latente, comentário/deep-merge pode ficar para task futura. GPT-6 Luna (aprovada, 9/10): sem achados; C1–C3 verificadas, flacidez confirmada isolada. Divergência essencial: nenhuma; ambos recomendam fechar.
+- Decisão: fechar — família 003 resolvida por subtasks (003 preservada com nota 8/10 e decisão corrigir como histórico); achados cosméticos anotados como opcionais
+- Reversão: não se aplica
+- Próximo passo: família 003 fechada; task 004 liberada
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
