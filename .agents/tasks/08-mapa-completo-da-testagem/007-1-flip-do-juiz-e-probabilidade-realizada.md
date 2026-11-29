@@ -1,0 +1,50 @@
+# Task 007-1: Semântica de flip/decisão do juiz e probabilidade realizada de amostragem
+
+Estado: pendente
+Depende de: 007 (entrega `73307ac` preservada)
+Origem: `.agents/tasks/08-mapa-completo-da-testagem/007-anotacao-cega-e-estatistica-por-cluster.md` — correção (revisão: glm 8/10 + luna 7/10, decisão corrigir, registro `1de9a33`)
+
+## Prompt
+Corrigir a entrega da task 007 preservando-a, em dois pontos delimitados dos achados de revisão:
+
+1. **A1 (alto) — semântica de flip/decisão do juiz secundário** (`eval/annotation/judge.py:145-166` `comparar`; propagada para `controle_length`/`controle_parafraze` ~168-214; testes `tests/eval/test_task08_007_anotacao_estatistica.py:299-352`): hoje a comparação `resposta_ab != resposta_ba` compara RÓTULOS POSICIONAIS sem mapear de volta para a identidade do item — sonda da revisão: juiz perfeitamente consistente (prefere sempre o item a1; responde "A" na ordem AB e "B" na ordem BA) é reportado como `flip=True, decisao=None`; juiz com viés de posição (responde sempre "A") é reportado como `flip=False, decisao="A"` — exatamente o inverso do que "reportar flips/length effects" significa no mapa §9. Corrigir: normalizar a resposta para identidade do item antes de comparar (ordem AB: "A"→item_a, "B"→item_b; ordem BA: "A"→item_b, "B"→item_a); `decisao` retorna a identidade/vencedor normalizado; flip = vencedores divergentes entre ordens; documentar no módulo o contrato do backend (rótulo posicional vs. conteúdo — o parser deve lidar com o formato declarado no `JudgeConfig`); corrigir os testes que consagram a semântica invertida, adicionando caso do juiz consistente (flip=False) e do viesado por posição (flip=True, decisao=identidade do item favorecido).
+2. **A2 (baixo) — probabilidade de inclusão realizada por estrato** (`eval/annotation/blind_export.py:148-152`): `probabilidade_inclusao` declara a fração-alvo (`fracao_aparentemente_bons`), mas a amostragem com `ceil` produz probabilidade realizada n/N diferente em estratos pequenos (ex.: 3 itens, fração .20 → ceil(.6)=1 → realizada 1/3 ≈ .333). Corrigir: reportar a probabilidade de inclusão REALIZADA (`n_selecionados/populacao_estrato`) por estrato no pacote cego/manifesto (o mapa §9 exige "declarar probabilidade/estrato" — a declarada deve corresponder à real do desenho), mantendo a fração-alvo como campo separado.
+
+Restrições: preservar a entrega `73307ac` (não reverter nada); fail-closed do juiz (sem calibração válida → recusa) mantido; nenhum modelo executado nesta correção; `eduagent/` e `manifest.json` INTOCADOS; submódulo, `ui/`, `schemas/` (raiz), `fase3/`, `fase4/` intocados; nenhum import de `eduagent/` em `eval/`; valores propostos continuam marcados; nada apresentado como resultado medido; suíte raiz `uv run pytest tests/` com no máximo as 6 falhas pré-existentes (± flacidez `test_rlimit_applied_to_subprocess`, passa isolada); `uv run pytest tests/eval/ -q` integral verde (≥429 passed); commits de entrega e registro separados; temporários em `/tmp/opencode`; branch `melhorias-jociclelio`; nunca `git add -A`.
+
+## Contexto
+- `eval/annotation/judge.py`, `eval/annotation/blind_export.py`, `tests/eval/test_task08_007_anotacao_estatistica.py` — alvos (entrega da task 007).
+- `fase2/documentos/08_mapa_completo_da_testagem.md` §9 (order A/B e B/A nas comparações, reportar flips/length effects; "declarar probabilidade/estrato").
+- `.agents/tasks/08-mapa-completo-da-testagem/007-anotacao-cega-e-estatistica-por-cluster.md` — seção Revisão com os achados completos (sonda do glm com evidência).
+
+## Corretude
+- [ ] C1 — Juiz: comparação por identidade normalizada; juiz consistente → flip=False; viés de posição → flip=True com decisao = identidade do item favorecido; controles length/paráfraze herdam a semântica corrigida; contrato do backend documentado; testes atualizados com os dois casos.
+- [ ] C2 — Export cego reporta probabilidade de inclusão realizada (n/N) por estrato, com fração-alvo como campo separado; teste cobre estrato pequeno com divergência ceil.
+- [ ] C3 — `uv run pytest tests/eval/ -q` verde; suíte raiz com apenas as falhas pré-existentes (± flacidez conhecida); fail-closed do juiz preservado; `eduagent/` e `manifest.json` intocados; commits entrega/registro separados.
+
+## Execução
+- Modelo: —
+- Base: —
+- Entrega: —
+- Arquivos da entrega: —
+- Evidências: —
+
+## Notas
+
+### Dificuldade esperada
+3/10 — Duas correções pontuais com sonda de referência da revisão; o cuidado é não quebrar o fail-closed e os testes existentes que não consagram a semântica invertida.
+
+### Dificuldade sentida
+_/10 — <Justificativa do executor, na mesma escala.>
+
+### Revisão
+- Orquestrador: —
+- Alvo: —
+- Avaliações: <modelo A: _/10; modelo B: _/10>
+- Nota final: _/10
+- Parecer: —
+- Decisão: —
+- Reversão: —
+- Próximo passo: —
+
+Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
