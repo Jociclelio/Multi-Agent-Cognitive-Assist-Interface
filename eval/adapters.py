@@ -186,6 +186,10 @@ class Handle:
     backend: Any = None
     embedder: Any = None
     extractor: Any = None
+    #: relógio virtual do domínio (mapa §5, task 003): injetado no runtime
+    #: e RE-INJETADO em reabertura (capture/load/restart) — sem isso o
+    #: sandbox restaurado degradaria o relógio virtual para o real.
+    clock: Any = None
     closed: bool = False
 
     def require_runtime(self) -> RuntimeContext:
@@ -268,17 +272,25 @@ CONDITIONS: dict[str, Condition] = {
         Condition(
             name="MA_ALL_SKILLS",
             role="multi",
+            pending_knobs=("skills_catalog",),
             description=(
                 "Todas as skills habilitadas (mapa §5) — contraste com as "
-                "skills default do catálogo congelado."
+                "skills default do catálogo congelado. O SUT MVP carrega o "
+                "catálogo congelado (``eduagent/skills/catalog.json``) sem "
+                "knob de seleção — ablação INERTE no MVP, declarada em "
+                "``pending_knobs``; validação semântica é da task 003."
             ),
         ),
         Condition(
             name="MA_REDUCED_SKILL",
             role="multi",
+            pending_knobs=("skill_instruction",),
             description=(
                 "Mesma skill/tarefa/tools com instrução reduzida "
-                "previamente escrita e versionada (mapa §5)."
+                "previamente escrita e versionada (mapa §5). A instrução "
+                "versionada é entregue pelo runner (task 003); o SUT MVP "
+                "não expõe knob de instrução — pendência declarada em "
+                "``pending_knobs``."
             ),
         ),
     )
@@ -560,6 +572,7 @@ class EduAgentSUTAdapter(SUTAdapter):
             backend=backend,
             embedder=self._embedder,
             extractor=self._extractor,
+            clock=clock,
         )
         if cond.pending_knobs:
             handle.applied_overrides["__pending_knobs__"] = list(cond.pending_knobs)
@@ -751,6 +764,7 @@ class EduAgentSUTAdapter(SUTAdapter):
             manifest_hash=handle.manifest_hash,
             config=handle.config,
             backend=handle.backend,
+            clock=handle.clock,
             turns=dict(handle.turns),
             sessions=dict(handle.sessions),
             current_user=handle.current_user,
@@ -776,6 +790,7 @@ class EduAgentSUTAdapter(SUTAdapter):
         manifest_hash: str | None,
         config: dict[str, Any],
         backend: Any = None,
+        clock: Any = None,
         turns: dict[str, tuple[str, str]] | None = None,
         sessions: dict[str, str] | None = None,
         current_user: str | None = None,
@@ -788,6 +803,7 @@ class EduAgentSUTAdapter(SUTAdapter):
             backend=backend,
             embedder=self._embedder,
             extractor=self._extractor,
+            clock=clock,
             telemetry=True,
         )
         if closed_old is not None:
@@ -806,6 +822,7 @@ class EduAgentSUTAdapter(SUTAdapter):
             backend=backend,
             embedder=self._embedder,
             extractor=self._extractor,
+            clock=clock,
         )
 
     @staticmethod
@@ -876,14 +893,16 @@ class EduAgentSUTAdapter(SUTAdapter):
 def _swap_runtime(handle: Handle) -> None:
     """Reabre o ``RuntimeContext`` no MESMO handle (mesma config efetiva),
     RE-INJETANDO backend/embedder/extractor guardados no handle (revisão
-    001-1 A2): usado por capture/load de snapshot, que fecham o escritor
-    para copiar a árvore do sandbox com consistência."""
+    001-1 A2) e o relógio virtual (task 003, mapa §5): usado por capture/
+    load de snapshot, que fecham o escritor para copiar a árvore do sandbox
+    com consistência."""
     handle.runtime = RuntimeContext.open(
         handle.sandbox_path,
         config=handle.config,
         backend=handle.backend,
         embedder=handle.embedder,
         extractor=handle.extractor,
+        clock=handle.clock,
         telemetry=True,
     )
 

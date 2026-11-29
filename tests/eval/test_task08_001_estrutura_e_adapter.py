@@ -433,7 +433,7 @@ class TestSnapshot:
 
 
 # ---------------------------------------------------------------------------
-# Runner — esqueleto (task 003 implementa)
+# Runner — implementação integral na task 003 (contrato básico aqui)
 # ---------------------------------------------------------------------------
 
 
@@ -448,10 +448,11 @@ class TestRunnerEsqueleto:
         assert first == second
         assert sorted(map(str, first)) == sorted(map(str, arms))
 
-    def test_run_sem_task003_falha_sem_resultado_parcial(self):
-        runner = Runner(EduAgentSUTAdapter())
-        with pytest.raises(NotImplementedError, match="task 003"):
-            runner.run(RunPlan())
+    def test_runner_integral_exige_configuracao_minima(self):
+        # Task 003 implementou o runner: sem experiment_id/manifest/runs_dir
+        # a construção falha de forma tipada (nenhum run parcial silencioso).
+        with pytest.raises(TypeError):
+            Runner(EduAgentSUTAdapter())  # type: ignore[call-arg]
 
     def test_arms_validos(self):
         with pytest.raises(ValueError):
