@@ -1,6 +1,6 @@
 # Task 007: Anotação cega e estatística por cluster
 
-Estado: pendente
+Estado: aguardando revisão
 Depende de: 003, 006
 Origem: nenhuma
 
@@ -21,11 +21,11 @@ Restrições: `eduagent/` INTOCADO; mapa §9 como fonte (valores B/seed/margem s
 - [ ] C3 — Margem e IC default marcados como a confirmar em piloto; regra de IC/inconclusivo implementada; suíte raiz passando.
 
 ## Execução
-- Modelo: —
-- Base: —
-- Entrega: —
-- Arquivos da entrega: —
-- Evidências: —
+- Modelo: GLM-5.3-Flash (via ~/sd2-llm.sh; provider sd2, model GLM-5.3-Flash — identidade informada pelo runtime)
+- Base: 60e0cf8c92dfd9e27ab345e81adf27aa231a997e
+- Entrega: 73307ac1bb2b112c5f94f2186065a9fb9af2ba74
+- Arquivos da entrega: `eval/annotation/blind_export.py`, `eval/annotation/import.py`, `eval/annotation/judge.py` (novo), `eval/annotation/__init__.py`, `eval/metrics/quality.py`, `eval/metrics/availability.py`, `eval/metrics/robustness.py`, `eval/metrics/cost.py`, `eval/metrics/__init__.py`, `eval/statistics/clusters.py`, `eval/statistics/paired_bootstrap.py`, `eval/statistics/multiplicity.py`, `eval/statistics/power.py`, `eval/statistics/__init__.py`, `tests/eval/test_task08_007_anotacao_estatistica.py` (novo)
+- Evidências: `uv run pytest tests/eval/` → 429 passed (351 pré-existentes + 78 novos, 0 falhas); suíte raiz `uv run pytest tests/ --ignore=tests/eval` → 635 passed + exatamente as 6 falhas pré-existentes (Docling/chunking cf263c5; flacidez `test_rlimit_applied_to_subprocess` passou na rodada); bootstrap com B=10.000/seed 2026 executado em smoke (determinístico, ~1 s). Corretude: C1 ok (export cego com guardas que levantam erro em vazamento de condição/run_id/identidade, mapa blind→run separado e oculto, amostra = todos os críticos + estratos com probabilidade declarada e alcance de gates; import valida schema estrito e integra acordo→adjudicação das tasks 002, kappa antes da adjudicação; juiz secundário fail-closed — sem calibração registrada/válida não executa — com ordem A/B e B/A, flips reportados, controles de length sem conteúdo e paráfrase; nenhum modelo executado, backend injetado); C2 ok (TSR de rota essenciais+terminal/elegíveis com denominador zero→null; TSR longitudinal por sessão→seed→trajetória, macro com pesos predefinidos exigidos antes dos dados e micro; por W com macro não ponderada e W vazio N/A; violações por tentativa/artefato/any_violation por cluster; ASR com denominadores elegível e exposto e sem-exposição→null; bound 1−.05^(1/G) testado com G=10 e guardas que recusam adversarial/correlacionado; p50/p95 com denominador completo — p95 não identificável com 5% de censura e p50 com 75%, taxa de timeout reportada; tokens com campos listados; energia N/A com motivo; RSS/VRAM com limitação de pico declarada; custo SUT vs avaliação separados; bootstrap por cluster com unidade intacta verificada, IC percentil marcado a validar em piloto, IC degenerado declarado como limite, resamples indefinidos contados); C3 ok (margem .03 com campo "ensaio" a confirmar; preservação exige IC inferior > −.03 E custo diminuído; `afirmar_equivalencia_por_p` recusa sempre; `decidir_estimativa` com IC contendo nulo → inconclusivo e `certificado=False`; potência pós-hoc levanta PowerError; interface do piloto marcada task 009). Sem resultados medidos: todos os dados são sintéticos de teste; B/seed/margem marcados como propostas. Pendências para tasks seguintes: CLI (`annotate-export/import`, `analyze`) é da task 008; juiz sem backend real (sem modelo aqui, por restrição).
 
 ## Notas
 
@@ -33,7 +33,7 @@ Restrições: `eduagent/` INTOCADO; mapa §9 como fonte (valores B/seed/margem s
 6/10 — Estatística pareada por cluster com regras de denominador e censura corretas; o risco é bootstrap por caso em vez de por cluster (violando a não-independência) ou p95 só de sucessos.
 
 ### Dificuldade sentida
-_/10 — <Justificativa do executor, na mesma escala.>
+5/10 — O volume normativo do §9 é alto (oito blocos com regras de denominador/censura que interagem), mas os esqueletos da task 001 e a camada de acordo/adjudicação já pronta da task 002 reduziram a ambiguidade. Os pontos que exigiram mais cuidado: (a) identificabilidade de quantil sob censura (a regra `n_concluidos >= ceil(q·N)` precisou ser derivada e testada nos dois lados do limiar); (b) fail-closed do juiz exigiu calibração como pré-condição de toda operação, com registro global por judge_id; (c) resistir à tentação de fundir níveis de tool-use ou task_completion/safe_terminal, que o mapa manda manter separados. Risco clássico (bootstrap por caso) foi neutralizado com teste que verifica a cardinalidade da unidade em cada reamostragem.
 
 ### Revisão
 - Orquestrador: —
