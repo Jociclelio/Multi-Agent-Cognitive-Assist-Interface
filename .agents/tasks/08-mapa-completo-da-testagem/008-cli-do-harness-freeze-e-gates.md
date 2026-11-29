@@ -40,13 +40,13 @@ Restrições: `eduagent/` e `manifest.json` do sistema INTOCADOS (o freeze do ha
 6/10 — A integração foi direta (módulos 001–007 bem tipados), mas três pontos exigiram cuidado: (a) o pacote `eval/annotation/import.py` colide com a keyword `import` (importlib necessário); (b) cegueira do export: o estrato não pode carregar o nome da condição (`verificar_cego` reprova) — foi preciso rótulo opaco com correspondência guardada só no mapa oculto; (c) desenhar os gates G4/G5 como evidência-registrada fail-closed (aprovação nunca por omissão) sem simular dados — optou-se por exigir registros de evidência da campanha, o que mantém o report bloqueado no estado atual do repositório, honestamente. O schema estrito do RunRecord (`CASE-\d{3,}`) também forçou faixa 9xx para casos sintéticos do piloto.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega `44d409d` (7 arquivos); registro revisado `6bc0890` (base `da57431`)
+- Avaliações: GLM-5.3-Flash (sd2): 9/10; GPT-6 Luna (openai): 9/10 — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only; sondas da CLI em subprocessos com registros sintéticos em `/tmp/opencode`, sem disputa).
+- Nota final: 9/10 — 62 verificações próprias do glm (0 falhas) além da suíte: cadeia e2e completa verde, freeze imutável por criação exclusiva com encadeamento de hashes e tamper detectado, gates G1–G6 sem flag de contorno (SystemExit 2), aprovação nunca por omissão, dívida do checker de linearizabilidade registrada e NÃO usada como gate, runs completas preservadas com classify_run, report honesto com ausências declaradas; 462 passed em tests/eval/; desconto por A1–A3 baixos
+- Parecer: GLM-5.3-Flash (aprovada, 9/10): A1 (baixo) flag `--fixtures` vs. `--registry` literal do §10 — desvio cosmético de superfície, aceitar como documentado ou alias futuro; A2 (baixo) `annotate-import` seleciona mapa por ordem lexicográfica de glob, não por recência — usar mtime ou `--mapa` explícito se múltiplos exports; A3 (baixo) re-export com mesmo seed sobrescreve pacote/mapa sem rastro — escrita exclusiva ou versionamento. GPT-6 Luna (aprovada, 9/10): sem achados; C1–C3 verificadas por inspeção e suíte. Divergência essencial: nenhuma; ambos recomendam fechar. Suíte raiz: 1096 passed/7 failed (padrão conhecido do piso + rlimit, que passa isolada — reconfirmada).
+- Decisão: fechar — implementação do harness (001–008) concluída; A1–A3 anotados como robustez opcional para a campanha (009/010)
+- Reversão: não se aplica
+- Próximo passo: tasks condicionadas 009–011 conforme escopo do ciclo (piloto executável; parada antes de decisão de orçamento se exigir aprovação humana)
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
