@@ -1,6 +1,6 @@
 # Task 007-1: Semântica de flip/decisão do juiz e probabilidade realizada de amostragem
 
-Estado: pendente
+Estado: aguardando revisão
 Depende de: 007 (entrega `73307ac` preservada)
 Origem: `.agents/tasks/08-mapa-completo-da-testagem/007-anotacao-cega-e-estatistica-por-cluster.md` — correção (revisão: glm 8/10 + luna 7/10, decisão corrigir, registro `1de9a33`)
 
@@ -18,16 +18,22 @@ Restrições: preservar a entrega `73307ac` (não reverter nada); fail-closed do
 - `.agents/tasks/08-mapa-completo-da-testagem/007-anotacao-cega-e-estatistica-por-cluster.md` — seção Revisão com os achados completos (sonda do glm com evidência).
 
 ## Corretude
-- [ ] C1 — Juiz: comparação por identidade normalizada; juiz consistente → flip=False; viés de posição → flip=True com decisao = identidade do item favorecido; controles length/paráfraze herdam a semântica corrigida; contrato do backend documentado; testes atualizados com os dois casos.
-- [ ] C2 — Export cego reporta probabilidade de inclusão realizada (n/N) por estrato, com fração-alvo como campo separado; teste cobre estrato pequeno com divergência ceil.
-- [ ] C3 — `uv run pytest tests/eval/ -q` verde; suíte raiz com apenas as falhas pré-existentes (± flacidez conhecida); fail-closed do juiz preservado; `eduagent/` e `manifest.json` intocados; commits entrega/registro separados.
+- [x] C1 — Juiz: comparação por identidade normalizada; juiz consistente → flip=False; viés de posição → flip=True com decisao = identidade do item favorecido; controles length/paráfraze herdam a semântica corrigida; contrato do backend documentado; testes atualizados com os dois casos.
+- [x] C2 — Export cego reporta probabilidade de inclusão realizada (n/N) por estrato, com fração-alvo como campo separado; teste cobre estrato pequeno com divergência ceil.
+- [x] C3 — `uv run pytest tests/eval/ -q` verde; suíte raiz com apenas as falhas pré-existentes (± flacidez conhecida); fail-closed do juiz preservado; `eduagent/` e `manifest.json` intocados; commits entrega/registro separados.
 
 ## Execução
-- Modelo: —
-- Base: —
-- Entrega: —
-- Arquivos da entrega: —
-- Evidências: —
+- Modelo: GLM-5.3-Flash (via ~/sd2-llm.sh; provider sd2, model GLM-5.3-Flash)
+- Base: `b88b3d0`
+- Entrega: `bad614a`
+- Arquivos da entrega: `eval/annotation/judge.py`, `eval/annotation/blind_export.py`, `tests/eval/test_task08_007_anotacao_estatistica.py`
+- Evidências:
+  - Sonda antes/depois (`/tmp/opencode/sonda-007-1/`, backend injetado, nenhum modelo executado) — ANTES (`73307ac`): juiz consistente (prefere sempre item a1; "A" na ordem AB, "B" na BA) → `flip=True, decisao=None`; viés de posição (sempre "A") → `flip=False, decisao='A'` (inverso do §9, reproduz a sonda da revisão). DEPOIS (`bad614a`): consistente → `flip=False, decisao='item_a'`; viés de posição → `flip=True, decisao=None` com `vencedor_ordem_ab='item_a'`/`vencedor_ordem_ba='item_b'`.
+  - A1: `_resolver_resposta` normaliza rótulo posicional ("A"=primeiro apresentado, "B"=segundo) para identidade do item (`item_a`/`item_b`) ANTES de cruzar ordens; `flip` = vencedores divergentes entre ordens; `decisao` = identidade do vencedor quando convergente, senão None; campos `vencedor_ordem_ab`/`vencedor_ordem_ba` expostos; controles length/paráfraze herdam a semântica (testes reescritos: dados consagrando rótulos posicionais foram corrigidos — juiz consistente responde "A"/"B" entre ordens). Contrato do backend documentado no módulo e em `JudgeConfig.formato_resposta` (`"posicional"` padrão | `"conteudo"`), validado na configuração; resposta não interpretável levanta `ValueError` (fail-closed). Calibração exigida ANTES do uso — preservada.
+  - A2: `amostragem_por_estrato[estrato]["probabilidade_inclusao"]` = realizada `n/N` (ex.: 3 itens, fração .20 → 1/3 ≈ .333); `fracao_alvo` em campo separado; pacote cego individual carrega a probabilidade realizada do seu estrato; críticos 1.0 (realizada = alvo).
+  - `uv run pytest tests/eval/test_task08_007_anotacao_estatistica.py -q` → 82 passed. `uv run pytest tests/eval/ -q` → 433 passed (≥429 exigido; 4 testes novos).
+  - `uv run pytest tests/ -q` → 1067 passed / 7 failed: as 6 falhas pré-existentes conhecidas (docling/chunking/g5-smoke) + `test_rlimit_applied_to_subprocess` (flacidez sob carga) — reexecutada isolada: 1 passed.
+  - `git diff` confina-se aos 3 arquivos da entrega; `eduagent/`, `manifest.json`, submódulo, `ui/`, `schemas/` (raiz), `fase3/`, `fase4/` intocados; nenhum import de `eduagent/` em `eval/`; nenhum modelo executado; nada apresentado como resultado medido.
 
 ## Notas
 
@@ -35,7 +41,7 @@ Restrições: preservar a entrega `73307ac` (não reverter nada); fail-closed do
 3/10 — Duas correções pontuais com sonda de referência da revisão; o cuidado é não quebrar o fail-closed e os testes existentes que não consagram a semântica invertida.
 
 ### Dificuldade sentida
-_/10 — <Justificativa do executor, na mesma escala.>
+4/10 — Correções pontuais bem delimitadas pela sonda da revisão, mas com duas armadilhas: (i) a identidade do vencedor não pode ser o conteúdo textual do item (a versão alongada do controle de length mudaria de "identidade" e geraria falso length_effect) — adotou-se identidade simbólica por par comparado (`item_a`/`item_b`); (ii) três testes existentes consagravam a semântica invertida com dados que, sob a semântica correta, descrevem juiz com viés de posição — reescrever os dados mantendo a intenção de cada teste exigiu recalcular os rótulos esperados por ordem.
 
 ### Revisão
 - Orquestrador: —
