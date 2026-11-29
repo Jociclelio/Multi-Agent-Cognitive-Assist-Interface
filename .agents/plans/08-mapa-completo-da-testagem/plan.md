@@ -1,6 +1,6 @@
 # Plano: Execução do sistema de testagem do EduAgent-OS v0.1 (mapa etapa 8)
 
-Estado: tasks criadas (001–011) — execução pendente de início do ciclo; sequência implementação (001–008) → piloto/orçamento (009) → freeze/campanha (010) → relatório (011)
+Estado: implementação do harness CONCLUÍDA (001–008 + subtasks 001-1/002-1/003-1/004-1 fechadas, todas com quórum de 2); 009 parte executável concluída (piloto MockLLM rotulado inapto para orçamento) com PENDÊNCIAS HUMANAS registradas (aprovação de orçamento; reexecução com Bonsai 2 real); 010/011 ABERTAS aguardando decisão humana → freeze → campanha → relatório final; etapa 8 NÃO fechada (honestamente registrada na 011)
 
 ## Objetivo
 
@@ -123,6 +123,6 @@ integralmente; o plano não o reproduz):
 | 8 | [008-cli-do-harness-freeze-e-gates.md](../../tasks/08-mapa-completo-da-testagem/008-cli-do-harness-freeze-e-gates.md) | Abordagem 8 (CLI, freeze e gates §10) | 004, 005, 007 | fechada (glm 9/10 + luna 9/10; harness 001–008 concluído; A1–A3 opcionais) |
 | 9 | [009-piloto-e-aprovacao-de-orcamento.md](../../tasks/08-mapa-completo-da-testagem/009-piloto-e-aprovacao-de-orcamento.md) | Escopo (piloto 20 casos) + questões abertas (§12.1) | 008 | resolvida por subtasks ([009-1](../../tasks/08-mapa-completo-da-testagem/009-1-higiene-das-runs-do-piloto.md) fechada); parte executável concluída — **PARE**: aprovação de orçamento e reexecução com modelo real são decisão humana (pendências registradas na task) |
 | 10 | [010-freeze-e-campanha-principal.md](../../tasks/08-mapa-completo-da-testagem/010-freeze-e-campanha-principal.md) | Escopo (execução da campanha, §12.1) | 009 | pendente |
-| 11 | [011-relatorio-final-e-consolidacao.md](../../tasks/08-mapa-completo-da-testagem/011-relatorio-final-e-consolidacao.md) | Abordagem 9 (detalhes §12) + critérios de conclusão | 010 | pendente |
+| 11 | [011-relatorio-final-e-consolidacao.md](../../tasks/08-mapa-completo-da-testagem/011-relatorio-final-e-consolidacao.md) | Abordagem 9 (detalhes §12) + critérios de conclusão | 010 | consolidação parcial registrada (glm 9/10 + luna 8/10, `c0dc177`); task ABERTA — relatório de campanha pendente de 010/decisão humana |
 
 Notas: implementação do harness em `eval/` com o EduAgent-OS real (`eduagent/`, `uv run`) como SUT — `eduagent/` e `manifest.json` intocados em todas as tasks; bug de SUT descoberto na campanha é achado para decisão do master, nunca correção silenciosa. Orçamentos/margens/N são ensaios até o piloto (009) e imutáveis após o `freeze` (010). Valores do mapa são propostos, não resultados; o relatório (011) só contém valores medidos na execução. `eval/ensaio_longitudinal.py` e `eval/relatorio-testes-mvp.md` do plano 04 preservados.

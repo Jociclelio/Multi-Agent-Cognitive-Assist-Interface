@@ -53,13 +53,13 @@ Restrições: `eduagent/` e `fase2/documentos/08_mapa_completo_da_testagem.md` I
 3/10 — Consolidação direta: todos os números necessários já estavam registrados nas tasks 001–009/009-1 e nos artefatos commitados (`pilot-report.json`, `oracle-controls-development.json`); nenhuma implementação foi necessária e o `report` foi verificado bloqueado sem tentativa de contorno. A única tensão foi de honestidade — resistir à pressão de "fechar a etapa 8" emitindo um relatório com células vazias disfarçadas de relatório; a decisão correta (pendência estrutural explícita, etapa aberta) já estava predeterminada pelo ciclo e seguida sem custo adicional.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega — não se aplica (sem artefatos); registro revisado `c0dc177` (base `90f8153`)
+- Avaliações: GLM-5.3-Flash (sd2): 9/10 (aprovada, fechar); GPT-6 Luna (openai): 8/10 (inconclusiva, "repartir") — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only, sondas em /tmp/opencode).
+- Nota final: 8,5/10 — consolidação honesta e integralmente verificável (5 critérios do plano com status proporcionais: 2 atendidos, 1 parcial, 2 pendentes; gate `report` reproduzido bloqueado por sonda exit 1; verificador passed; nada inventado); a divergência de rótulo entre os revisores é de substância nula — ambos confirmam que o registro é honesto e que o relatório final depende da campanha
+- Parecer: GLM-5.3-Flash (aprovada, 9/10, fechar — parte executável cumprida): sem achados; 7 verificações reproduzidas independentemente. GPT-6 Luna (inconclusiva, 8/10, "repartir"): sem achados de implementação; C1/C2 "pendência estrutural" (correto — a campanha não ocorreu); recomenda manter a consolidação como registro parcial e o relatório final dependente da decisão humana — que É o estado registrado; sua observação sobre "divergência de caracterização" das falhas da raiz foi erro de contagem (as 6 pré-existentes = Docling×3 + chunking×2 + G5 smoke×1, exatamente o que ela listou + rlimit).
+- Decisão: consolidação parcial APROVADA como registro; a task 011 permanece ABERTA (não fechada) — o relatório final da campanha (item 1) e o fechamento da etapa 8 aguardam: aprovação humana do orçamento → reexecução do piloto com Bonsai 2 real → freeze (010) → campanha → analyze/report → este relatório. Estado registrado no índice do plano
+- Reversão: não se aplica
+- Próximo passo: retomada humana (fora de ciclo) conforme pendências registradas nas tasks 009/010/011
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
