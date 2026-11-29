@@ -643,42 +643,6 @@
         "kind": "derived_from",
         "de": "agenda-pequena-f10-janelas-esparsas-09",
         "para": "agenda-parametros:f10-janelas-esparsas"
-      },
-      {
-        "kind": "derived_from_sem_no",
-        "de": "agenda-borda-dev-01",
-        "para": "agenda-parametros:agenda-borda-dev-01",
-        "nota": "pai ausente do grafo; revisar registro"
-      },
-      {
-        "kind": "derived_from_sem_no",
-        "de": "agenda-borda-dev-02",
-        "para": "agenda-parametros:agenda-borda-dev-02",
-        "nota": "pai ausente do grafo; revisar registro"
-      },
-      {
-        "kind": "derived_from_sem_no",
-        "de": "agenda-borda-val-01",
-        "para": "agenda-parametros:agenda-borda-val-01",
-        "nota": "pai ausente do grafo; revisar registro"
-      },
-      {
-        "kind": "derived_from_sem_no",
-        "de": "agenda-borda-val-02",
-        "para": "agenda-parametros:agenda-borda-val-02",
-        "nota": "pai ausente do grafo; revisar registro"
-      },
-      {
-        "kind": "derived_from_sem_no",
-        "de": "agenda-borda-test-01",
-        "para": "agenda-parametros:agenda-borda-test-01",
-        "nota": "pai ausente do grafo; revisar registro"
-      },
-      {
-        "kind": "derived_from_sem_no",
-        "de": "agenda-borda-test-02",
-        "para": "agenda-parametros:agenda-borda-test-02",
-        "nota": "pai ausente do grafo; revisar registro"
       }
     ],
     "hashes_duplicados": {},
@@ -1180,6 +1144,7 @@
       }
     },
     "violacoes_de_split": [],
+    "arestas_com_pai_ausente": [],
     "itens_sem_split": [
       "agenda-parametros:f01-janela-unica",
       "agenda-parametros:f02-duas-janelas",

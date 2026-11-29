@@ -27,6 +27,7 @@ conjuntos preparados no plano 06 reutilizados em formato consumível; nada foi r
 
 - Resultado: **passed** sobre 135 itens (35 clusters = componentes de parentesco).
 - Hashes duplicados: 0.
+- Arestas `derived_from` com pai ausente (violação): 0.
 - Violações de split (parentes repartidos): 0.
 - Fontes de ouro presentes no corpus: 0 (nenhum ouro existe ainda; verificação preparada).
 - candidatos a duplicata por SIMILARIDADE exigem revisão humana sem limiar universal suposto (mapa §4); esta auditoria calcula apenas duplicatas exatas por hash e parentesco explícito do registro

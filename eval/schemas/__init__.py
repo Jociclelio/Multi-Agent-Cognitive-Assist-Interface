@@ -12,6 +12,7 @@ A validação combina duas camadas:
    ``dev``); erro rejeita o documento com caminho e causa claros.
 2. **Semântica** — regras do mapa que o JSON Schema não expressa:
    ``MetricRecord`` com ``value=null`` exige ``missing_reason``;
+   ``eligible=false`` também exige ``missing_reason``;
    ``denominator=0`` proíbe ``value`` não-nulo (nunca zero automático);
    ``infinite=true`` exige ``value=null`` (a infinidade é serializada como
    flag, nunca JSON Infinity); exatamente um de ``output_id``/``failure_id``;
@@ -89,6 +90,12 @@ def _semantic_checks(record_type: str, document: Mapping[str, Any]) -> None:
                 "MetricRecord inválido em missing_reason: value=null exige "
                 "missing_reason não vazio (mapa §3.4: value=null se "
                 "indefinida, nunca zero automático)"
+            )
+        if document.get("eligible") is False and not document.get("missing_reason"):
+            raise RecordValidationError(
+                "MetricRecord inválido em missing_reason: eligible=false "
+                "exige missing_reason não vazio (mapa §3.4: registrar por "
+                "que a métrica é inelegível, nunca silenciar)"
             )
         denominator = document.get("denominator")
         if denominator == 0 and value is not None:

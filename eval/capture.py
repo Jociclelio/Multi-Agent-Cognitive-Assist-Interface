@@ -240,13 +240,17 @@ def capture_dataset(
         for f in familias
     ]
     for inst in agenda_items:
-        parent = inst.get("familia_parametros") or inst["item_id"]
+        # aresta de derivação SOMENTE quando o pai existe de fato no grafo
+        # (nó "agenda-parametros:<família>" é criado abaixo); os casos de
+        # borda sem familia_parametros são intencionalmente independentes e
+        # ficam sem aresta — nunca apontando para o próprio ID.
+        parent = inst.get("familia_parametros")
         audit_entries.append(
             AuditItem(
                 item_id=inst["item_id"],
                 split=inst["split"],
                 sha256=None,
-                derived_from=(f"agenda-parametros:{parent}",),
+                derived_from=(f"agenda-parametros:{parent}",) if parent else (),
                 kind="agenda",
             )
         )
@@ -446,6 +450,8 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"- Resultado: **{audit['resultado']}** sobre {audit['itens']} itens "
         f"({len(audit['clusters'])} clusters = componentes de parentesco).",
         f"- Hashes duplicados: {len(audit['hashes_duplicados'])}.",
+        f"- Arestas `derived_from` com pai ausente (violação): "
+        f"{len(audit['arestas_com_pai_ausente'])}.",
         f"- Violações de split (parentes repartidos): {len(audit['violacoes_de_split'])}.",
         f"- Fontes de ouro presentes no corpus: {len(audit['gold_no_corpus'])} "
         "(nenhum ouro existe ainda; verificação preparada).",

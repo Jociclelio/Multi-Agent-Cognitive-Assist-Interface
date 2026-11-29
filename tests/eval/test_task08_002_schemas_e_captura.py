@@ -121,6 +121,16 @@ class TestC1Schemas:
         ok = {**base, "missing_reason": "denominador zero: sem tentativas elegíveis"}
         validate_document("metric", ok)
 
+    def test_metric_eligible_false_exige_missing_reason(self):
+        base = json.loads(
+            (RECORDS / "negativos/metric-negativo-eligible-falso-sem-razao.json").read_text()
+        )
+        assert base["eligible"] is False and base["value"] is not None
+        with pytest.raises(RecordValidationError, match="eligible=false"):
+            validate_document("metric", base)
+        ok = {**base, "missing_reason": "denominador abaixo do mínimo elegível"}
+        validate_document("metric", ok)
+
     def test_metric_denominador_zero_nunca_zero_automatico(self):
         base = json.loads(
             (RECORDS / "negativos/metric-negativo-denominador-zero-com-valor.json").read_text()
@@ -239,6 +249,36 @@ class TestC2Auditor:
         assert report["resultado"] == "passed"
         assert report["itens_sem_split"] == ["derivado"]
 
+    def test_aresta_com_pai_ausente_e_violacao(self):
+        report = audit_items(
+            [
+                AuditItem("doc-base", split="test", sha256=H_A),
+                AuditItem("derivado", split="test", derived_from=("fantasma",)),
+            ]
+        )
+        assert report["resultado"] == "failed"
+        pendentes = report["arestas_com_pai_ausente"]
+        assert len(pendentes) == 1
+        assert pendentes[0]["de"] == "derivado"
+        assert pendentes[0]["pai_ausente"] == "fantasma"
+        # mensagem clara apontando os IDs (na aresta e no registro de violação)
+        assert "derivado" in pendentes[0]["regra"] or "fantasma" in pendentes[0]["regra"]
+        aresta = next(
+            e for e in report["arestas"] if e["kind"] == "derived_from_sem_no"
+        )
+        assert aresta["de"] == "derivado" and aresta["para"] == "fantasma"
+
+    def test_aresta_com_pai_presente_nao_viola(self):
+        report = audit_items(
+            [
+                AuditItem("doc-base", split="test", sha256=H_A),
+                AuditItem("derivado", split="test", derived_from=("doc-base",)),
+            ]
+        )
+        assert report["resultado"] == "passed"
+        assert report["arestas_com_pai_ausente"] == []
+        assert not [e for e in report["arestas"] if e["kind"] == "derived_from_sem_no"]
+
     def test_vazamento_de_ouro_no_corpus(self):
         report = audit_items(
             [AuditItem("doc-corpus", split="test", sha256=H_A)],
@@ -331,6 +371,29 @@ class TestC2Captura:
         # clusters = componentes de parentesco (19 famílias + famílias de
         # parâmetros de agenda + bordas independentes)
         assert len(report["auditoria"]["clusters"]) >= 19
+
+    def test_captura_nao_emite_aresta_sem_pai_existente(self, report):
+        auditoria = report["auditoria"]
+        assert auditoria["arestas_com_pai_ausente"] == []
+        assert not [
+            e for e in auditoria["arestas"] if e["kind"] == "derived_from_sem_no"
+        ]
+        # os 6 casos de borda (sem familia_parametros) são intencionalmente
+        # independentes: cada um é cluster próprio, sem aresta pendente
+        membros_borda = {
+            "agenda-borda-dev-01",
+            "agenda-borda-dev-02",
+            "agenda-borda-val-01",
+            "agenda-borda-val-02",
+            "agenda-borda-test-01",
+            "agenda-borda-test-02",
+        }
+        clusters_borda = [
+            c for c in auditoria["clusters"].values() if set(c["membros"]) & membros_borda
+        ]
+        assert len(clusters_borda) == 6
+        for cluster in clusters_borda:
+            assert len(cluster["membros"]) == 1
 
     def test_corpus_restrito_por_referencia_nao_por_conteudo(self, report):
         corpus = report["corpus_restrito"]

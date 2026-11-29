@@ -11,12 +11,17 @@ Auditoria exigida antes do congelamento de qualquer split (mapa §4):
   grafo, calculados por union-find;
 - **splits que nunca repartem parentes** — violação quando um componente
   aparece em mais de um split atribuído;
+- **aresta com pai ausente** — qualquer aresta residual ``derived_from`` cujo
+  pai não está no grafo é violação registrada (resultado ``failed``): o
+  registro de parentesco está quebrado e não pode ser silenciado como
+  informativo;
 - **refs de ouro presentes no corpus** — vazamento: hash de fonte citada pelo
   ouro que coincide com hash de material do corpus.
 
-Resultado ``failed`` quando há duplicata exata, violação de split ou vazamento
-de ouro; itens sem split atribuído são reportados como pendência, não como
-violação. Nada aqui é resultado medido: contagens são insumo de preparação.
+Resultado ``failed`` quando há duplicata exata, violação de split, aresta com
+pai ausente ou vazamento de ouro; itens sem split atribuído são reportados
+como pendência, não como violação. Nada aqui é resultado medido: contagens
+são insumo de preparação.
 """
 
 from __future__ import annotations
@@ -95,7 +100,8 @@ def _kinship_edges(items: Mapping[str, AuditItem]) -> tuple[list[dict[str, str]]
                         "kind": "derived_from_sem_no",
                         "de": item_id,
                         "para": parent,
-                        "nota": "pai ausente do grafo; revisar registro",
+                        "nota": "pai ausente do grafo; violação registrada "
+                        "pela auditoria",
                     }
                 )
     by_hash: dict[str, list[str]] = {}
@@ -170,6 +176,8 @@ def audit_items(
 
     clusters = compute_components(mapping.values())
 
+    edges_sem_no = [e for e in edges if e["kind"] == "derived_from_sem_no"]
+
     violations: list[dict] = []
     unassigned: list[str] = []
     for cluster_id, members in clusters.items():
@@ -202,7 +210,7 @@ def audit_items(
                 }
             )
 
-    failed = bool(duplicates or violations or gold_leakage)
+    failed = bool(duplicates or violations or gold_leakage or edges_sem_no)
     report = {
         "referencia": "fase2/documentos/08_mapa_completo_da_testagem.md, seção 4",
         "resultado": "failed" if failed else "passed",
@@ -220,6 +228,17 @@ def audit_items(
             for cluster_id, members in clusters.items()
         },
         "violacoes_de_split": violations,
+        "arestas_com_pai_ausente": [
+            {
+                "de": edge["de"],
+                "pai_ausente": edge["para"],
+                "regra": f"aresta derived_from do item '{edge['de']}' aponta "
+                f"para o pai ausente '{edge['para']}': o registro de "
+                "parentesco está quebrado (mapa §4); corrigir o registro ou "
+                "remover a aresta",
+            }
+            for edge in edges_sem_no
+        ],
         "itens_sem_split": sorted(unassigned),
         "gold_no_corpus": gold_leakage,
         "revisao_humana": (
