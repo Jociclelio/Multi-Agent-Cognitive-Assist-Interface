@@ -139,11 +139,14 @@ class TestComandosDoMapaSecao10:
         assert main(["validate"]) == 0
         assert "mapa §2" in capsys.readouterr().out
 
-    def test_comandos_pendentes_falham_de_forma_tipada(self, capsys):
+    def test_comandos_implementados_falham_fechados_sem_precondicao(self, capsys):
+        # Task 008: os comandos do mapa §10 estão implementados com
+        # encadeamento fail-closed — sem a pré-condição (ex.: freeze para
+        # run), o comando recusa-se com erro claro e exit != 0.
         from eval.cli import main
 
-        assert main(["run"]) == 2
-        assert "task 008" in capsys.readouterr().err
+        assert main(["run"]) == 1
+        assert "PRÉ-CONDIÇÃO FALHOU" in capsys.readouterr().err
 
 
 # ---------------------------------------------------------------------------
