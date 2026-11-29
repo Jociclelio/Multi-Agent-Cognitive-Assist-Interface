@@ -48,5 +48,6 @@ Restrições: código do sistema `eduagent/` e o manifesto congelado (`manifest.
 - Decisão: corrigir — subtask 001-1 única cobrindo A1–A5 e R1. Sobre R1, decisão do master: a regeneração do lock foi explicitamente autorizada pelo usuário (única exceção de lock, task 001 do plano 08); a honestidade do registro exige atualização mínima e documentada de `congelamento.lock` no `manifest.json` + constante `EXPECTED_UV_LOCK_SHA256` do gate G2, como consequência mecânica da autorização — sem tocar em código/dependências de runtime do SUT.
 - Reversão: não se aplica — entrega preservada
 - Próximo passo: executar 001-1; task 002 liberada após resolução da família 001 (001-1 fecha a família)
+- Acompanhamento da família: **resolvida por subtasks** — 001-1 fechada (glm 9/10 + luna 9/10, entrega `55fe454`, registro `2b97475`); nota original desta task (8/10) e decisão (corrigir) preservadas como histórico; melhoria opcional F1 (pré-check ICS) anotada para 003/004
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)

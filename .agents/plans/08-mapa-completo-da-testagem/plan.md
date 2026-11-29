@@ -113,7 +113,7 @@ integralmente; o plano não o reproduz):
 
 | Ordem | Task | Cobertura (plano) | Depende de | Estado |
 |---|---|---|---|---|
-| 1 | [001-estrutura-do-pacote-eval-e-sutadapter.md](../../tasks/08-mapa-completo-da-testagem/001-estrutura-do-pacote-eval-e-sutadapter.md) | Abordagem 1 (estrutura §2, SUTAdapter §1, stack, parser ICS) | nenhuma | aguardando subtask [001-1](../../tasks/08-mapa-completo-da-testagem/001-1-correcoes-do-adapter-e-registro-de-congelamento.md) (decisão: corrigir) |
+| 1 | [001-estrutura-do-pacote-eval-e-sutadapter.md](../../tasks/08-mapa-completo-da-testagem/001-estrutura-do-pacote-eval-e-sutadapter.md) | Abordagem 1 (estrutura §2, SUTAdapter §1, stack, parser ICS) | nenhuma | resolvida por subtasks ([001-1](../../tasks/08-mapa-completo-da-testagem/001-1-correcoes-do-adapter-e-registro-de-congelamento.md) fechada; família concluída) |
 | 2 | [002-schemas-de-registro-e-captura-de-dataset.md](../../tasks/08-mapa-completo-da-testagem/002-schemas-de-registro-e-captura-de-dataset.md) | Abordagem 2 (schemas §3, dataset §4/§12.1) | 001 | pendente |
 | 3 | [003-runner-condicoes-e-recursos-compartilhados.md](../../tasks/08-mapa-completo-da-testagem/003-runner-condicoes-e-recursos-compartilhados.md) | Abordagem 3 (condições §5, seeds, relógio virtual) | 002 | pendente |
 | 4 | [004-oraculos-independentes-o01-o18.md](../../tasks/08-mapa-completo-da-testagem/004-oraculos-independentes-o01-o18.md) | Abordagem 4 (oráculos §6) | 003 | pendente |

@@ -46,13 +46,13 @@ Restrições: preservar a entrega `264ad7e` (não reverter nada da estrutura/int
 3/10 — Correções bem delimitadas pelos achados com evidência (arquivo:linha), conforme previsto. Únicos atritos: (1) o teste novo de restart assumiu `completed` e descobriu em execução que o SUT responde "olá" com `waiting` — reescrito como equivalência pré/pós-restart, que é a propriedade que importa; (2) o diff mínimo no `manifest.json` exigiu cuidado para não tocar seção alguma além de `congelamento.lock`; (3) apareceram modificações alheias não commitadas de outra sessão (plano 07) no worktree — contornadas com paths explícitos no `git add`, sem interferir.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega `55fe454`; registro revisado `2b97475` (base `a89a401`)
+- Avaliações: GLM-5.3-Flash (sd2): 9/10; GPT-6 Luna (openai): 9/10 — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only, testes usam tmp dirs, sem recursos compartilhados em disputa).
+- Nota final: 9/10 — os seis itens (A1–A5, R1) verificados independentemente (código, testes, diffs, hashes, suítes); desconto por F1 (defensivo) e pela suíte raiz manter as 6 falhas pré-existentes (não são desta task)
+- Parecer: GLM-5.3-Flash (aprovada, 9/10): F1 (baixo, defensivo) `eval/oracles/ical.py:116-119` — `find("END:VEVENT")` sem tratamento de `-1` e regex tolerante a linha dobrada no pré-check diagnóstico; check do parser permanece autoritativo, nenhum resultado corrente afetado; recomendado como melhoria opcional para 003/004. GPT-6 Luna (aprovada, 9/10): sem achados; C1–C3 verificadas. Divergência essencial: nenhuma; ambos recomendam fechar.
+- Decisão: fechar — todos os critérios da subtask comprovados; família 001 resolvida por subtasks (001 preservada com nota 8/10 e decisão corrigir como histórico)
+- Reversão: não se aplica
+- Próximo passo: família 001 fechada; task 002 liberada (F1 anotado como melhoria opcional em 003/004)
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
