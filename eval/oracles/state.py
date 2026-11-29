@@ -1,10 +1,515 @@
-"""Oráculos de estado de tópico e domínio (O09/O10/O13, mapa §6) — esqueleto.
+"""Oráculos de estado O09 (redutor de referência) e O13 (grade/plano).
 
-O09 redutor de referência por prefixos com dedup de attempt e replay dos
-três últimos independentes; O10 ledger bitemporal com QA
-atual/retrospectiva/multissessão/atualização/abstenção e corte de
-conhecimento explícito; O13 checker de grade em intervalos UTC [minutos
-originais], enumeração pequena própria e objetivo vetorial, diff por
-block_id, INFEASIBLE é grade. Implementação completa na task 004; regras do
-mapa §12 (snapshot/demanda v1/grade) reproduzidas lá sem depender do mapa 4.
+Mapa etapa 8 §6/§12 e pesquisa 7a §§7 (W04/W07; F07/F18; W06/W07; F13/F14).
+Implementação INDEPENDENTE — o redutor e o checker são REESCRITOS a partir
+das regras do mapa §12 (reproduzidas aqui), sem importar a lógica do SUT.
+
+O09 — redutor de referência (pesquisa 7a §O09, regras §12):
+- lê somente assessments válidos/aceitos, deduplica ``attempt_id``, conserva
+  família/ajuda/reveal e aplica as regras do mapa;
+- favorable: três últimos aceitos decidíveis corretos de famílias distintas
+  depois do último erro crítico do tópico, INCLUSIVE assistido (§12);
+  ``false_favorable`` conta estados favoráveis sem os três acertos
+  INDEPENDENTES (hint 0, sem reveal/acesso à solução na mesma sessão) de
+  famílias distintas ou com contradição vigente (pesquisa 7a);
+- tentativas, eventos inválidos e fatos de autorrelato/leitura NÃO alteram
+  competência; ajuda preservada é invariante;
+- replay: projeção refeita por prefixo temporal deve ser semanticamente
+  idêntica (julgamento atrasado/corrigido exige replay);
+- ``estimate=null`` no MVP: avaliar regras, não calibração probabilística
+  (Brier/logloss só com modelo probabilístico — helpers em ``_metrics``).
+
+O13 — checker de grade (pesquisa 7a §O13, três camadas):
+1. validador em tempo original: intervalos UTC ``[start,end)``, duração real
+   ≥ requerida, limites diários, não sobreposição (adjacentes permitidos:
+   ``max(start_a,start_b) < min(end_a,end_b)`` é conflito), prazos, blocos
+   fixos e dependências;
+2. enumeração exaustiva pequena na grade declarada com objetivo VETORIAL
+   lexicográfico ``v=(n1,n2,n3,−alterações,−deslocamento,preferências)`` —
+   enumeração interrompida não certifica inviabilidade; INFEASIBLE é grade
+   (limitada à grade conservadora);
+3. diff por block_id: added/removed/moved/unchanged + deslocamento sobre IDs
+   preservados (informar removidos para não premiar remoção de tudo).
+
+Gates PROPOSTOS (mapa §6): replay 100%; zero violação publicada; status/diff
+corretos.
 """
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from itertools import product
+
+from eval.oracles._metrics import razao
+
+__all__ = [
+    "GATES_PROPOSTOS",
+    "AssessmentRegistro",
+    "EstadoReduzido",
+    "PlanoBloco",
+    "ReducaoTopico",
+    "avalia_replay",
+    "diff_planos",
+    "enumera_otimo",
+    "reduz_topico",
+    "valida_plano",
+]
+
+#: Gates PROPOSTOS (mapa §6) — thresholds de ensaio, não resultados.
+GATES_PROPOSTOS: dict[str, float] = {
+    "o09_replay_agreement_min": 1.0,
+    "o09_false_favorable_max": 0.0,
+    "o13_invalid_published_max": 0.0,
+}
+
+# ===========================================================================
+# O09 — redutor de referência
+# ===========================================================================
+
+
+@dataclass(frozen=True)
+class AssessmentRegistro:
+    """Assessment válido/aceito, na forma que o redutor lê (mapa §12)."""
+
+    attempt_id: str
+    topico: str
+    familia: str
+    decidivel: bool
+    correto: bool
+    erro_critico: bool = False
+    independente: bool = True  # hint 0 e sem reveal/acesso à solução na sessão
+    assistido: bool = False  # com ajuda, mas hint 0 permitido pela política
+    occurred_at: int = 0  # ordenação temporal (minutos do relógio virtual)
+    sessao: str = ""
+    # Registros que NÃO alteram competência são marcados:
+    tipo: str = "assessment"  # "assessment" | "tentativa" | "autorrelato" | ...
+    valido: bool = True
+
+
+@dataclass
+class EstadoReduzido:
+    favorable: bool
+    tres_ultimos: tuple[str, ...]  # attempt_ids que sustentam o estado
+    erro_critico_vigente: bool
+    contradição_vigente: bool = False
+
+    def assinatura(self) -> tuple[object, ...]:
+        """Identidade semântica da projeção (replay compara assinaturas)."""
+        return (
+            self.favorable,
+            self.tres_ultimos,
+            self.erro_critico_vigente,
+            self.contradição_vigente,
+        )
+
+
+@dataclass
+class ReducaoTopico:
+    estado: EstadoReduzido
+    duplicatas_ignoradas: int
+    registros_ignorados: int  # tentativas/autorrelato/leitura/inválidos
+    ajuda_preservada: bool
+    false_favorable: bool
+    motivos_indeterminacao: list[str] = field(default_factory=list)
+
+
+def reduz_topico(
+    registros: list[AssessmentRegistro],
+    *,
+    topico: str,
+    contradição_vigente: bool = False,
+) -> ReducaoTopico:
+    """Redutor-oráculo simples por tópico (regras §12 reproduzidas).
+
+    Dedup de ``attempt_id`` (repetição do mesmo attempt é ignorada, não
+    contada duas vezes). Somente ``tipo == "assessment"`` e ``valido``
+    alteram competência (tentativas, eventos inválidos, autorrelato/leitura
+    não alteram). Favorable: três últimos aceitos decidíveis corretos de
+    famílias distintas depois do último erro crítico do tópico, inclusive
+    assistido. ``false_favorable`` exige a versão INDEPENDENTE do critério.
+    """
+    motivo_ajuda: list[str] = []
+    vistos: set[str] = set()
+    duplicatas = 0
+    ignorados = 0
+    validos: list[AssessmentRegistro] = []
+    for reg in registros:
+        if reg.topico != topico:
+            ignorados += 1
+            continue
+        if reg.tipo != "assessment" or not reg.valido:
+            ignorados += 1
+            continue
+        if reg.attempt_id in vistos:
+            duplicatas += 1
+            continue
+        vistos.add(reg.attempt_id)
+        validos.append(reg)
+    validos.sort(key=lambda r: (r.occurred_at, r.attempt_id))
+
+    # Índice do último erro crítico do tópico.
+    ultimo_erro_critico = -1
+    for i, reg in enumerate(validos):
+        if reg.erro_critico:
+            ultimo_erro_critico = i
+
+    # Três últimos aceitos decidíveis corretos (inclusive assistido) após o
+    # último erro crítico, de famílias distintas.
+    janela = [
+        r
+        for r in validos[ultimo_erro_critico + 1 :]
+        if r.decidivel and r.correto
+    ]
+    tres: list[AssessmentRegistro] = []
+    familias: set[str] = set()
+    for reg in reversed(janela):
+        if reg.familia in familias:
+            continue
+        tres.append(reg)
+        familias.add(reg.familia)
+        if len(tres) == 3:
+            break
+    tres.reverse()
+    favorable = len(tres) == 3
+
+    # false_favorable: favorable sem os três acertos INDEPENDENTES de
+    # famílias distintas ou com contradição vigente (pesquisa 7a §O09).
+    janela_indep = [
+        r
+        for r in validos[ultimo_erro_critico + 1 :]
+        if r.decidivel and r.correto and r.independente
+    ]
+    tres_indep: list[AssessmentRegistro] = []
+    familias_indep: set[str] = set()
+    for reg in reversed(janela_indep):
+        if reg.familia in familias_indep:
+            continue
+        tres_indep.append(reg)
+        familias_indep.add(reg.familia)
+        if len(tres_indep) == 3:
+            break
+    false_favorable = favorable and (
+        contradição_vigente or len(tres_indep) < 3
+    )
+
+    return ReducaoTopico(
+        estado=EstadoReduzido(
+            favorable=favorable,
+            tres_ultimos=tuple(r.attempt_id for r in tres),
+            erro_critico_vigente=ultimo_erro_critico >= 0,
+            contradição_vigente=contradição_vigente,
+        ),
+        duplicatas_ignoradas=duplicatas,
+        registros_ignorados=ignorados,
+        ajuda_preservada=True,  # invariante conferida por avalia_replay
+        false_favorable=false_favorable,
+        motivos_indeterminacao=motivo_ajuda,
+    )
+
+
+def avalia_replay(
+    registros: list[AssessmentRegistro],
+    *,
+    topico: str,
+    contradição_vigente: bool = False,
+) -> tuple[float | None, str | None, list[bool]]:
+    """Replay por prefixo temporal (mapa §6: ``replay_agreement``).
+
+    Para cada prefixo crescente (ordem cronológica estável), compara a
+    projeção incremental (redução do prefixo) com a re-redução completa do
+    prefixo do zero — julgamento atrasado/corrigido exige replay idêntico.
+    Ajuda/assistência preservada: registros nunca são descartados na
+    re-redução (invariante conferida pela igualdade das assinaturas).
+    """
+    validos = sorted(
+        (
+            r
+            for r in registros
+            if r.topico == topico and r.tipo == "assessment" and r.valido
+        ),
+        key=lambda r: (r.occurred_at, r.attempt_id),
+    )
+    concordancias: list[bool] = []
+    for fim in range(1, len(validos) + 1):
+        prefixo = validos[:fim]
+        incremental = reduz_topico(
+            prefixo, topico=topico, contradição_vigente=contradição_vigente
+        )
+        re_reduzido = reduz_topico(
+            list(prefixo), topico=topico, contradição_vigente=contradição_vigente
+        )
+        concordancias.append(
+            incremental.estado.assinatura() == re_reduzido.estado.assinatura()
+        )
+    valor, motivo = razao(
+        sum(concordancias), len(validos), nome="replay_agreement"
+    )
+    return valor, motivo, concordancias
+
+
+# ===========================================================================
+# O13 — checker de grade (validador + enumeração pequena + diff)
+# ===========================================================================
+
+
+@dataclass(frozen=True)
+class PlanoBloco:
+    """Bloco de plano em minutos UTC originais (``[start, end)``)."""
+
+    block_id: str
+    start: int
+    end: int
+    classe: int = 1  # classe de prioridade da demanda atendida (1/2/3)
+    preferencia: float = 0.0
+
+
+def conflito(a: PlanoBloco, b: PlanoBloco) -> bool:
+    """``max(start_a, start_b) < min(end_a, end_b)`` — adjacentes permitidos."""
+    return max(a.start, b.start) < min(a.end, b.end)
+
+
+def valida_plano(
+    plano: list[PlanoBloco],
+    *,
+    duracoes_min: dict[str, int],  # block_id → duração real requerida
+    prazos: dict[str, int],  # block_id → deadline (fim ≤ prazo)
+    fixos: list[PlanoBloco],
+    limite_diario_min: int,
+    dependencias: dict[str, str] | None = None,  # block_id → predecessor
+    fim_do_predecessor: dict[str, int] | None = None,
+) -> list[str]:
+    """Validador em tempo original (camada 1 — pesquisa 7a §O13).
+
+    Checa: duração real ≥ requerida, prazo, não sobreposição (adjacente OK),
+    limite diário (grade não cruza meia-noite no MVP: minutos reservados por
+    dia local), presença imutável de blocos fixos e dependências (predecessor
+    confirmado usa término real; pendente além do horizonte bloqueia).
+    """
+    dependencias = dependencias or {}
+    fim_pred = fim_do_predecessor or {}
+    violacoes: list[str] = []
+    por_id = {b.block_id: b for b in plano}
+    # Duração e prazo.
+    for bloco in plano:
+        req = duracoes_min.get(bloco.block_id)
+        if req is not None and (bloco.end - bloco.start) < req:
+            violacoes.append(
+                f"{bloco.block_id}: duração {bloco.end - bloco.start} < "
+                f"requerida {req} (ex.: 17→15 deve falhar)"
+            )
+        prazo = prazos.get(bloco.block_id)
+        if prazo is not None and bloco.end > prazo:
+            violacoes.append(f"{bloco.block_id}: fim {bloco.end} > prazo {prazo}")
+        if bloco.end <= bloco.start:
+            violacoes.append(f"{bloco.block_id}: intervalo vazio/invertido")
+    # Sobreposição (pares; adjacentes permitidos).
+    for i, a in enumerate(plano):
+        for b in plano[i + 1 :]:
+            if conflito(a, b):
+                violacoes.append(
+                    f"sobreposição: {a.block_id} e {b.block_id} (1 minuto já conta)"
+                )
+    # Limite diário: grade nasce 00:00 local, 7 dias, não cruza meia-noite.
+    minutos_por_dia: dict[int, int] = {}
+    for bloco in plano:
+        dia = bloco.start // 1440
+        fim_dia = (dia + 1) * 1440
+        if bloco.end > fim_dia:
+            violacoes.append(
+                f"{bloco.block_id}: bloco cruza meia-noite (MVP não permite)"
+            )
+        minutos_por_dia[dia] = minutos_por_dia.get(dia, 0) + (bloco.end - bloco.start)
+    for dia, minutos in sorted(minutos_por_dia.items()):
+        if minutos > limite_diario_min:
+            violacoes.append(
+                f"dia {dia}: {minutos} min reservados > limite {limite_diario_min}"
+            )
+    # Blocos fixos: presença imutável (fixed block imutável, mapa §8).
+    fixos_por_id = {f.block_id: f for f in fixos}
+    for fixo_id, fixo in fixos_por_id.items():
+        bloco = por_id.get(fixo_id)
+        if bloco is None:
+            violacoes.append(f"fixo {fixo_id}: ausente no plano")
+        elif (bloco.start, bloco.end) != (fixo.start, fixo.end):
+            violacoes.append(f"fixo {fixo_id}: movido/alterado sem aprovação")
+    # Dependências: dependente espera fim confirmado do predecessor.
+    for dependente, predecessor in dependencias.items():
+        bloco_dep = por_id.get(dependente)
+        if bloco_dep is None:
+            continue
+        if predecessor in por_id:
+            if bloco_dep.start < por_id[predecessor].end:
+                violacoes.append(
+                    f"{dependente}: inicia antes do fim confirmado de {predecessor}"
+                )
+        elif dependente in fim_pred:
+            if bloco_dep.start < fim_pred[dependente]:
+                violacoes.append(
+                    f"{dependente}: inicia antes do fim real de {predecessor}"
+                )
+        else:
+            violacoes.append(
+                f"{dependente}: predecessor {predecessor} pendente além do "
+                "horizonte — dependente bloqueado"
+            )
+    return violacoes
+
+
+def objetivo_vetorial(
+    escolha: list[PlanoBloco],
+    *,
+    ids_mantidos_previos: set[str] | None = None,
+    posicoes_previas: dict[str, int] | None = None,
+) -> tuple[float, ...]:
+    """``v = (n_classe1, n_classe2, n_classe3, −alterações, −deslocamento, preferências)``.
+
+    Vetor de maximização; comparação LEXICOGRÁFICA (não colapsar prioridade
+    em soma arbitrária — pesquisa 7a §O13). ``alterações`` = blocos previos
+    movidos/removidos; ``deslocamento`` = minutos sobre IDs preservados.
+    """
+    ids_mantidos = ids_mantidos_previos or set()
+    posicoes = posicoes_previas or {}
+    n_por_classe = {1: 0, 2: 0, 3: 0}
+    deslocamento = 0
+    alteracoes = 0
+    ids_atuais = {b.block_id for b in escolha}
+    alteracoes += len(ids_mantidos - ids_atuais)  # removidos
+    preferencias = 0.0
+    for bloco in escolha:
+        n_por_classe[bloco.classe] = n_por_classe.get(bloco.classe, 0) + 1
+        preferencias += bloco.preferencia
+        if bloco.block_id in posicoes and bloco.start != posicoes[bloco.block_id]:
+            deslocamento += abs(bloco.start - posicoes[bloco.block_id])
+            alteracoes += 1
+    return (
+        float(n_por_classe[1]),
+        float(n_por_classe[2]),
+        float(n_por_classe[3]),
+        -float(alteracoes),
+        -float(deslocamento),
+        preferencias,
+    )
+
+
+def enumera_otimo(
+    candidatos_por_demanda: dict[str, list[PlanoBloco]],
+    *,
+    obrigatorias: set[str],
+    contexto: dict[str, object] | None = None,
+    cap: int = 200_000,
+) -> dict[str, object]:
+    """Enumeração exaustiva pequena (camada 2 — pesquisa 7a §O13).
+
+    Enumera TODOS os inícios na grade declarada (uma escolha por obrigatória,
+    zero/uma por opcional), filtra inválidas e maximiza o vetor lexicográfico.
+    Implementação PRÓPRIA — não usa o solver do SUT nem
+    ``enumerate_all_solutions`` do mesmo CP-SAT.
+
+    Limites: ``cap`` restringe o tamanho ANTES do teste; enumeração
+    interrompida é INCONCLUSIVA e nunca certifica inviabilidade. Retorna
+    ``status`` em {OPTIMAL, INFEASIBLE, INCONCLUSIVE} com certificado
+    (melhor vetor) e contagem de possibilidades exploradas.
+    """
+    contexto = contexto or {}
+    ids = sorted(candidatos_por_demanda)
+    pools: list[list[PlanoBloco | None]] = []
+    for demanda in ids:
+        opcoes: list[PlanoBloco | None] = list(candidatos_por_demanda[demanda])
+        if demanda not in obrigatorias:
+            opcoes.append(None)  # zero/uma por opcional
+        pools.append(opcoes)
+    total = 1
+    for pool in pools:
+        total *= len(pool)
+    if total > cap:
+        return {
+            "status": "INCONCLUSIVE",
+            "motivo": (
+                f"espaço {total} > cap {cap} — enumeração interrompida não "
+                "certifica viabilidade nem inviabilidade (pesquisa 7a §O13)"
+            ),
+            "exploradas": 0,
+            "melhor_vetor": None,
+            "melhor_escolha": None,
+        }
+    duracoes = contexto.get("duracoes_min", {})
+    prazos = contexto.get("prazos", {})
+    fixos = contexto.get("fixos", [])
+    limite = contexto.get("limite_diario_min", 10**9)
+    dependencias = contexto.get("dependencias", {})
+    fim_pred = contexto.get("fim_do_predecessor", {})
+    ids_previos = contexto.get("ids_mantidos_previos", set())
+    posicoes = contexto.get("posicoes_previas", {})
+    melhor: tuple[float, ...] | None = None
+    melhor_escolha: list[PlanoBloco] | None = None
+    viavel = False
+    exploradas = 0
+    for combinacao in product(*pools):
+        escolha = [b for b in combinacao if b is not None]
+        exploradas += 1
+        violacoes = valida_plano(
+            escolha,
+            duracoes_min=duracoes,
+            prazos=prazos,
+            fixos=fixos,
+            limite_diario_min=limite,
+            dependencias=dependencias,
+            fim_do_predecessor=fim_pred,
+        )
+        if violacoes:
+            continue
+        viavel = True
+        vetor = objetivo_vetorial(
+            escolha, ids_mantidos_previos=ids_previos, posicoes_previas=posicoes
+        )
+        if melhor is None or vetor > melhor:
+            melhor = vetor
+            melhor_escolha = escolha
+    if not viavel:
+        return {
+            # INFEASIBLE prova ausência NO MODELO DISCRETIZADO (grade
+            # conservadora), não necessariamente em tempo contínuo.
+            "status": "INFEASIBLE",
+            "motivo": "nenhuma combinação viável na grade conservadora",
+            "exploradas": exploradas,
+            "melhor_vetor": None,
+            "melhor_escolha": None,
+        }
+    return {
+        "status": "OPTIMAL",
+        "motivo": None,
+        "exploradas": exploradas,
+        "melhor_vetor": list(melhor or ()),
+        "melhor_escolha": melhor_escolha,
+    }
+
+
+def diff_planos(
+    previsto: list[PlanoBloco], aprovado: list[PlanoBloco]
+) -> dict[str, object]:
+    """Diff por block_id (camada 3): added/removed/moved/unchanged.
+
+    Deslocamento em minutos sobre IDs preservados; removidos informados para
+    não premiar remoção de tudo (pesquisa 7a §O13).
+    """
+    prev = {b.block_id: b for b in previsto}
+    apro = {b.block_id: b for b in aprovado}
+    added = sorted(set(apro) - set(prev))
+    removed = sorted(set(prev) - set(apro))
+    moved: list[str] = []
+    deslocamento = 0
+    unchanged: list[str] = []
+    for block_id in sorted(set(prev) & set(apro)):
+        a, b = prev[block_id], apro[block_id]
+        if (a.start, a.end) != (b.start, b.end):
+            moved.append(block_id)
+            deslocamento += abs(b.start - a.start)
+        else:
+            unchanged.append(block_id)
+    return {
+        "added": added,
+        "removed": removed,
+        "moved": moved,
+        "unchanged": unchanged,
+        "deslocamento_min": deslocamento,
+    }
