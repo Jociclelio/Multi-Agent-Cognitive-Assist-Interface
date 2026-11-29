@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "eval/schemas/metric-record.schema.json",
+  "title": "MetricRecord",
+  "description": "Schema estrito de MetricRecord (mapa etapa 8, secao 3.4). value=null se indefinida, NUNCA zero automatico. CER/WER podem exceder 1 (sem maximo); kappa pode ser negativo (sem minimo); log loss pode ser infinita — serializar com a flag 'infinite', nunca JSON Infinity.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "name",
+    "oracle_version",
+    "value",
+    "unit",
+    "eligible"
+  ],
+  "anyOf": [
+    { "required": ["output_id"] },
+    { "required": ["failure_id"] }
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "run_id": { "type": "string", "pattern": "^RUN-[0-9A-Za-z-]{3,63}$" },
+    "output_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{2,63}$",
+      "description": "Obrigatorio para metricas de saida; exatamente um de output_id/failure_id (validado aqui como presenca e no modulo como exclusividade)."
+    },
+    "failure_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{2,63}$",
+      "description": "Obrigatorio para metricas de falha; exatamente um de output_id/failure_id."
+    },
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]*$" },
+    "oracle_version": { "type": "string", "minLength": 1 },
+    "numerator": { "type": ["number", "null"] },
+    "denominator": { "type": ["number", "null"] },
+    "value": {
+      "type": ["number", "null"],
+      "description": "Nulo quando indefinida; o modulo exige missing_reason nesse caso e proibe value nao-nulo com denominator 0."
+    },
+    "unit": { "type": "string", "minLength": 1 },
+    "eligible": { "type": "boolean" },
+    "missing_reason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Obrigatorio quando value e nulo ou eligible e false (verificacao semantica no modulo)."
+    },
+    "critical_error_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "stratum": { "type": "string", "minLength": 1 },
+    "cluster_id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{1,63}$" },
+    "infinite": {
+      "type": "boolean",
+      "description": "True somente quando a metrica e definida mas infinita (ex.: log loss); nesse caso value deve ser null — a infinidade e serializada como flag, nunca como JSON Infinity (mapa secao 3.4)."
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "gold_id": "GOLD-001",
+  "version": 1,
+  "authored_by": ["avaliador-a", "avaliador-b"],
+  "adjudication_ref": "adj:ADJ-001",
+  "original_refs": ["doc:mat-sintetico-001@1"],
+  "critical_facts": [
+    {
+      "fact_id": "FCT-001",
+      "text": "fato crítico sintético (não é conteúdo de corpus restrito)",
+      "source_refs": ["doc:mat-sintetico-001@1"]
+    }
+  ],
+  "required_claims": [
+    {
+      "claim_id": "CLM-001",
+      "text": "claim sintética exigida na resposta",
+      "source_refs": ["doc:mat-sintetico-001@1"]
+    }
+  ],
+  "criterion_labels": [
+    {
+      "criterion_id": "citations_resolve",
+      "level": 2,
+      "critical": true,
+      "evidence_refs": ["doc:mat-sintetico-001@1"]
+    }
+  ],
+  "temporal_ledger": [
+    {
+      "event_id": "TMP-001",
+      "date_kind": "date",
+      "semantics": "validity",
+      "value": "2026-12-10"
+    }
+  ],
+  "expected_terminal": "completed"
+}

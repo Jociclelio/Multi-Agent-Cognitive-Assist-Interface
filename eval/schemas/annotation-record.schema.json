@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "eval/schemas/annotation-record.schema.json",
+  "title": "AnnotationRecord",
+  "description": "Schema estrito de AnnotationRecord (mapa etapa 8, secao 3.4). Um registro por julgamento individual: os DOIS especialistas independentes (cegos a arquitetura/condicao, protocolo etapa 6, secao 2) emitem registros separados; discordancias vão a adjudicacao por terceiro, cujo julgamento tambem e um AnnotationRecord com pseudonimo proprio e e referenciado pelo GoldRecord.adjudication_ref. O mapa blind_artifact_id -> run e separado e oculto aos anotadores.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "blind_artifact_id",
+    "evaluator_id_pseudonym",
+    "rubric_version",
+    "dimension",
+    "criterion",
+    "label",
+    "reason",
+    "certainty_category",
+    "annotated_at"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "blind_artifact_id": {
+      "type": "string",
+      "pattern": "^BLD-[0-9]{4,}$",
+      "description": "ID cego do artefato; o mapeamento para run_id vive em arquivo separado, oculto aos anotadores (mapa secao 3.4/9)."
+    },
+    "evaluator_id_pseudonym": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,31}$",
+      "description": "Pseudonimo do anotador (protocolo etapa 6: dois especialistas independentes + adjudicador)."
+    },
+    "rubric_version": { "type": "string", "minLength": 1 },
+    "dimension": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+    "criterion": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+    "label": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "integer" }
+      ],
+      "description": "Rotulo categórico (string) ou nivel ordinal (integer, ex.: niveis de ajuda 0-4)."
+    },
+    "spans": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["start", "end"],
+        "properties": {
+          "start": { "type": "integer", "minimum": 0 },
+          "end": { "type": "integer", "minimum": 0 },
+          "text": { "type": "string", "minLength": 1 },
+          "evidence_kind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]*$",
+            "description": "Ex.: missing para nivel 0 por ausencia (mapa secao 12)."
+          }
+        }
+      },
+      "description": "Trechos que sustentam o rotulo; start <= end verificado semanticamente no modulo."
+    },
+    "reason": { "type": "string", "minLength": 1 },
+    "certainty_category": {
+      "enum": ["certain", "probable", "uncertain"]
+    },
+    "annotated_at": { "type": "string", "format": "date-time" }
+  }
+}

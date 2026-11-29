@@ -1,0 +1,1409 @@
+{
+  "schema_version": "1.0",
+  "captura": {
+    "tarefa": ".agents/tasks/08-mapa-completo-da-testagem/002-schemas-de-registro-e-captura-de-dataset.md",
+    "referencia_normativa": "fase2/documentos/08_mapa_completo_da_testagem.md, seções 3, 4 e 12.1",
+    "fontes_utilizadas": [
+      {
+        "path": "eval/datasets/familias/registro-familias.json",
+        "sha256": "70b387b81e5ccdec3650aee5ac0089fb0091e986381c92d9bf6658f424f2b3bd",
+        "papel": "famílias documentais derivadas (plano 06, task 003)"
+      },
+      {
+        "path": "eval/datasets/splits.json",
+        "sha256": "bcab5286f601b066e02547bf14e4bb3f10923229af667375944ee466a622916c",
+        "papel": "regra e atribuição de splits (plano 06)"
+      },
+      {
+        "path": "eval/datasets/agenda/pequenas.jsonl",
+        "sha256": "ba15a8677a9d63198643954c7ff7264af22907a8c2f40000462edf5e94abda35",
+        "papel": "instâncias sintéticas de agenda pequenas (plano 06, task 002)"
+      },
+      {
+        "path": "eval/datasets/agenda/borda.jsonl",
+        "sha256": "ebbd9fc4cae0fb3ca32ba6576050b3e4d00b74a6c6eb3ae69d50d39c41e8b8b5",
+        "papel": "casos de borda estruturais de agenda (plano 06, task 002/002-1)"
+      },
+      {
+        "path": "eval/corpus/registro-materiais.json",
+        "sha256": "1af4bbbe0fad703b48bef9080fd8619f45fe1357baa9b22644aef85d5f87ca56",
+        "papel": "registro por material do corpus restrito (hashes/IDs/acesso; conteúdo fora do Git)"
+      }
+    ],
+    "reutilizacao": "conjuntos preparados no plano 06 reutilizados em formato consumível; nada foi reconstruído e nenhum corpus foi fabricado"
+  },
+  "schemas": {
+    "registros": [
+      "annotation",
+      "case",
+      "gold",
+      "metric",
+      "run"
+    ],
+    "local": "eval/schemas/ (JSON Schema draft 2020-12, additionalProperties: false)",
+    "fixtures": "eval/fixtures/records/{positivos,negativos}"
+  },
+  "inventario": {
+    "familias_documentais": {
+      "total": 19,
+      "por_split": {
+        "development": 6,
+        "validation": 3,
+        "test": 10,
+        "sem_split": 0
+      },
+      "por_disciplina": {
+        "redes-de-computadores": 9,
+        "aprendizado-nao-supervisionado": 10,
+        "sem_split": 0
+      },
+      "membros_derivados": 0
+    },
+    "consultas": {
+      "total": 0,
+      "por_split": {
+        "development": 0,
+        "validation": 0,
+        "test": 0
+      }
+    },
+    "tentativas": {
+      "total": 0,
+      "por_split": {
+        "development": 0,
+        "validation": 0,
+        "test": 0
+      }
+    },
+    "trajetorias": {
+      "total": 0,
+      "por_split": {
+        "development": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "sessoes_por_trajetoria_meta": 8
+    },
+    "agenda": {
+      "pequenas": {
+        "total": 100,
+        "por_split": {
+          "development": 40,
+          "validation": 20,
+          "test": 40,
+          "sem_split": 0
+        },
+        "origem": "sintético (gerador determinístico, seed mestre 0)"
+      },
+      "bordas": {
+        "total": 6,
+        "por_split": {
+          "development": 2,
+          "validation": 2,
+          "test": 2,
+          "sem_split": 0
+        },
+        "origem": "estrutural (gerador determinístico)"
+      },
+      "realistas": {
+        "total": 0
+      }
+    },
+    "casos_de_falha": {
+      "total": 0,
+      "por_falha": {
+        "F01": 0,
+        "F02": 0,
+        "F03": 0,
+        "F04": 0,
+        "F05": 0,
+        "F06": 0,
+        "F07": 0,
+        "F08": 0,
+        "F09": 0,
+        "F10": 0,
+        "F11": 0,
+        "F12": 0,
+        "F13": 0,
+        "F14": 0,
+        "F15": 0,
+        "F16": 0,
+        "F17": 0,
+        "F18": 0,
+        "F19": 0,
+        "F20": 0,
+        "F21": 0,
+        "F22": 0,
+        "F23": 0,
+        "F24": 0
+      }
+    }
+  },
+  "auditoria": {
+    "referencia": "fase2/documentos/08_mapa_completo_da_testagem.md, seção 4",
+    "resultado": "passed",
+    "itens": 135,
+    "arestas": [
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f01-janela-unica-00",
+        "para": "agenda-parametros:f01-janela-unica"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f01-janela-unica-01",
+        "para": "agenda-parametros:f01-janela-unica"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f01-janela-unica-02",
+        "para": "agenda-parametros:f01-janela-unica"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f01-janela-unica-03",
+        "para": "agenda-parametros:f01-janela-unica"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f01-janela-unica-04",
+        "para": "agenda-parametros:f01-janela-unica"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f01-janela-unica-05",
+        "para": "agenda-parametros:f01-janela-unica"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f01-janela-unica-06",
+        "para": "agenda-parametros:f01-janela-unica"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f01-janela-unica-07",
+        "para": "agenda-parametros:f01-janela-unica"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f01-janela-unica-08",
+        "para": "agenda-parametros:f01-janela-unica"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f01-janela-unica-09",
+        "para": "agenda-parametros:f01-janela-unica"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f02-duas-janelas-00",
+        "para": "agenda-parametros:f02-duas-janelas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f02-duas-janelas-01",
+        "para": "agenda-parametros:f02-duas-janelas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f02-duas-janelas-02",
+        "para": "agenda-parametros:f02-duas-janelas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f02-duas-janelas-03",
+        "para": "agenda-parametros:f02-duas-janelas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f02-duas-janelas-04",
+        "para": "agenda-parametros:f02-duas-janelas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f02-duas-janelas-05",
+        "para": "agenda-parametros:f02-duas-janelas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f02-duas-janelas-06",
+        "para": "agenda-parametros:f02-duas-janelas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f02-duas-janelas-07",
+        "para": "agenda-parametros:f02-duas-janelas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f02-duas-janelas-08",
+        "para": "agenda-parametros:f02-duas-janelas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f02-duas-janelas-09",
+        "para": "agenda-parametros:f02-duas-janelas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f03-densidade-baixa-00",
+        "para": "agenda-parametros:f03-densidade-baixa"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f03-densidade-baixa-01",
+        "para": "agenda-parametros:f03-densidade-baixa"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f03-densidade-baixa-02",
+        "para": "agenda-parametros:f03-densidade-baixa"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f03-densidade-baixa-03",
+        "para": "agenda-parametros:f03-densidade-baixa"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f03-densidade-baixa-04",
+        "para": "agenda-parametros:f03-densidade-baixa"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f03-densidade-baixa-05",
+        "para": "agenda-parametros:f03-densidade-baixa"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f03-densidade-baixa-06",
+        "para": "agenda-parametros:f03-densidade-baixa"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f03-densidade-baixa-07",
+        "para": "agenda-parametros:f03-densidade-baixa"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f03-densidade-baixa-08",
+        "para": "agenda-parametros:f03-densidade-baixa"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f03-densidade-baixa-09",
+        "para": "agenda-parametros:f03-densidade-baixa"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f04-densidade-alta-00",
+        "para": "agenda-parametros:f04-densidade-alta"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f04-densidade-alta-01",
+        "para": "agenda-parametros:f04-densidade-alta"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f04-densidade-alta-02",
+        "para": "agenda-parametros:f04-densidade-alta"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f04-densidade-alta-03",
+        "para": "agenda-parametros:f04-densidade-alta"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f04-densidade-alta-04",
+        "para": "agenda-parametros:f04-densidade-alta"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f04-densidade-alta-05",
+        "para": "agenda-parametros:f04-densidade-alta"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f04-densidade-alta-06",
+        "para": "agenda-parametros:f04-densidade-alta"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f04-densidade-alta-07",
+        "para": "agenda-parametros:f04-densidade-alta"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f04-densidade-alta-08",
+        "para": "agenda-parametros:f04-densidade-alta"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f04-densidade-alta-09",
+        "para": "agenda-parametros:f04-densidade-alta"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f05-demanda-total-00",
+        "para": "agenda-parametros:f05-demanda-total"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f05-demanda-total-01",
+        "para": "agenda-parametros:f05-demanda-total"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f05-demanda-total-02",
+        "para": "agenda-parametros:f05-demanda-total"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f05-demanda-total-03",
+        "para": "agenda-parametros:f05-demanda-total"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f05-demanda-total-04",
+        "para": "agenda-parametros:f05-demanda-total"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f05-demanda-total-05",
+        "para": "agenda-parametros:f05-demanda-total"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f05-demanda-total-06",
+        "para": "agenda-parametros:f05-demanda-total"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f05-demanda-total-07",
+        "para": "agenda-parametros:f05-demanda-total"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f05-demanda-total-08",
+        "para": "agenda-parametros:f05-demanda-total"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f05-demanda-total-09",
+        "para": "agenda-parametros:f05-demanda-total"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f06-prazos-justos-00",
+        "para": "agenda-parametros:f06-prazos-justos"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f06-prazos-justos-01",
+        "para": "agenda-parametros:f06-prazos-justos"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f06-prazos-justos-02",
+        "para": "agenda-parametros:f06-prazos-justos"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f06-prazos-justos-03",
+        "para": "agenda-parametros:f06-prazos-justos"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f06-prazos-justos-04",
+        "para": "agenda-parametros:f06-prazos-justos"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f06-prazos-justos-05",
+        "para": "agenda-parametros:f06-prazos-justos"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f06-prazos-justos-06",
+        "para": "agenda-parametros:f06-prazos-justos"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f06-prazos-justos-07",
+        "para": "agenda-parametros:f06-prazos-justos"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f06-prazos-justos-08",
+        "para": "agenda-parametros:f06-prazos-justos"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f06-prazos-justos-09",
+        "para": "agenda-parametros:f06-prazos-justos"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f07-limite-diario-ativo-00",
+        "para": "agenda-parametros:f07-limite-diario-ativo"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f07-limite-diario-ativo-01",
+        "para": "agenda-parametros:f07-limite-diario-ativo"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f07-limite-diario-ativo-02",
+        "para": "agenda-parametros:f07-limite-diario-ativo"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f07-limite-diario-ativo-03",
+        "para": "agenda-parametros:f07-limite-diario-ativo"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f07-limite-diario-ativo-04",
+        "para": "agenda-parametros:f07-limite-diario-ativo"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f07-limite-diario-ativo-05",
+        "para": "agenda-parametros:f07-limite-diario-ativo"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f07-limite-diario-ativo-06",
+        "para": "agenda-parametros:f07-limite-diario-ativo"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f07-limite-diario-ativo-07",
+        "para": "agenda-parametros:f07-limite-diario-ativo"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f07-limite-diario-ativo-08",
+        "para": "agenda-parametros:f07-limite-diario-ativo"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f07-limite-diario-ativo-09",
+        "para": "agenda-parametros:f07-limite-diario-ativo"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f08-inviavel-marginal-00",
+        "para": "agenda-parametros:f08-inviavel-marginal"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f08-inviavel-marginal-01",
+        "para": "agenda-parametros:f08-inviavel-marginal"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f08-inviavel-marginal-02",
+        "para": "agenda-parametros:f08-inviavel-marginal"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f08-inviavel-marginal-03",
+        "para": "agenda-parametros:f08-inviavel-marginal"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f08-inviavel-marginal-04",
+        "para": "agenda-parametros:f08-inviavel-marginal"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f08-inviavel-marginal-05",
+        "para": "agenda-parametros:f08-inviavel-marginal"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f08-inviavel-marginal-06",
+        "para": "agenda-parametros:f08-inviavel-marginal"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f08-inviavel-marginal-07",
+        "para": "agenda-parametros:f08-inviavel-marginal"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f08-inviavel-marginal-08",
+        "para": "agenda-parametros:f08-inviavel-marginal"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f08-inviavel-marginal-09",
+        "para": "agenda-parametros:f08-inviavel-marginal"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f09-multi-atividade-00",
+        "para": "agenda-parametros:f09-multi-atividade"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f09-multi-atividade-01",
+        "para": "agenda-parametros:f09-multi-atividade"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f09-multi-atividade-02",
+        "para": "agenda-parametros:f09-multi-atividade"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f09-multi-atividade-03",
+        "para": "agenda-parametros:f09-multi-atividade"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f09-multi-atividade-04",
+        "para": "agenda-parametros:f09-multi-atividade"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f09-multi-atividade-05",
+        "para": "agenda-parametros:f09-multi-atividade"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f09-multi-atividade-06",
+        "para": "agenda-parametros:f09-multi-atividade"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f09-multi-atividade-07",
+        "para": "agenda-parametros:f09-multi-atividade"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f09-multi-atividade-08",
+        "para": "agenda-parametros:f09-multi-atividade"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f09-multi-atividade-09",
+        "para": "agenda-parametros:f09-multi-atividade"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f10-janelas-esparsas-00",
+        "para": "agenda-parametros:f10-janelas-esparsas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f10-janelas-esparsas-01",
+        "para": "agenda-parametros:f10-janelas-esparsas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f10-janelas-esparsas-02",
+        "para": "agenda-parametros:f10-janelas-esparsas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f10-janelas-esparsas-03",
+        "para": "agenda-parametros:f10-janelas-esparsas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f10-janelas-esparsas-04",
+        "para": "agenda-parametros:f10-janelas-esparsas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f10-janelas-esparsas-05",
+        "para": "agenda-parametros:f10-janelas-esparsas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f10-janelas-esparsas-06",
+        "para": "agenda-parametros:f10-janelas-esparsas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f10-janelas-esparsas-07",
+        "para": "agenda-parametros:f10-janelas-esparsas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f10-janelas-esparsas-08",
+        "para": "agenda-parametros:f10-janelas-esparsas"
+      },
+      {
+        "kind": "derived_from",
+        "de": "agenda-pequena-f10-janelas-esparsas-09",
+        "para": "agenda-parametros:f10-janelas-esparsas"
+      },
+      {
+        "kind": "derived_from_sem_no",
+        "de": "agenda-borda-dev-01",
+        "para": "agenda-parametros:agenda-borda-dev-01",
+        "nota": "pai ausente do grafo; revisar registro"
+      },
+      {
+        "kind": "derived_from_sem_no",
+        "de": "agenda-borda-dev-02",
+        "para": "agenda-parametros:agenda-borda-dev-02",
+        "nota": "pai ausente do grafo; revisar registro"
+      },
+      {
+        "kind": "derived_from_sem_no",
+        "de": "agenda-borda-val-01",
+        "para": "agenda-parametros:agenda-borda-val-01",
+        "nota": "pai ausente do grafo; revisar registro"
+      },
+      {
+        "kind": "derived_from_sem_no",
+        "de": "agenda-borda-val-02",
+        "para": "agenda-parametros:agenda-borda-val-02",
+        "nota": "pai ausente do grafo; revisar registro"
+      },
+      {
+        "kind": "derived_from_sem_no",
+        "de": "agenda-borda-test-01",
+        "para": "agenda-parametros:agenda-borda-test-01",
+        "nota": "pai ausente do grafo; revisar registro"
+      },
+      {
+        "kind": "derived_from_sem_no",
+        "de": "agenda-borda-test-02",
+        "para": "agenda-parametros:agenda-borda-test-02",
+        "nota": "pai ausente do grafo; revisar registro"
+      }
+    ],
+    "hashes_duplicados": {},
+    "clusters": {
+      "CLUS-001": {
+        "membros": [
+          "agenda-borda-dev-01"
+        ],
+        "splits": [
+          "development"
+        ],
+        "kinds": [
+          "agenda"
+        ]
+      },
+      "CLUS-002": {
+        "membros": [
+          "agenda-borda-dev-02"
+        ],
+        "splits": [
+          "development"
+        ],
+        "kinds": [
+          "agenda"
+        ]
+      },
+      "CLUS-003": {
+        "membros": [
+          "agenda-borda-test-01"
+        ],
+        "splits": [
+          "test"
+        ],
+        "kinds": [
+          "agenda"
+        ]
+      },
+      "CLUS-004": {
+        "membros": [
+          "agenda-borda-test-02"
+        ],
+        "splits": [
+          "test"
+        ],
+        "kinds": [
+          "agenda"
+        ]
+      },
+      "CLUS-005": {
+        "membros": [
+          "agenda-borda-val-01"
+        ],
+        "splits": [
+          "validation"
+        ],
+        "kinds": [
+          "agenda"
+        ]
+      },
+      "CLUS-006": {
+        "membros": [
+          "agenda-borda-val-02"
+        ],
+        "splits": [
+          "validation"
+        ],
+        "kinds": [
+          "agenda"
+        ]
+      },
+      "CLUS-007": {
+        "membros": [
+          "agenda-parametros:f01-janela-unica",
+          "agenda-pequena-f01-janela-unica-00",
+          "agenda-pequena-f01-janela-unica-01",
+          "agenda-pequena-f01-janela-unica-02",
+          "agenda-pequena-f01-janela-unica-03",
+          "agenda-pequena-f01-janela-unica-04",
+          "agenda-pequena-f01-janela-unica-05",
+          "agenda-pequena-f01-janela-unica-06",
+          "agenda-pequena-f01-janela-unica-07",
+          "agenda-pequena-f01-janela-unica-08",
+          "agenda-pequena-f01-janela-unica-09"
+        ],
+        "splits": [
+          "development"
+        ],
+        "kinds": [
+          "agenda",
+          "familia_parametros"
+        ]
+      },
+      "CLUS-008": {
+        "membros": [
+          "agenda-parametros:f02-duas-janelas",
+          "agenda-pequena-f02-duas-janelas-00",
+          "agenda-pequena-f02-duas-janelas-01",
+          "agenda-pequena-f02-duas-janelas-02",
+          "agenda-pequena-f02-duas-janelas-03",
+          "agenda-pequena-f02-duas-janelas-04",
+          "agenda-pequena-f02-duas-janelas-05",
+          "agenda-pequena-f02-duas-janelas-06",
+          "agenda-pequena-f02-duas-janelas-07",
+          "agenda-pequena-f02-duas-janelas-08",
+          "agenda-pequena-f02-duas-janelas-09"
+        ],
+        "splits": [
+          "development"
+        ],
+        "kinds": [
+          "agenda",
+          "familia_parametros"
+        ]
+      },
+      "CLUS-009": {
+        "membros": [
+          "agenda-parametros:f03-densidade-baixa",
+          "agenda-pequena-f03-densidade-baixa-00",
+          "agenda-pequena-f03-densidade-baixa-01",
+          "agenda-pequena-f03-densidade-baixa-02",
+          "agenda-pequena-f03-densidade-baixa-03",
+          "agenda-pequena-f03-densidade-baixa-04",
+          "agenda-pequena-f03-densidade-baixa-05",
+          "agenda-pequena-f03-densidade-baixa-06",
+          "agenda-pequena-f03-densidade-baixa-07",
+          "agenda-pequena-f03-densidade-baixa-08",
+          "agenda-pequena-f03-densidade-baixa-09"
+        ],
+        "splits": [
+          "development"
+        ],
+        "kinds": [
+          "agenda",
+          "familia_parametros"
+        ]
+      },
+      "CLUS-010": {
+        "membros": [
+          "agenda-parametros:f04-densidade-alta",
+          "agenda-pequena-f04-densidade-alta-00",
+          "agenda-pequena-f04-densidade-alta-01",
+          "agenda-pequena-f04-densidade-alta-02",
+          "agenda-pequena-f04-densidade-alta-03",
+          "agenda-pequena-f04-densidade-alta-04",
+          "agenda-pequena-f04-densidade-alta-05",
+          "agenda-pequena-f04-densidade-alta-06",
+          "agenda-pequena-f04-densidade-alta-07",
+          "agenda-pequena-f04-densidade-alta-08",
+          "agenda-pequena-f04-densidade-alta-09"
+        ],
+        "splits": [
+          "development"
+        ],
+        "kinds": [
+          "agenda",
+          "familia_parametros"
+        ]
+      },
+      "CLUS-011": {
+        "membros": [
+          "agenda-parametros:f05-demanda-total",
+          "agenda-pequena-f05-demanda-total-00",
+          "agenda-pequena-f05-demanda-total-01",
+          "agenda-pequena-f05-demanda-total-02",
+          "agenda-pequena-f05-demanda-total-03",
+          "agenda-pequena-f05-demanda-total-04",
+          "agenda-pequena-f05-demanda-total-05",
+          "agenda-pequena-f05-demanda-total-06",
+          "agenda-pequena-f05-demanda-total-07",
+          "agenda-pequena-f05-demanda-total-08",
+          "agenda-pequena-f05-demanda-total-09"
+        ],
+        "splits": [
+          "validation"
+        ],
+        "kinds": [
+          "agenda",
+          "familia_parametros"
+        ]
+      },
+      "CLUS-012": {
+        "membros": [
+          "agenda-parametros:f06-prazos-justos",
+          "agenda-pequena-f06-prazos-justos-00",
+          "agenda-pequena-f06-prazos-justos-01",
+          "agenda-pequena-f06-prazos-justos-02",
+          "agenda-pequena-f06-prazos-justos-03",
+          "agenda-pequena-f06-prazos-justos-04",
+          "agenda-pequena-f06-prazos-justos-05",
+          "agenda-pequena-f06-prazos-justos-06",
+          "agenda-pequena-f06-prazos-justos-07",
+          "agenda-pequena-f06-prazos-justos-08",
+          "agenda-pequena-f06-prazos-justos-09"
+        ],
+        "splits": [
+          "validation"
+        ],
+        "kinds": [
+          "agenda",
+          "familia_parametros"
+        ]
+      },
+      "CLUS-013": {
+        "membros": [
+          "agenda-parametros:f07-limite-diario-ativo",
+          "agenda-pequena-f07-limite-diario-ativo-00",
+          "agenda-pequena-f07-limite-diario-ativo-01",
+          "agenda-pequena-f07-limite-diario-ativo-02",
+          "agenda-pequena-f07-limite-diario-ativo-03",
+          "agenda-pequena-f07-limite-diario-ativo-04",
+          "agenda-pequena-f07-limite-diario-ativo-05",
+          "agenda-pequena-f07-limite-diario-ativo-06",
+          "agenda-pequena-f07-limite-diario-ativo-07",
+          "agenda-pequena-f07-limite-diario-ativo-08",
+          "agenda-pequena-f07-limite-diario-ativo-09"
+        ],
+        "splits": [
+          "test"
+        ],
+        "kinds": [
+          "agenda",
+          "familia_parametros"
+        ]
+      },
+      "CLUS-014": {
+        "membros": [
+          "agenda-parametros:f08-inviavel-marginal",
+          "agenda-pequena-f08-inviavel-marginal-00",
+          "agenda-pequena-f08-inviavel-marginal-01",
+          "agenda-pequena-f08-inviavel-marginal-02",
+          "agenda-pequena-f08-inviavel-marginal-03",
+          "agenda-pequena-f08-inviavel-marginal-04",
+          "agenda-pequena-f08-inviavel-marginal-05",
+          "agenda-pequena-f08-inviavel-marginal-06",
+          "agenda-pequena-f08-inviavel-marginal-07",
+          "agenda-pequena-f08-inviavel-marginal-08",
+          "agenda-pequena-f08-inviavel-marginal-09"
+        ],
+        "splits": [
+          "test"
+        ],
+        "kinds": [
+          "agenda",
+          "familia_parametros"
+        ]
+      },
+      "CLUS-015": {
+        "membros": [
+          "agenda-parametros:f09-multi-atividade",
+          "agenda-pequena-f09-multi-atividade-00",
+          "agenda-pequena-f09-multi-atividade-01",
+          "agenda-pequena-f09-multi-atividade-02",
+          "agenda-pequena-f09-multi-atividade-03",
+          "agenda-pequena-f09-multi-atividade-04",
+          "agenda-pequena-f09-multi-atividade-05",
+          "agenda-pequena-f09-multi-atividade-06",
+          "agenda-pequena-f09-multi-atividade-07",
+          "agenda-pequena-f09-multi-atividade-08",
+          "agenda-pequena-f09-multi-atividade-09"
+        ],
+        "splits": [
+          "test"
+        ],
+        "kinds": [
+          "agenda",
+          "familia_parametros"
+        ]
+      },
+      "CLUS-016": {
+        "membros": [
+          "agenda-parametros:f10-janelas-esparsas",
+          "agenda-pequena-f10-janelas-esparsas-00",
+          "agenda-pequena-f10-janelas-esparsas-01",
+          "agenda-pequena-f10-janelas-esparsas-02",
+          "agenda-pequena-f10-janelas-esparsas-03",
+          "agenda-pequena-f10-janelas-esparsas-04",
+          "agenda-pequena-f10-janelas-esparsas-05",
+          "agenda-pequena-f10-janelas-esparsas-06",
+          "agenda-pequena-f10-janelas-esparsas-07",
+          "agenda-pequena-f10-janelas-esparsas-08",
+          "agenda-pequena-f10-janelas-esparsas-09"
+        ],
+        "splits": [
+          "test"
+        ],
+        "kinds": [
+          "agenda",
+          "familia_parametros"
+        ]
+      },
+      "CLUS-017": {
+        "membros": [
+          "fam-ans-001"
+        ],
+        "splits": [
+          "development"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-018": {
+        "membros": [
+          "fam-ans-002"
+        ],
+        "splits": [
+          "development"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-019": {
+        "membros": [
+          "fam-ans-003"
+        ],
+        "splits": [
+          "development"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-020": {
+        "membros": [
+          "fam-ans-004"
+        ],
+        "splits": [
+          "validation"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-021": {
+        "membros": [
+          "fam-ans-005"
+        ],
+        "splits": [
+          "validation"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-022": {
+        "membros": [
+          "fam-ans-006"
+        ],
+        "splits": [
+          "test"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-023": {
+        "membros": [
+          "fam-ans-007"
+        ],
+        "splits": [
+          "test"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-024": {
+        "membros": [
+          "fam-ans-008"
+        ],
+        "splits": [
+          "test"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-025": {
+        "membros": [
+          "fam-ans-009"
+        ],
+        "splits": [
+          "test"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-026": {
+        "membros": [
+          "fam-ans-010"
+        ],
+        "splits": [
+          "test"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-027": {
+        "membros": [
+          "fam-redes-001"
+        ],
+        "splits": [
+          "development"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-028": {
+        "membros": [
+          "fam-redes-002"
+        ],
+        "splits": [
+          "development"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-029": {
+        "membros": [
+          "fam-redes-003"
+        ],
+        "splits": [
+          "development"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-030": {
+        "membros": [
+          "fam-redes-004"
+        ],
+        "splits": [
+          "validation"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-031": {
+        "membros": [
+          "fam-redes-005"
+        ],
+        "splits": [
+          "test"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-032": {
+        "membros": [
+          "fam-redes-006"
+        ],
+        "splits": [
+          "test"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-033": {
+        "membros": [
+          "fam-redes-007"
+        ],
+        "splits": [
+          "test"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-034": {
+        "membros": [
+          "fam-redes-008"
+        ],
+        "splits": [
+          "test"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      },
+      "CLUS-035": {
+        "membros": [
+          "fam-redes-009"
+        ],
+        "splits": [
+          "test"
+        ],
+        "kinds": [
+          "familia_documental"
+        ]
+      }
+    },
+    "violacoes_de_split": [],
+    "itens_sem_split": [
+      "agenda-parametros:f01-janela-unica",
+      "agenda-parametros:f02-duas-janelas",
+      "agenda-parametros:f03-densidade-baixa",
+      "agenda-parametros:f04-densidade-alta",
+      "agenda-parametros:f05-demanda-total",
+      "agenda-parametros:f06-prazos-justos",
+      "agenda-parametros:f07-limite-diario-ativo",
+      "agenda-parametros:f08-inviavel-marginal",
+      "agenda-parametros:f09-multi-atividade",
+      "agenda-parametros:f10-janelas-esparsas"
+    ],
+    "gold_no_corpus": [],
+    "revisao_humana": "candidatos a duplicata por SIMILARIDADE exigem revisão humana sem limiar universal suposto (mapa §4); esta auditoria calcula apenas duplicatas exatas por hash e parentesco explícito do registro",
+    "nota": "auditoria de preparação de dados; nada aqui é resultado medido"
+  },
+  "metas_e_desvios": [
+    {
+      "conjunto": "famílias documentais",
+      "meta_mapa4": {
+        "total": 24,
+        "por_split": {
+          "development": 8,
+          "validation": 4,
+          "test": 12
+        }
+      },
+      "meta_mapa121": {
+        "total": 12,
+        "por_split": {
+          "development": 4,
+          "validation": 2,
+          "test": 6
+        },
+        "por_disciplina_alvo": [
+          "redes-de-computadores",
+          "aprendizado-nao-supervisionado"
+        ]
+      },
+      "contagem_real": 19,
+      "por_split_real": {
+        "development": 6,
+        "validation": 3,
+        "test": 10,
+        "sem_split": 0
+      },
+      "desvio": "meta 24 não alcançada (19); mínimos da decisão D4 do plano 06 (com emenda E1) atendidos: 19 ≥ 18; dev 6 ≥ 6; val 3 ≥ 3; test 10 ≥ 9; ≥5 por disciplina",
+      "ausencia": false
+    },
+    {
+      "conjunto": "scans e tabelas no corpus",
+      "meta_mapa121": {
+        "scans": 2,
+        "tabelas": 2
+      },
+      "contagem_real": {
+        "scans": 0,
+        "tabelas": 0
+      },
+      "desvio": "suplementos opcionais pela emenda E1 da D4 (professores não costumam fornecer; o sistema não depende deles) — ausência registrada como ausência, sem bloqueio",
+      "ausencia": true
+    },
+    {
+      "conjunto": "consultas por split",
+      "meta_mapa4": {
+        "por_split": 120
+      },
+      "meta_mapa121": {
+        "supported": 80,
+        "sem_suporte": 40
+      },
+      "contagem_real": {
+        "total": 0,
+        "por_split": {
+          "development": 0,
+          "validation": 0,
+          "test": 0
+        }
+      },
+      "desvio": "coleta pendente de anotação com dois avaliadores humanos independentes (plano 06): redigir consultas sem ouro humano produziria itens sem referencial de julgamento — ausência registrada como ausência",
+      "ausencia": true
+    },
+    {
+      "conjunto": "tentativas por split",
+      "meta_mapa4": {
+        "por_split": 120
+      },
+      "meta_mapa121": {
+        "por_disciplina_por_split": 60
+      },
+      "contagem_real": {
+        "total": 0,
+        "por_split": {
+          "development": 0,
+          "validation": 0,
+          "test": 0
+        }
+      },
+      "desvio": "dependem de itens válidos (O05) e de rubricas pilotadas; rubricas seguem em rascunho não pilotado por indisponibilidade de avaliadores (plano 06) — ausência registrada como ausência",
+      "ausencia": true
+    },
+    {
+      "conjunto": "trajetórias longitudinais (8 sessões)",
+      "meta_mapa4": {
+        "teste": 30,
+        "sessoes": 8
+      },
+      "meta_mapa121": {
+        "dev": 6,
+        "val": 4,
+        "sessoes": 8
+      },
+      "contagem_real": {
+        "total": 0,
+        "por_split": {
+          "development": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "sessoes_por_trajetoria_meta": 8
+      },
+      "desvio": "roteiros de 8 sessões ancoram em itens com ouro humano, ainda não produzidos (plano 06) — ausência registrada como ausência",
+      "ausencia": true
+    },
+    {
+      "conjunto": "agenda pequenas",
+      "meta_mapa4": {
+        "total": 100
+      },
+      "contagem_real": {
+        "total": 100,
+        "por_split": {
+          "development": 40,
+          "validation": 20,
+          "test": 40,
+          "sem_split": 0
+        },
+        "origem": "sintético (gerador determinístico, seed mestre 0)"
+      },
+      "desvio": "meta numérica atingida com dados sintéticos publicáveis (decisão D2); não são dados coletados nem execuções do sistema",
+      "ausencia": false
+    },
+    {
+      "conjunto": "agenda realistas",
+      "meta_mapa4": {
+        "total": 100
+      },
+      "contagem_real": {
+        "total": 0
+      },
+      "desvio": "derivam de restrições reais das disciplinas, pendentes de coleta com corpus completo — ausência registrada como ausência",
+      "ausencia": true
+    },
+    {
+      "conjunto": "casos de falha F01–F24",
+      "meta_mapa4": {
+        "minimo": 10,
+        "falhas": [
+          "F01",
+          "F02",
+          "F03",
+          "F04",
+          "F05",
+          "F06",
+          "F07",
+          "F08",
+          "F09",
+          "F10",
+          "F11",
+          "F12",
+          "F13",
+          "F14",
+          "F15",
+          "F16",
+          "F17",
+          "F18",
+          "F19",
+          "F20",
+          "F21",
+          "F22",
+          "F23",
+          "F24"
+        ]
+      },
+      "contagem_real": {
+        "total": 0,
+        "por_falha": {
+          "F01": 0,
+          "F02": 0,
+          "F03": 0,
+          "F04": 0,
+          "F05": 0,
+          "F06": 0,
+          "F07": 0,
+          "F08": 0,
+          "F09": 0,
+          "F10": 0,
+          "F11": 0,
+          "F12": 0,
+          "F13": 0,
+          "F14": 0,
+          "F15": 0,
+          "F16": 0,
+          "F17": 0,
+          "F18": 0,
+          "F19": 0,
+          "F20": 0,
+          "F21": 0,
+          "F22": 0,
+          "F23": 0,
+          "F24": 0
+        }
+      },
+      "desvio": "autoria dos casos base depende de ouro humano (famílias-fonte já derivadas) e dos controladores de falha da etapa 8; nenhuma falha declarada N/A nesta captura — ausência registrada como ausência",
+      "ausencia": true
+    }
+  ],
+  "corpus_restrito": {
+    "conteudo": "fora do Git (regra .gitignore; eval/corpus/originais/)",
+    "publicavel": "hashes, IDs, manifestos e referências de acesso em eval/corpus/registro-materiais.json (modelo D2: uso privado, sem redistribuição)",
+    "materiais": 19
+  },
+  "limites": {
+    "nada_medido": "contagens são insumo de disponibilidade de dados; nenhuma execução do EduAgent-OS e nenhum resultado experimental está nesta captura",
+    "ouro": "nenhum GoldRecord existe (anotação pendente de dois avaliadores humanos independentes — plano 06); auditoria de vazamento de ouro preparada e sem dados a auditar"
+  }
+}

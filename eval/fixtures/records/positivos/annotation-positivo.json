@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "blind_artifact_id": "BLD-0001",
+  "evaluator_id_pseudonym": "avaliador-a",
+  "rubric_version": "v0.1-rascunho",
+  "dimension": "corretude",
+  "criterion": "citations_resolve",
+  "label": "aceito",
+  "spans": [
+    {
+      "start": 0,
+      "end": 12,
+      "text": "trecho sintético",
+      "evidence_kind": "citation"
+    }
+  ],
+  "reason": "julgamento sintético para fixture positiva do schema (não é anotação real)",
+  "certainty_category": "certain",
+  "annotated_at": "2026-11-29T12:00:00Z"
+}

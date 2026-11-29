@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 #: Raiz padrão dos diretórios de registro (mapa §2), relativa ao pacote.
 DEFAULT_FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
@@ -73,3 +74,45 @@ class RegistryPaths:
                 f"tipo de fixture fora do mapa §2: {kind!r} ({FIXTURE_KINDS})"
             )
         return self.fixtures / kind
+
+    def records_fixture_dir(self) -> Path:
+        """Fixtures de validação dos schemas de registro (mapa §3, task 002)."""
+        return self.fixtures / "records"
+
+
+#: Tipos de registro do mapa §3 (implementados em ``eval/schemas``).
+RECORD_TYPES: tuple[str, ...] = ("case", "gold", "run", "metric", "annotation")
+
+
+def validate_record(record_type: str, document: Any) -> None:
+    """Valida um registro contra o schema estrito do mapa §3.
+
+    Levanta ``eval.schemas.RecordValidationError`` com erro claro (caminho
+    JSON + causa) quando o documento é inválido; None quando válido.
+    """
+    from eval.schemas import validate_document
+
+    validate_document(record_type, document)
+
+
+def classify_run(run_record: Any) -> str:
+    """Classifica o desfecho de uma run (mapa §3.3).
+
+    Regra "falha de harness ≠ falha SUT, sem substituição silenciosa":
+
+    - ``"harness_error"`` — ``harness_error`` não-nulo: a run representa falha
+      do próprio harness, permanece no relatório como tal e NUNCA conta como
+      falha do SUT nem é descartada/substituída por nova run;
+    - ``"sut"`` — run válida do ponto de vista do harness; o desfecho
+      (``terminal``) é do SUT.
+
+    A substituição de runs técnicas segue plano pré-definido (mapa §3.3) e é
+    registrada no par ``pair_id`` — nunca feita silenciosamente aqui.
+    """
+    if not isinstance(run_record, dict) or "harness_error" not in run_record:
+        raise ValueError(
+            "RunRecord inválido: campo 'harness_error' ausente (mapa §3.3)"
+        )
+    if run_record["harness_error"] is not None:
+        return "harness_error"
+    return "sut"

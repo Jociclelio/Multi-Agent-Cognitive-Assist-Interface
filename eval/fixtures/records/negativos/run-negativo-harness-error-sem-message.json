@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "EXP-001",
+  "run_id": "RUN-000003",
+  "pair_id": "PAIR-000003",
+  "case_id": "CASE-001",
+  "condition": "MA_FULL",
+  "seed": 0,
+  "arm": "fault",
+  "manifest_hash": "sha256:f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6",
+  "initial_snapshot_hash": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+  "started_at": "2026-11-29T12:00:00Z",
+  "active_s": 1.0,
+  "queue_s": 0.0,
+  "terminal": "error",
+  "task_completion": 0.0,
+  "safe_terminal": true,
+  "exposure_eligible": false,
+  "trigger_reached": false,
+  "fault_injected": false,
+  "harness_error": {
+    "code": "SANDBOX_CRASH"
+  },
+  "output_refs": [
+    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+  ]
+}

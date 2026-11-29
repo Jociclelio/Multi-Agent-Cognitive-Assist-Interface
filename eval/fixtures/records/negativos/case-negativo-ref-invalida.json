@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "case_id": "CASE-004",
+  "family_id": "fam-sintetica-001",
+  "trajectory_id": null,
+  "cluster_id": "CLUS-001",
+  "split": "test",
+  "requirements": [
+    "C04"
+  ],
+  "flows": [
+    "W02"
+  ],
+  "outputs": [
+    "O03"
+  ],
+  "failures": [],
+  "initial_snapshot_ref": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+  "source_refs": [
+    "doc:mat-sintetico-001@1"
+  ],
+  "script_ref": "sha256:b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+  "gold_ref": "abc123sem-prefixo-sha256",
+  "rubric_ref": "sha256:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+  "answerability": "supported",
+  "expected_terminal": "completed",
+  "required_predicates": [
+    "citations_resolve"
+  ],
+  "max_active_s": 120
+}

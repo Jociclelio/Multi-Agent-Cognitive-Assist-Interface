@@ -15,8 +15,8 @@ Comandos a implementar (não ferramentas já existentes no SUT):
 
 Subcomandos completos na task 008 (``008-cli-do-harness-freeze-e-gates``).
 O que já funciona nesta task: ``--help``, ``validate`` (estrutura de
-diretórios/manifests) e ``ics-smoke`` (smoke de conformidade RFC do parser
-candidato, mapa §2). ``freeze`` produz manifesto IMUTÁVEL sem flag que
+diretórios/manifests e schemas de registro do mapa §3, task 002) e
+``ics-smoke`` (smoke de conformidade RFC do parser candidato, mapa §2). ``freeze`` produz manifesto IMUTÁVEL sem flag que
 permita retuning de teste (mapa §10) — ainda sem implementação aqui.
 """
 
@@ -102,6 +102,13 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         directory = paths.fixture_dir(kind)
         if not directory.is_dir():
             problems.append(f"fixture ausente: {directory}")
+    # Schemas de registro do mapa §3 (task 002): positivas passam, negativas
+    # são rejeitadas com erro claro.
+    records_dir = paths.records_fixture_dir()
+    if records_dir.is_dir():
+        from eval.schemas import validate_record_fixtures
+
+        problems.extend(validate_record_fixtures(records_dir))
     manifest_path = Path(args.manifest)
     if manifest_path.exists():
         try:

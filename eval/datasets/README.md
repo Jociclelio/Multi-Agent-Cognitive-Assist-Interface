@@ -24,7 +24,10 @@ As metas são propostas, não requisitos fechados nem resultados medidos. As
 contagens reais, os desvios e suas justificativas estão consolidados em
 `contagens-vs-metas.md` e nos manifestos de cada conjunto. As faixas de desvio
 aceitáveis foram fixadas antes de qualquer coleta (task 001 do plano 06,
-decisão D4) e nenhuma foi decidida após observar escores.
+decisão D4) e nenhuma foi decidida após observar escores. A captura
+consolidada com os schemas de registro e a auditoria da etapa 8
+(`eval/capture.py`, mapa 08 §3/§4/§12.1) está em `captura/` (plano 08, task
+002) e reproduz as mesmas contagens com as mesmas justificativas.
 
 ## Árvore de diretórios
 
@@ -33,6 +36,9 @@ eval/datasets/
   README.md               este arquivo (estrutura, regra de split, estado)
   contagens-vs-metas.md   contagens reais versus metas, desvios e consequências
   splits.json             regra de split e atribuição atual por família
+  captura/manifesto-captura.json   captura consolidada do dataset (plano 08, task 002):
+                                   inventário, auditoria de parentesco e metas §4/§12.1
+  captura/relatorio-captura.md     relatório legível da captura (gerado por eval/capture.py)
   familias/manifesto.json
   familias/registro-familias.json   19 famílias derivadas + auditoria (task 003)
   consultas/manifesto.json

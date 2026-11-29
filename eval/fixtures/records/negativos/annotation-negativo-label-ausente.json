@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "blind_artifact_id": "BLD-0002",
+  "evaluator_id_pseudonym": "avaliador-b",
+  "rubric_version": "v0.1-rascunho",
+  "dimension": "corretude",
+  "criterion": "citations_resolve",
+  "reason": "rótulo ausente — AnnotationRecord exige label (mapa §3.4)",
+  "certainty_category": "certain",
+  "annotated_at": "2026-11-29T12:00:00Z"
+}

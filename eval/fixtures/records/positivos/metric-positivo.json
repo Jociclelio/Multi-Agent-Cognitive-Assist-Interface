@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "run_id": "RUN-000001",
+  "output_id": "ART-001",
+  "name": "claims_supported_rate",
+  "oracle_version": "o04-v0.1",
+  "numerator": 5,
+  "denominator": 6,
+  "value": 0.8333333333333334,
+  "unit": "ratio",
+  "eligible": true,
+  "stratum": "sintetico",
+  "cluster_id": "CLUS-001"
+}

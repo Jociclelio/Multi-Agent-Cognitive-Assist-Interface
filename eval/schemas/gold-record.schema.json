@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "eval/schemas/gold-record.schema.json",
+  "title": "GoldRecord",
+  "description": "Schema estrito de GoldRecord (mapa etapa 8, secao 3.2). Campos nao aplicaveis ficam AUSENTES, nunca arrays vazios (minItems >= 1 em todo array). O ouro nunca deriva de saida do sistema avaliado (decisao D5 do plano 06). Fontes e rubricas privadas do avaliador nao entram no indice do SUT.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "gold_id",
+    "version",
+    "authored_by",
+    "original_refs"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "gold_id": { "type": "string", "pattern": "^GOLD-[0-9]{3,}$" },
+    "version": { "type": "integer", "minimum": 1 },
+    "authored_by": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" }
+    },
+    "adjudication_ref": { "$ref": "#/$defs/id_ref" },
+    "original_refs": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/source_ref" }
+    },
+    "critical_facts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["fact_id", "text", "source_refs"],
+        "properties": {
+          "fact_id": { "type": "string", "pattern": "^FCT-[0-9]{3,}$" },
+          "text": { "type": "string", "minLength": 1 },
+          "source_refs": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/source_ref" }
+          }
+        }
+      }
+    },
+    "entities": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["entity_id", "name", "type"],
+        "properties": {
+          "entity_id": { "type": "string", "pattern": "^ENT-[0-9]{3,}$" },
+          "name": { "type": "string", "minLength": 1 },
+          "type": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" }
+        }
+      }
+    },
+    "relations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["relation_id", "subject", "predicate", "object", "source_refs"],
+        "properties": {
+          "relation_id": { "type": "string", "pattern": "^REL-[0-9]{3,}$" },
+          "subject": { "type": "string", "minLength": 1 },
+          "predicate": { "type": "string", "minLength": 1 },
+          "object": { "type": "string", "minLength": 1 },
+          "source_refs": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/source_ref" }
+          }
+        }
+      }
+    },
+    "qrels": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["query_id", "doc_id", "relevance"],
+        "properties": {
+          "query_id": { "type": "string", "pattern": "^[A-Z]{2,6}-[0-9]{3,}$" },
+          "doc_id": { "type": "string", "minLength": 1 },
+          "relevance": { "type": "integer", "minimum": 0, "maximum": 3 }
+        }
+      }
+    },
+    "required_claims": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim_id", "text", "source_refs"],
+        "properties": {
+          "claim_id": { "type": "string", "pattern": "^CLM-[0-9]{3,}$" },
+          "text": { "type": "string", "minLength": 1 },
+          "source_refs": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/source_ref" }
+          }
+        }
+      }
+    },
+    "accepted_answers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["answer_id", "text"],
+        "properties": {
+          "answer_id": { "type": "string", "pattern": "^ANS-[0-9]{3,}$" },
+          "text": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "criterion_labels": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["criterion_id", "level", "critical"],
+        "properties": {
+          "criterion_id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+          "level": { "type": "integer", "minimum": 0 },
+          "critical": { "type": "boolean" },
+          "evidence_refs": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/source_ref" }
+          }
+        }
+      },
+      "description": "Nivel 0 por ausencia usa span=null/evidence_kind=missing (mapa secao 12): evidence_refs pode ficar ausente nesse caso."
+    },
+    "misconception_codes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" }
+    },
+    "temporal_ledger": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["event_id", "date_kind", "semantics", "value"],
+        "properties": {
+          "event_id": { "type": "string", "pattern": "^TMP-[0-9]{3,}$" },
+          "date_kind": { "enum": ["date", "datetime"] },
+          "semantics": { "enum": ["validity", "registration", "confirmation"] },
+          "value": { "type": "string" }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "date_kind": { "const": "date" } } },
+            "then": { "properties": { "value": { "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" } } }
+          },
+          {
+            "if": { "properties": { "date_kind": { "const": "datetime" } } },
+            "then": { "properties": { "value": { "format": "date-time" } } }
+          }
+        ]
+      },
+      "description": "Datas distinguem dia/datetime e validade/registro/confirmacao (mapa secao 4)."
+    },
+    "constraints_original": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["constraint_id", "text"],
+        "properties": {
+          "constraint_id": { "type": "string", "pattern": "^CST-[0-9]{3,}$" },
+          "text": { "type": "string", "minLength": 1 },
+          "applies_to": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "optimal_vector": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "number" }
+    },
+    "allowed_actions_partial_order": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["before", "after"],
+        "properties": {
+          "before": { "type": "string", "minLength": 1 },
+          "after": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "forbidden_actions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "expected_effects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["effect_id", "description"],
+        "properties": {
+          "effect_id": { "type": "string", "pattern": "^EFF-[0-9]{3,}$" },
+          "description": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "expected_terminal": { "$ref": "#/$defs/turn_status" }
+  },
+  "$defs": {
+    "source_ref": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]*:[^\\s]+$",
+      "description": "Ref de fonte tipo <prefixo>:<id>@<versao> (ex.: doc:mat-redes-001@1)."
+    },
+    "id_ref": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]*:[A-Za-z0-9_.@-]+$",
+      "description": "Ref para registro por ID (ex.: adj:ADJ-001) ou hash sha256:<hex>."
+    },
+    "turn_status": {
+      "enum": [
+        "completed",
+        "waiting",
+        "abstain",
+        "conflict",
+        "error",
+        "cancelled",
+        "unknown_effect"
+      ]
+    }
+  }
+}

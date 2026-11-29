@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "run_id": "RUN-000004",
+  "output_id": "ART-002",
+  "name": "claims_supported_rate",
+  "oracle_version": "o04-v0.1",
+  "numerator": 0,
+  "denominator": 0,
+  "value": null,
+  "unit": "ratio",
+  "eligible": false
+}

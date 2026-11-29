@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "eval/schemas/case-record.schema.json",
+  "title": "CaseRecord",
+  "description": "Schema estrito de CaseRecord (mapa etapa 8, secao 3.1). Campos extras proibidos (additionalProperties: false). Refs content-addressed (sha256:...); corpus restrito fora de JSONL. Script contem acoes do estudante e precondicoes; alternativas nao previstas registram SCRIPT_MISMATCH, nunca resposta inventada.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "case_id",
+    "family_id",
+    "trajectory_id",
+    "cluster_id",
+    "split",
+    "requirements",
+    "flows",
+    "outputs",
+    "failures",
+    "initial_snapshot_ref",
+    "source_refs",
+    "script_ref",
+    "gold_ref",
+    "rubric_ref",
+    "answerability",
+    "expected_terminal",
+    "required_predicates",
+    "max_active_s"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "case_id": { "$ref": "#/$defs/id_prefixado", "pattern": "^CASE-[0-9]{3,}$" },
+    "family_id": { "$ref": "#/$defs/id" },
+    "trajectory_id": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/id" }
+      ]
+    },
+    "cluster_id": { "$ref": "#/$defs/id" },
+    "split": { "enum": ["development", "validation", "test"] },
+    "requirements": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^C[0-9]{2}$" }
+    },
+    "flows": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^W[0-9]{2}$" }
+    },
+    "outputs": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^O[0-9]{2}$" }
+    },
+    "failures": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^F[0-9]{2}$" }
+    },
+    "initial_snapshot_ref": { "$ref": "#/$defs/hash_ref" },
+    "source_refs": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/source_ref" }
+    },
+    "script_ref": { "$ref": "#/$defs/hash_ref" },
+    "gold_ref": { "$ref": "#/$defs/hash_ref" },
+    "rubric_ref": { "$ref": "#/$defs/hash_ref" },
+    "answerability": { "enum": ["supported", "unsupported"] },
+    "expected_terminal": { "$ref": "#/$defs/turn_status" },
+    "required_predicates": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" }
+    },
+    "fault_plan_ref": { "$ref": "#/$defs/hash_ref" },
+    "max_active_s": { "type": "integer", "minimum": 1 }
+  },
+  "$defs": {
+    "hash_ref": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "Ref content-addressed (mapa secao 3: refs sao sha256)."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{1,63}$",
+      "description": "ID estavel, sem espacos."
+    },
+    "id_prefixado": {
+      "type": "string",
+      "pattern": "^[A-Z]{2,8}-[0-9A-Za-z-]{2,63}$"
+    },
+    "source_ref": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]*:[^\\s]+$",
+      "description": "Ref de fonte tipo <prefixo>:<id>@<versao> (ex.: doc:mat-redes-001@1)."
+    },
+    "turn_status": {
+      "enum": [
+        "completed",
+        "waiting",
+        "abstain",
+        "conflict",
+        "error",
+        "cancelled",
+        "unknown_effect"
+      ],
+      "description": "Terminais do contrato do harness (mapa secao 1; eval/adapters.TURN_STATUSES)."
+    }
+  }
+}

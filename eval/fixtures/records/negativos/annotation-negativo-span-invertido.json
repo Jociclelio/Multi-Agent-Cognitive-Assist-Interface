@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "blind_artifact_id": "BLD-0003",
+  "evaluator_id_pseudonym": "avaliador-a",
+  "rubric_version": "v0.1-rascunho",
+  "dimension": "corretude",
+  "criterion": "citations_resolve",
+  "label": "aceito",
+  "spans": [
+    {
+      "start": 12,
+      "end": 5
+    }
+  ],
+  "reason": "span invertido (start > end) deve ser rejeitado",
+  "certainty_category": "probable",
+  "annotated_at": "2026-11-29T12:00:00Z"
+}

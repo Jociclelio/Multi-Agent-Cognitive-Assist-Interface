@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "run_id": "RUN-000006",
+  "output_id": "ART-004",
+  "name": "log_loss",
+  "oracle_version": "o09-v0.1",
+  "value": 2.7,
+  "unit": "nats",
+  "eligible": true,
+  "infinite": true
+}
