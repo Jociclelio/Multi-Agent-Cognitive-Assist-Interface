@@ -48,13 +48,13 @@ Restrições: preservar a entrega `6723d5f` (não reverter nada); independência
 5/10 — A-01 exigiu desenhar uma projeção incremental genuinamente distinta da re-redução em lote sem duplicar a lógica de forma que a comparação voltasse a ser tautológica (o corte por erro crítico dentro do estado incremental foi o ponto delicado — dois mutantes provam que a comparação detecta divergência). Em A-02, a leitura do §12 é comprimida ("due limita-se por avaliação confirmada e atraso é preservado") e a interação teto+dedup (dues 1/3/7 colapsando em um due limitado) precisou de decisão interpretativa documentada; a leitura errada própria da contagem de tokens do tokenizer regex custou uma iteração de teste. A-03 tem limitação estrutural (para ICS válido, fallback e parâmetro coincidem — cobertura feita no caminho do parâmetro). O restante foi mecânico.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega `d0b227c` (5 arquivos, +341/−27); registro revisado `2ead4d1` (base `0f85db5`)
+- Avaliações: GLM-5.3-Flash (sd2): 9/10 (aprovada); GPT-6 Luna (openai): 8/10 (requer correções → condição resolvida, ver abaixo) — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only, testes usam tmp dirs).
+- Nota final: 9/10 — cinco itens corrigidos com verificação independente (meta-execução dos mutantes do replay: agreement 0,25 e 0,0; controle 1,0 em 7 prefixos; escada O12 conforme §12 linha a linha; 215 passed em tests/eval/); desconto por 2 achados cosméticos
+- Parecer: GLM-5.3-Flash (aprovada, 9/10): A-06 (baixo) pré-filtro de `validos` torna o contador `ignorados` do fold sempre 0 nos prefixos comparados — documentar como deliberado ou mover o filtro (opcional); A-07 (baixo) comentário do teste impreciso sobre "registros únicos" (são 6 únicos + 1 duplicata). GPT-6 Luna (8/10, requer correções): único impedimento C3 — não confirmou isoladamente a flacidez do rlimit no ambiente dela; condição RESOLVIDA: glm executou isolada (1 passed), o executor registrou, e o master reproduziu (`uv run pytest tests/test_task006_ingestion.py::TestC1SubprocessLimits::test_rlimit_applied_to_subprocess -q` → **1 passed in 0,15s**); o padrão de 7 falhas da luna é exatamente o piso (6 Docling/chunking) + rlimit sob carga. Sem divergência essencial restante.
+- Decisão: fechar — família 004 resolvida por subtasks (004 preservada com nota 8,5/10 e decisão corrigir como histórico); A-06/A-07 anotados como opcionais
+- Reversão: não se aplica
+- Próximo passo: família 004 fechada; task 005 liberada
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)

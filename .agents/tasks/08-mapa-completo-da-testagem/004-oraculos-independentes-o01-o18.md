@@ -49,5 +49,6 @@ Restrições: oráculos independentes (reimplementação a partir da especifica�
 - Decisão: corrigir — subtask 004-1: (A-01) replay real incremental-com-estado vs. lote, ou renomear/documentar como determinismo e deferir replay de campanha com registro da limitação; (A-02) alinhar a escada de prioridades e o `due` de O12 ao §12 (ou justificar/documentar divergência no módulo); (A-03/A-04/A-05) correções pontuais na mesma passada.
 - Reversão: não se aplica — entrega preservada
 - Próximo passo: executar 004-1; task 005 liberada após resolução da família 004
+- Acompanhamento da família: **resolvida por subtasks** — 004-1 fechada (glm 9/10; luna 8/10 com condição C3 resolvida por verificação do master — rlimit 1 passed isolada; entrega `d0b227c`, registro `2ead4d1`); nota original desta task (8,5/10) e decisão (corrigir) preservadas como histórico; A-06/A-07 cosméticos anotados como opcionais
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
