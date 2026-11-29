@@ -26,9 +26,18 @@ Recursos compartilhados (mapa §5, ``eval.budgets``): janela 32768 com
 reserva 16384+2048+1024; até 6 LLM/8 tools/16 steps; reparos 2 total/1
 artefato; turno ativo 120 s/geração 90 s; solver 10 s. TODOS os valores
 são ENSAIO, marcados para congelamento após o piloto — não são limites
-finais nem resultados medidos. Curvas de orçamento: chamadas 2/4/6 e
-entrada operacional 8k/13.312 tokens, sem relaxar reserva/janela; tarefas
-impedidas pelo budget são RELATADAS, nunca silenciadas como falha do SUT.
+finais nem resultados medidos. Injeção no SUT (revisão 003-1 A1): os
+orçamentos com knob consumido chegam via ``Budgets.to_config()`` na
+config do ``adapter.initialize`` (teto comum para TODAS as condições):
+``active_deadline_s`` (turno ativo) e ``tutor.llm_timeout_s`` (geração)
+consumidos por ``eduagent/`` (``LimitsConfig`` e ``RuntimeContext.open``);
+``solver_budget_s`` e o envelope de contexto NÃO têm consumidor via
+config injetada no MVP — pendências declaradas em
+``Budgets.PENDING_CONFIG_KNOBS`` e registradas por execução no resource
+(nunca no-op silencioso nem efeito simulado). Curvas de orçamento:
+chamadas 2/4/6 e entrada operacional 8k/13.312 tokens, sem relaxar
+reserva/janela; tarefas impedidas pelo budget são RELATADAS, nunca
+silenciadas como falha do SUT.
 
 Seeds e aleatoriedade (mapa §5): principais 0..4 (uma execução por
 condição/seed), falhas com geração 0..2; RNGs do gerador, modelo,
@@ -85,6 +94,7 @@ from eval.budgets import (
     BUDGET_INPUT_LEVELS,
     FAULT_SEEDS,
     MAIN_SEEDS,
+    PENDING_CONFIG_KNOBS,
     WATCHDOG_MARGIN_S,
     Budgets,
 )
@@ -284,15 +294,21 @@ def counterbalanced_order(
 ) -> list[RunArm]:
     """Ordem counterbalanced por bloco de caso/condição (mapa §5).
 
-    Determinística: shuffle por bloco com ``random.Random(shuffle_seed)``
-    do propósito ``shuffle`` (RNG separado do gerador/modelo/controlador/
-    bootstrap)."""
+    Determinística: shuffle por bloco consumindo o RNG SEPARADO do
+    propósito ``shuffle`` — derivado de ``sha256("shuffle:<shuffle_seed>")``
+    (mesma derivação de ``separated_rngs``; revisão 003-1 A3: o RNG
+    derivado era nominal e não era consumido). A seed do shuffle é a seed
+    DESTE chamada (ordem de execução do experimento), distinta das seeds
+    dos arms; mudar a seed de outro propósito não afeta o shuffle."""
     from collections import defaultdict
 
     blocks: dict[tuple[str, str], list[RunArm]] = defaultdict(list)
     for arm in arms:
         blocks[(arm.case_id, arm.condition)].append(arm)
-    rng = random.Random(shuffle_seed)
+    digest = hashlib.sha256(
+        f"shuffle:{int(shuffle_seed)}".encode("utf-8")
+    ).hexdigest()
+    rng = random.Random(int(digest[:16], 16))
     ordered: list[RunArm] = []
     for key in sorted(blocks):
         block = list(blocks[key])
@@ -474,6 +490,13 @@ class Runner:
     comum de chamadas/tokens/tempo para a comparação principal); os
     contadores reais consumidos ficam no ``resource`` de cada run para a
     análise adicional que iguala orçamento real (task 007).
+
+    Injeção no SUT (revisão 003-1 A1): os orçamentos com knob consumido
+    são passados via ``Budgets.to_config()`` na config do
+    ``adapter.initialize`` — mesmos valores para TODAS as condições (teto
+    comum), com precedência sobre overrides de condição. Orçamentos sem
+    knob consumido no MVP ficam como pendências declaradas
+    (``Budgets.PENDING_CONFIG_KNOBS``), registradas por execução.
     """
 
     def __init__(
@@ -486,7 +509,6 @@ class Runner:
         budgets: Budgets | None = None,
         connector: str = "offline",
         warmup: str = "cold",
-        sandbox_timezone: str | None = None,
         fault_controller_factory: Callable[[Condition, RunArm], Any] | None = None,
         watchdog_margin_s: float | None = None,
     ) -> None:
@@ -514,7 +536,6 @@ class Runner:
         self._budgets = budgets or Budgets()
         self._connector = connector
         self._warmup = warmup
-        self._sandbox_timezone = sandbox_timezone
         self._fault_controller_factory = fault_controller_factory
         self._watchdog_margin_s = (
             WATCHDOG_MARGIN_S if watchdog_margin_s is None else float(watchdog_margin_s)
@@ -523,8 +544,10 @@ class Runner:
         self._run_tree = self._paths.ensure_run_tree(experiment_id)
         self._run_counter = 0
         self._base_snapshot_cache: tuple[str, Path] | None = None
-        #: adapter do SUT aberto com a timezone do sandbox do harness
-        #: (revisão 001-1 A4: ``None`` = pendente, explicit_null no SUT).
+        #: A timezone do sandbox NÃO é parâmetro do Runner (revisão 003-1 A2:
+        #: parâmetro morto removido) — é parâmetro FUNCIONAL do adapter
+        #: (``EduAgentSUTAdapter(sandbox_timezone=...)``, revisão 001-1 A4:
+        #: ``None`` = pendente, explicit_null no SUT).
         if isinstance(adapter, type(None)):  # pragma: no cover — defensivo
             raise HarnessError("adapter ausente")
 
@@ -612,7 +635,7 @@ class Runner:
 
         # conectar FaultController (arms fault SEM controlador falham de
         # forma tipada — nunca rodar fault como clean silenciosamente)
-        condition = condition_for(arm.condition)
+        condition = self._condition_with_budgets(condition_for(arm.condition))
         fault_controller = None
         if arm.arm == "fault":
             if self._fault_controller_factory is None:
@@ -867,6 +890,21 @@ class Runner:
 
     # -- helpers --------------------------------------------------------------
 
+    def _condition_with_budgets(self, condition: Condition) -> Condition:
+        """Injeta os orçamentos do ENSAIO na config do SUT (revisão 003-1
+        A1): ``Budgets.to_config()`` entra nos ``config_overrides`` da
+        condição e chega ao SUT pela config do ``adapter.initialize``.
+
+        O orçamento é TETO COMUM do mapa §5: vale para TODAS as condições e
+        tem precedência sobre overrides de condição (uma condição nunca
+        relaxa o teto). Chaves de orçamento sem knob consumido no SUT MVP
+        ficam FORA da config (injetá-las seria no-op silencioso) e são
+        pendências declaradas em ``Budgets.PENDING_CONFIG_KNOBS``,
+        registradas por execução no resource (transparência das ablações)."""
+        overrides: dict[str, Any] = dict(condition.config_overrides)
+        overrides.update(self._budgets.to_config())
+        return replace(condition, config_overrides=overrides)
+
     def _base_snapshot(self) -> tuple[str, Path]:
         """Snapshot base capturado UMA vez (sandbox virgem, condição
         designada MA_FULL) e restaurado IDÊNTICO em todo run (mapa §5)."""
@@ -875,7 +913,7 @@ class Runner:
             snapshots = self._run_tree / "base" / "snapshots"
             handle = self._adapter.initialize(
                 self._manifest,
-                "MA_FULL",
+                self._condition_with_budgets(condition_for("MA_FULL")),
                 base_dir,
                 VirtualClock(),
                 0,
@@ -988,6 +1026,23 @@ class Runner:
                     "chamadas": list(BUDGET_CALL_LEVELS),
                     "entrada_operacional": list(BUDGET_INPUT_LEVELS),
                 },
+            },
+            "orcamentos_no_sut": {
+                "injecao": (
+                    "Budgets.to_config() na config do adapter.initialize "
+                    "(revisão 003-1 A1); teto comum, precedência sobre "
+                    "overrides de condição — ENSAIO a congelar após o piloto"
+                ),
+                "knobs_injetados": sorted(self._budgets.to_config()),
+                "knobs_pendentes": list(PENDING_CONFIG_KNOBS),
+                "nota": (
+                    "active_deadline_s (turno ativo) e tutor.llm_timeout_s "
+                    "(geração) têm consumidor em eduagent/; solver_budget_s "
+                    "é consumido SÓ via load_solver_settings() (arquivo "
+                    "config/default.yaml), não pelo config injetado — "
+                    "pendência declarada, nunca no-op silencioso nem efeito "
+                    "simulado (mesma transparência das ablações)"
+                ),
             },
             "recursos_compartilhados": (
                 "janela 32768/reserva 16384+2048+1024; até 6 LLM/8 tools/16 "

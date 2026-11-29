@@ -16,7 +16,9 @@ leve) — nada aqui é resultado medido; orçamentos do mapa são ensaio.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import random
 from pathlib import Path
 from typing import Any
 
@@ -29,7 +31,7 @@ from eval.adapters import (
     MockLLM,
     TURN_STATUSES,
 )
-from eval.budgets import Budgets
+from eval.budgets import PENDING_CONFIG_KNOBS, Budgets
 from eval.clock import VirtualClock, Watchdog
 from eval.faults.controller import FaultController, FaultPlan
 from eval.runner import (
@@ -49,6 +51,7 @@ from eval.runner import (
     build_fault_plan,
     build_main_plan,
     condition_for,
+    counterbalanced_order,
     preflight,
     rng_namespace,
     separated_rngs,
@@ -746,3 +749,183 @@ class TestRobustezDoRunner:
         assert len({r["initial_snapshot_hash"] for r in recs2}) == 1
         for record in recs1 + recs2:
             validate_document("run", record)
+
+
+# ---------------------------------------------------------------------------
+# Revisão 003-1 — orçamentos temporais chegam ao SUT; A2/A3 do runner
+# ---------------------------------------------------------------------------
+
+
+class _AdapterEspy(EduAgentSUTAdapter):
+    """Adapter real que registra a config efetiva de cada ``initialize``."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(backend_factory=lambda cond: MockLLM(), **kwargs)
+        self.inicializacoes: list[dict[str, Any]] = []
+
+    def initialize(
+        self, manifest: Any, condition: Any, sandbox_path: Any, clock: Any, seed: int
+    ) -> Any:
+        handle = super().initialize(manifest, condition, sandbox_path, clock, seed)
+        runtime = handle.require_runtime()
+        tutor = getattr(runtime.graph, "_tutor", None)
+        self.inicializacoes.append(
+            {
+                "condition": handle.condition,
+                "config": dict(handle.config),
+                # prova de consumo END-TO-END no SUT: LimitsConfig e
+                # TutorConfig derivam do config injetado (eduagent/)
+                "sut_active_deadline_s": (
+                    runtime.graph._limits_config.active_deadline_s
+                ),
+                "sut_tutor_llm_timeout_s": (
+                    None if tutor is None else tutor._config.llm_timeout_s
+                ),
+            }
+        )
+        return handle
+
+
+class TestOrcamentosNoSutRevisao0031:
+    def test_to_config_so_com_chaves_consumidas_pelo_sut(self):
+        # A1: to_config() emite SOMENTE chaves com consumidor real em
+        # eduagent/ (LimitsConfig.from_mapping e RuntimeContext.open);
+        # o orçamento de geração chega como tutor.llm_timeout_s.
+        config = Budgets().to_config()
+        assert config == {
+            "max_llm_calls": 6,
+            "max_tool_calls": 8,
+            "max_graph_steps": 16,
+            "max_repairs_total": 2,
+            "active_deadline_s": 120.0,
+            "tutor": {"llm_timeout_s": 90.0},
+        }
+        # chaves SEM knob consumido via config injetada ficam declaradas
+        assert "solver_budget_s" in PENDING_CONFIG_KNOBS
+        assert "window" in PENDING_CONFIG_KNOBS
+        assert "max_repair_artifact" in PENDING_CONFIG_KNOBS
+
+    def test_orcamentos_do_ensaio_chegam_ao_sut_pelo_initialize(
+        self, tmp_path: Path
+    ):
+        # Prova do caminho completo: Runner → condition overrides →
+        # adapter.initialize → RuntimeContext → LimitsConfig/TutorConfig
+        # do SUT real. Valores de ensaio distintos dos defaults do
+        # config/default.yaml (900/900) e dos defaults do Budgets()
+        # (120/90) para provar que é a INJEÇÃO que chega, não coincidência.
+        adapter = _AdapterEspy()
+        runner = make_runner(
+            adapter,
+            tmp_path,
+            budgets=Budgets(active_budget_s=111.0, generation_budget_s=77.0),
+        )
+        plan = RunPlan(arms=[RunArm(CASE, "MA_FULL", 0, "clean")])
+        (record,) = runner.run(plan, {CASE: script_simples()})
+        assert record["harness_error"] is None
+        assert adapter.inicializacoes
+        for init in adapter.inicializacoes:
+            config = init["config"]
+            assert config["active_deadline_s"] == 111.0
+            assert config["tutor"] == {"llm_timeout_s": 77.0}
+            # consumido pelo SUT de fato (não é metadata do harness):
+            assert init["sut_active_deadline_s"] == 111.0
+            assert init["sut_tutor_llm_timeout_s"] == 77.0
+
+    def test_default_do_runner_injeta_ensaio_do_mapa_sec5(self, tmp_path: Path):
+        # Default Budgets() = valores do mapa §5: turno ativo 120 s e
+        # geração 90 s chegam ao SUT (antes da correção o SUT rodava com
+        # os 900 s do config/default.yaml).
+        adapter = _AdapterEspy()
+        runner = make_runner(adapter, tmp_path)
+        plan = RunPlan(arms=[RunArm(CASE, "MA_FULL", 0, "clean")])
+        runner.run(plan, {CASE: script_simples()})
+        for init in adapter.inicializacoes:
+            assert init["sut_active_deadline_s"] == 120.0
+            assert init["sut_tutor_llm_timeout_s"] == 90.0
+
+    def test_teto_comum_em_todas_as_condicoes(self, tmp_path: Path):
+        # O orçamento é teto comum (mapa §5): MA e SA recebem a MESMA
+        # config de orçamento no initialize; nada é relaxado no SA.
+        adapter = _AdapterEspy()
+        runner = make_runner(
+            adapter,
+            tmp_path,
+            budgets=Budgets(active_budget_s=111.0, generation_budget_s=77.0),
+        )
+        plan = RunPlan(
+            arms=[
+                RunArm(CASE, "MA_FULL", 0, "clean"),
+                RunArm(CASE, "SA_EQUIVALENT", 1, "clean"),
+            ]
+        )
+        runner.run(plan, {CASE: script_simples()})
+        por_condicao = {
+            init["condition"]: init["config"] for init in adapter.inicializacoes
+        }
+        assert por_condicao["MA_FULL"]["active_deadline_s"] == 111.0
+        assert por_condicao["SA_EQUIVALENT"]["active_deadline_s"] == 111.0
+        assert por_condicao["MA_FULL"]["tutor"] == {"llm_timeout_s": 77.0}
+        assert por_condicao["SA_EQUIVALENT"]["tutor"] == {"llm_timeout_s": 77.0}
+
+    def test_solver_budget_e_pendencia_declarada_nunca_injetada(
+        self, tmp_path: Path
+    ):
+        # solver_budget_s tem consumidor SÓ via load_solver_settings()
+        # (arquivo config/default.yaml), não pelo config injetado —
+        # injetá-lo seria no-op silencioso; fica como pendência declarada
+        # por execução no resource (transparência das ablações).
+        adapter = _AdapterEspy()
+        runner = make_runner(adapter, tmp_path)
+        plan = RunPlan(arms=[RunArm(CASE, "MA_FULL", 0, "clean")])
+        (record,) = runner.run(plan, {CASE: script_simples()})
+        for init in adapter.inicializacoes:
+            assert "solver_budget_s" not in init["config"]
+            assert "solver_timeout_s" not in init["config"]
+        resource = resource_of(tmp_path / "runs" / "EXP-003", record)
+        orc = resource["orcamentos_no_sut"]
+        assert "solver_budget_s" in orc["knobs_pendentes"]
+        assert "ensaio" in orc["injecao"].lower()
+        assert "pendência declarada" in orc["nota"]
+
+    def test_sandbox_timezone_foi_removido_do_runner(
+        self, adapter: EduAgentSUTAdapter, tmp_path: Path
+    ):
+        # A2: parâmetro morto removido — a timezone do sandbox é parâmetro
+        # FUNCIONAL do adapter (revisão 001-1 A4), não do Runner.
+        with pytest.raises(TypeError):
+            make_runner(adapter, tmp_path, sandbox_timezone="UTC")
+
+    def test_shuffle_consome_rng_derivado_por_proposito(self):
+        # A3: counterbalanced_order consome o RNG derivado de
+        # sha256("shuffle:<seed>") (mesmo esquema de separated_rngs),
+        # e não random.Random(seed) direto; determinismo preservado.
+        arms = [
+            RunArm(case, cond, seed, "clean")
+            for case in ("CASE-1", "CASE-2")
+            for cond in ("MA_FULL", "SA_EQUIVALENT")
+            for seed in (0, 1)
+        ]
+        for shuffle_seed in (0, 7):
+            ordem = counterbalanced_order(arms, shuffle_seed)
+            # independente e idêntica à derivação documentada:
+            digest = hashlib.sha256(
+                f"shuffle:{shuffle_seed}".encode("utf-8")
+            ).hexdigest()
+            rng = random.Random(int(digest[:16], 16))
+            esperado: list[RunArm] = []
+            blocos: dict[tuple[str, str], list[RunArm]] = {}
+            for arm in arms:
+                blocos.setdefault((arm.case_id, arm.condition), []).append(arm)
+            for key in sorted(blocos):
+                bloco = list(blocos[key])
+                rng.shuffle(bloco)
+                esperado.extend(bloco)
+            assert ordem == esperado
+            # mesma seed → mesma ordem (determinismo)
+            assert counterbalanced_order(arms, shuffle_seed) == ordem
+        # seeds distintas → ordens distintas (shuffle de fato varia)
+        assert counterbalanced_order(arms, 0) != counterbalanced_order(arms, 7)
+        # permutação: mesma multiconjunto de arms
+        assert sorted(map(str, counterbalanced_order(arms, 7))) == sorted(
+            map(str, arms)
+        )

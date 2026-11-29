@@ -13,6 +13,7 @@ relaxar reserva/janela.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 #: Envelope de contexto do mapa §5 (input + reserva ≤ janela).
 WINDOW_TOKENS = 32768
@@ -47,6 +48,25 @@ BUDGET_INPUT_LEVELS: tuple[int, ...] = (8192, 13312)
 MAIN_SEEDS: tuple[int, ...] = (0, 1, 2, 3, 4)
 FAULT_SEEDS: tuple[int, ...] = (0, 1, 2)
 
+#: Chaves de orçamento SEM knob consumido no SUT MVP via config injetada
+#: (revisão 003-1 A1; mapeamento por leitura de ``eduagent/`` — nunca no-op
+#: silencioso, pendência declarada com a mesma transparência das ablações):
+#: - ``solver_budget_s``: tem consumidor (``SolverSettings.from_mapping``),
+#:   mas APENAS via ``load_solver_settings()``, que lê o ARQUIVO
+#:   ``config/default.yaml`` — ``RuntimeContext.open`` não repassa o config
+#:   injetado ao solver; injetá-lo no dict seria silenciosamente inerte.
+#: - ``window``/``max_output_tokens``/``tool_reserve``/``margin``/
+#:   ``max_repair_artifact``: nenhuma ocorrência como chave de config em
+#:   ``eduagent/`` (envelope do §5 existe só como metadata do harness).
+PENDING_CONFIG_KNOBS: tuple[str, ...] = (
+    "solver_budget_s",
+    "window",
+    "max_output_tokens",
+    "tool_reserve",
+    "margin",
+    "max_repair_artifact",
+)
+
 
 @dataclass(frozen=True)
 class Budgets:
@@ -72,21 +92,30 @@ class Budgets:
     #: silenciadas como falha do SUT.
     impeded_tasks: tuple[str, ...] = field(default_factory=tuple)
 
-    def to_config(self) -> dict[str, float | int]:
-        """Config para o SUT (mesmos nomes de ``config/default.yaml``)."""
+    def to_config(self) -> dict[str, Any]:
+        """Config do ENSAIO para o SUT — SOMENTE as chaves com consumidor
+        real em ``eduagent/`` (revisão 003-1 A1; nunca no-op silencioso):
+
+        - ``max_llm_calls``/``max_tool_calls``/``max_graph_steps``/
+          ``max_repairs_total``/``active_deadline_s``: consumidos por
+          ``LimitsConfig.from_mapping`` (``eduagent/graph.py``) a partir do
+          config injetado em ``RuntimeContext.open``;
+        - ``tutor.llm_timeout_s``: consumido por ``RuntimeContext.open``
+          (``eduagent/runtime.py``) como timeout de geração do tutor — o
+          orçamento de geração do ensaio (90 s) chega NESSA chave (a chave
+          raiz ``llm_timeout_s`` de ``config/default.yaml`` não tem
+          consumidor no MVP).
+
+        Orçamentos sem knob consumido via config injetada ficam em
+        ``PENDING_CONFIG_KNOBS`` (pendência declarada por execução no
+        runner — ver lá a evidência por chave)."""
         return {
-            "window": self.window_tokens,
-            "max_output_tokens": self.output_reserve_tokens,
-            "tool_reserve": self.tool_reserve_tokens,
-            "margin": self.margin_tokens,
             "max_llm_calls": self.max_llm_calls,
             "max_tool_calls": self.max_tool_calls,
             "max_graph_steps": self.max_graph_steps,
             "max_repairs_total": self.max_repairs_total,
-            "max_repair_artifact": self.max_repair_artifact,
             "active_deadline_s": self.active_budget_s,
-            "llm_timeout_s": self.generation_budget_s,
-            "solver_timeout_s": self.solver_budget_s,
+            "tutor": {"llm_timeout_s": self.generation_budget_s},
         }
 
     @classmethod
