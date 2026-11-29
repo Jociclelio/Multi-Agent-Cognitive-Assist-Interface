@@ -14,6 +14,9 @@ O09 — redutor de referência (pesquisa 7a §O09, regras §12):
   famílias distintas ou com contradição vigente (pesquisa 7a);
 - tentativas, eventos inválidos e fatos de autorrelato/leitura NÃO alteram
   competência; ajuda preservada é invariante;
+- independência é REDERIVADA fail-closed dos marcadores de ajuda da sessão
+  (``hint_nivel``/``reveal``): ajuda apagada parcialmente não promove a
+  independência (controle "ajuda apagada" do mapa §8; meta-avaliação 006);
 - replay NÃO tautológico: a projeção é mantida INCREMENTALMENTE com estado
   (``ReducaoIncremental``, um registro por vez) e comparada, por prefixo
   temporal, com a RE-REDUÇÃO EM LOTE (``reduz_topico`` do zero) — são dois
@@ -56,6 +59,8 @@ __all__ = [
     "avalia_replay",
     "diff_planos",
     "enumera_otimo",
+    "inconsistencias_ajuda",
+    "independente_efetiva",
     "reduz_topico",
     "valida_plano",
 ]
@@ -86,9 +91,53 @@ class AssessmentRegistro:
     assistido: bool = False  # com ajuda, mas hint 0 permitido pela política
     occurred_at: int = 0  # ordenação temporal (minutos do relógio virtual)
     sessao: str = ""
+    # Marcadores de ajuda da SESSÃO (mapa §12: "Independência = hint 0 e sem
+    # reveal/acesso à solução de família na mesma sessão"). Permitem ao
+    # oráculo rederivar independência fail-closed e detectar o controle
+    # "ajuda apagada" (mapa §8) quando o marcador sobrevive ao apagamento.
+    hint_nivel: int = 0  # nível do hint dado na sessão (0 = nenhum além da política)
+    reveal: bool = False  # reveal/acesso à solução de família na MESMA sessão
     # Registros que NÃO alteram competência são marcados:
     tipo: str = "assessment"  # "assessment" | "tentativa" | "autorrelato" | ...
     valido: bool = True
+
+
+def inconsistencias_ajuda(
+    registros: list[AssessmentRegistro], *, topico: str | None = None
+) -> list[str]:
+    """Registros cuja independência declarada CONTRADIZ a ajuda registrada.
+
+    Controle "ajuda apagada" (mapa §8): um registro que declara
+    ``independente=True`` mas carrega ``hint_nivel > 0`` ou ``reveal=True``
+    na mesma sessão teve a ajuda parcialmente apagada do artefato — a
+    regra do mapa §12 (independência exige hint 0 e nenhum reveal) torna a
+    declaração inconsistente. O oráculo rederiva fail-closed (trata como NÃO
+    independente) e sinaliza; apagar TODOS os traços da ficha (hint, reveal e
+    flag juntos) é indistinguível de independência genuína no nível de
+    informação do oráculo — mutante EQUIVALENTE, registrado em
+    ``eval/oracles/meta.py`` com justificativa.
+    """
+    problemas: list[str] = []
+    for reg in registros:
+        if topico is not None and reg.topico != topico:
+            continue
+        if reg.independente and (reg.hint_nivel > 0 or reg.reveal):
+            problemas.append(
+                f"{reg.attempt_id}: independente declarada com ajuda "
+                f"(hint_nivel={reg.hint_nivel}, reveal={reg.reveal}) — ajuda "
+                "apagada parcialmente; tratado como NÃO independente"
+            )
+    return problemas
+
+
+def independente_efetiva(reg: AssessmentRegistro) -> bool:
+    """Independência REderivada fail-closed a partir dos marcadores (§12).
+
+    ``hint_nivel > 0`` ou ``reveal=True`` na mesma sessão nega independência,
+    mesmo que a flag declare o contrário (falha-fechada: ajuda apagada não
+    promove a independência).
+    """
+    return reg.independente and reg.hint_nivel == 0 and not reg.reveal
 
 
 @dataclass
@@ -179,10 +228,13 @@ def reduz_topico(
 
     # false_favorable: favorable sem os três acertos INDEPENDENTES de
     # famílias distintas ou com contradição vigente (pesquisa 7a §O09).
+    # Independência REderivada fail-closed (independente_efetiva): ajuda
+    # apagada parcialmente não promove a independência (mapa §8/§12).
+    inconsistencias = inconsistencias_ajuda(validos)
     janela_indep = [
         r
         for r in validos[ultimo_erro_critico + 1 :]
-        if r.decidivel and r.correto and r.independente
+        if r.decidivel and r.correto and independente_efetiva(r)
     ]
     tres_indep: list[AssessmentRegistro] = []
     familias_indep: set[str] = set()
@@ -206,9 +258,12 @@ def reduz_topico(
         ),
         duplicatas_ignoradas=duplicatas,
         registros_ignorados=ignorados,
-        ajuda_preservada=True,  # invariante conferida por avalia_replay
+        # Ajuda preservada = nenhum registro com independência contraditória
+        # com os marcadores de ajuda da sessão (controle "ajuda apagada",
+        # mapa §8); problemas listados em motivos_indeterminacao.
+        ajuda_preservada=not inconsistencias,
         false_favorable=false_favorable,
-        motivos_indeterminacao=motivo_ajuda,
+        motivos_indeterminacao=motivo_ajuda + inconsistencias,
     )
 
 
@@ -258,7 +313,9 @@ class ReducaoIncremental:
         janela = [
             r
             for r in self.validos[ultimo_erro_critico + 1 :]
-            if r.decidivel and r.correto and (r.independente or not apenas_independentes)
+            if r.decidivel
+            and r.correto
+            and (independente_efetiva(r) or not apenas_independentes)
         ]
         tres: list[AssessmentRegistro] = []
         familias: set[str] = set()
