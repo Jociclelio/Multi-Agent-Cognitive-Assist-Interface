@@ -34,13 +34,13 @@ Em `fase4/fase4_relatorio_experimental.tex`, substituir a síntese causal na sub
 1/10 — correção textual pontual conforme esperado; o build existente rejeita problemas automaticamente, o que eliminou iterações de formatação.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: —
-- Nota final: —
-- Parecer: —
-- Decisão: pendente
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: GPT-6.2 Sol (OpenAI)
+- Alvo: entrega `8fe0e58`, registro `f3d6634`
+- Avaliações: GPT-6 Luna 9/10 (fechar); GLM-5.3-Flash 9,5/10 (fechar); GPT-5.6 Terra 7/10 (corrigir).
+- Nota final: 8,50/10 (média dos três pareceres).
+- Parecer: C2 confirmado, incluindo build de prova. O achado R006-1-01 procede: a sonda F06 observa a abstenção e a rejeição da autovalidação em verificações distintas. A redação não deve atribuir a segunda à primeira.
+- Decisão: corrigir
+- Reversão: não se aplica
+- Próximo passo: [006-2](006-2-distingue-observacoes-do-f06.md)
 
 Plano: [plan.md](../../plans/13-fase4-relatorio-experimental/plan.md)
