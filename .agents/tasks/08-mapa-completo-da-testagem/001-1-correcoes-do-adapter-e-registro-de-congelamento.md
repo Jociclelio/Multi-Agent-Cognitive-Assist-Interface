@@ -1,6 +1,6 @@
 # Task 001-1: Correções do adapter (knobs/restart/snapshot/timezone/ICS) e registro de congelamento G2
 
-Estado: pendente
+Estado: aguardando revisão
 Depende de: 001 (entrega `264ad7e` preservada)
 Origem: `.agents/tasks/08-mapa-completo-da-testagem/001-estrutura-do-pacote-eval-e-sutadapter.md` — correção (revisão: glm 8/10 + luna 8/10, decisão corrigir, registro `051ff9d`)
 
@@ -27,11 +27,15 @@ Restrições: preservar a entrega `264ad7e` (não reverter nada da estrutura/int
 - [ ] C3 — Suíte raiz `uv run pytest tests/` = somente as 6 falhas pré-existentes (nada novo falha); `uv run pytest tests/eval/ -q` integral verde; `eduagent/` intocado; commits entrega/registro separados.
 
 ## Execução
-- Modelo: —
-- Base: —
-- Entrega: —
-- Arquivos da entrega: —
-- Evidências: —
+- Modelo: GLM-5.3-Flash (via ~/sd2-llm.sh; provider sd2, model GLM-5.3-Flash — identidade informada pelo runtime)
+- Base: a89a401 (branch `melhorias-jociclelio`; entrega da 001 `264ad7e` preservada)
+- Entrega: 55fe454
+- Arquivos da entrega: `eval/adapters.py` (A1: `MA_NO_LONG_MEMORY` com `memory_tokens` em `pending_knobs`; A2: `Handle` guarda `backend`/`embedder`/`extractor` e `restart`/`_open_handle`/`_swap_runtime` re-injetam; A3: convenção única captura↔carga — tar em `<sandbox>/../snapshots/<digest>.tar.gz`, `load_snapshot` por ref procura na mesma convenção com fallback ao lado do sandbox; A4: `sandbox_timezone` como parâmetro do adapter, default `None` → `explicit_null` no SUT, `_ensure_user` sem UTC pré-decidido); `eval/oracles/ical.py` (A5: pré-check textual de DTSTART escopado ao bloco VEVENT com regex que aceita parâmetros — antes casava com o DTSTART do VTIMEZONE); `manifest.json` (R1: diff mínimo em `congelamento.lock` — hash novo `6d3fb10d…`, `alterado_na_017: false` preservado, campo novo `regenerado` com a autorização); `tests/test_task017_congelamento.py` (R1: `EXPECTED_UV_LOCK_SHA256` atualizada com nota da autorização); `tests/eval/test_task08_001_estrutura_e_adapter.py` (A1: teste reclassificado para knob pendente; A2: novo teste invoke→restart→invoke funcional; A3: novo teste capture→load por ref em sandbox novo); `.agents/tasks/08-mapa-completo-da-testagem/001-estrutura-do-pacote-eval-e-sutadapter.md` (A1: correção da alegação "knobs aplicados" no registro da 001, conforme item 1 da subtask).
+- Evidências:
+  - Corretude C1 (itens 1–5): A1 evidenciado — `grep -rn "memory_tokens" eduagent/` vazio (sem mecanismo real sob outro nome em `eduagent/config.py`/`runtime.py`); condição movida para `pending_knobs` com descrição documentando a evidência; teste `test_ablacao_de_memoria_knob_pendente` assera `overrides()=={}` e `pending_knobs==("memory_tokens",)`. A2: `test_invoke_funcional_apos_restart` (invoke → restart → invoke com mesmo status/erros; `restarted.backend is not None`) — obs.: o SUT responde "olá" com `waiting` (aguardando estudante), não `completed`; o teste compara equivalência pré/pós-restart em vez de status absoluto. A3: `test_capture_e_load_por_ref_em_sandbox_novo` — capture (default = convenção) → initialize de sandbox novo sujo → load por ref devolve o digest e `inspect_domain` do sandbox restaurado iguala o digest pré-capture. A4: `config["timezone"] = self._sandbox_timezone` (default `None` → caminho `explicit_null` do `RuntimeContext.open`, mesma pendência deliberada do manifest §3; sem auto-detect no sandbox); `_ensure_user` repassa a timezone do handle (mesmo comportamento da API do SUT, que cria usuário sem timezone). A5: pré-check escopado ao VEVENT via `re.search(r"(?m)^\s*{prop}\s*[;:]", vevent)` — DTSTART do VEVENT (`DTSTART;TZID=...`) reconhecido; o do VTIMEZONE (`DTSTART:19700101T000000`) não contamina mais o resultado.
+  - Corretude C2 (gate G2): `uv run pytest tests/test_task017_congelamento.py::test_g2_uv_lock_e_timezone_null -q` = 1 passed; `sha256sum uv.lock` = `6d3fb10d157ba86f84aa09dac9478e59eeceea7b54ce13ba79b44fc850e8a945` (confere com manifest e constante); diff do `manifest.json` limitado ao bloco `congelamento.lock` (hash + campo `regenerado`; `alterado_na_017`, `nota`, timezone null e demais seções intocadas).
+  - Corretude C3 (suítes): `uv run pytest tests/` = **6 failed, 672 passed** (41,37 s) — as 6 falhas pré-existentes (Docling/chunking, cf263c5: 3× task006, 2× task007, 1× G5 task017), nenhuma nova; G2 passou a contar entre os passed. `uv run pytest tests/eval/ -q` = **37 passed** (35 da entrega 001 + 2 novos da correção). `eduagent/`, submódulo, `ui/`, `schemas/`, `fase3/`, `fase4/` intocados (git status sem alterações neles).
+  - Pendências herdadas: knobs pendentes (MA_NO_COMPACTION/MA_ALL_SKILLS/MA_REDUCED_SKILL + agora memory_tokens) seguem para validação semântica na task 003; runner/subcomandos/oráculos continuam esqueletos das tasks 003/004/005/007/008/011. Nota: outras sessões deixaram modificações não commitadas em `.agents/plans/07-…/plan.md` e `.agents/tasks/07-…/001-…md` (revisão do plano 07 pelo master) — não tocadas e não commitadas nesta task.
 
 ## Notas
 
@@ -39,7 +43,7 @@ Restrições: preservar a entrega `264ad7e` (não reverter nada da estrutura/int
 3/10 — Correções delimitadas com achados já evidenciados (arquivo:linha); único ponto sensível é o diff mínimo no `manifest.json` sem tocar outras seções.
 
 ### Dificuldade sentida
-_/10 — <Justificativa do executor, na mesma escala.>
+3/10 — Correções bem delimitadas pelos achados com evidência (arquivo:linha), conforme previsto. Únicos atritos: (1) o teste novo de restart assumiu `completed` e descobriu em execução que o SUT responde "olá" com `waiting` — reescrito como equivalência pré/pós-restart, que é a propriedade que importa; (2) o diff mínimo no `manifest.json` exigiu cuidado para não tocar seção alguma além de `congelamento.lock`; (3) apareceram modificações alheias não commitadas de outra sessão (plano 07) no worktree — contornadas com paths explícitos no `git add`, sem interferir.
 
 ### Revisão
 - Orquestrador: —
