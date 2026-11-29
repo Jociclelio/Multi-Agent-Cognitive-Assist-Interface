@@ -54,8 +54,12 @@ EXPECTED_MODEL_SHA256 = (
     "53107f530aa52eb00912263ab1ee29bd199261c87cd7b4ad4ca1318c1fe33ee3"
 )
 EXPECTED_UV_LOCK_SHA256 = (
-    "40c5156cec3cdcb4114c84c686ff298e4f865d9080547068c7e90713748706ff"
+    "6d3fb10d157ba86f84aa09dac9478e59eeceea7b54ce13ba79b44fc850e8a945"
 )
+# Hash atualizado na task 001 do plano 08: uv.lock regenerado com autorização
+# explícita do usuário (dependências de avaliação no grupo dev; zero mudanças
+# em dependências de runtime) — registrado em manifest.json
+# congelamento.lock.regenerado; alterado_na_017 permanece false (fato histórico).
 
 
 # ---------------------------------------------------------------------------

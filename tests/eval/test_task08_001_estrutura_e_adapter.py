@@ -215,8 +215,13 @@ class TestCondicoes:
         assert ma.role == "multi"
         assert sa.overrides() == {}  # nenhum limite relaxado no SA
 
-    def test_ablacao_de_memoria_usa_knob_existente(self):
-        assert CONDITIONS["MA_NO_LONG_MEMORY"].overrides() == {"memory_tokens": 0}
+    def test_ablacao_de_memoria_knob_pendente(self):
+        # Revisão 001-1 A1: ``memory_tokens`` não tem consumidor no SUT MVP
+        # (nenhuma ocorrência em eduagent/) — pendente, nunca aplicado como
+        # no-op silencioso.
+        cond = CONDITIONS["MA_NO_LONG_MEMORY"]
+        assert cond.overrides() == {}
+        assert cond.pending_knobs == ("memory_tokens",)
 
     def test_knob_pendente_eh_declarado(self):
         # MA_NO_COMPACTION: knob sem efeito no MVP do SUT fica declarado
@@ -339,6 +344,19 @@ class TestInterfaceSUTAdapter:
         with pytest.raises(Exception, match="turn_id"):
             adapter.resume(handle, "turn-inexistente", {"text": "x"})
 
+    def test_invoke_funcional_apos_restart(self, adapter, handle):
+        # Revisão 001-1 A2: restart reabre o RuntimeContext RE-INJETANDO o
+        # backend guardado no handle — invoke pós-restart continua funcional
+        # (mesmo status/fluxo do turno pré-restart, sem degradar para rotas
+        # sem geração).
+        first = adapter.invoke(handle, "olá", UID, SESSION)
+        restarted = adapter.restart(handle)
+        assert restarted.backend is not None
+        second = adapter.invoke(restarted, "olá de novo", UID, SESSION)
+        assert second.status == first.status
+        assert second.errors == first.errors
+        adapter.close(restarted)
+
     def test_inspect_domain_e_autoritativo_e_conteudo_imutavel(
         self, adapter, handle
     ):
@@ -384,10 +402,34 @@ class TestSnapshot:
         snapshot = adapter.inspect_domain(handle)
         # load_snapshot sem ref materializa o estado corrente (digest igual).
         assert adapter.load_snapshot(handle, None) == snapshot.digest
-        # Com ref: restauração exige tar ao lado do sandbox (runner da task
-        # 003 move o tar para o novo sandbox antes de restaurar).
+        # Com ref: o tar fica na convenção captura↔carga (revisão 001-1 A3).
         tar = tmp_path / "snapshots" / f"{ref[len('sha256:'): ]}.tar.gz"
         assert tar.is_file()
+
+    def test_capture_e_load_por_ref_em_sandbox_novo(
+        self, adapter: EduAgentSUTAdapter, handle: Handle, tmp_path: Path
+    ):
+        # Revisão 001-1 A3: convenção única captura↔carga — capture grava o
+        # tar em <sandbox>/../snapshots/<digest>.tar.gz e load por ref
+        # procura na MESMA convenção relativa ao sandbox alvo; capture →
+        # load por ref num sandbox NOVO restaura o estado idêntico (mapa §5).
+        adapter.invoke(handle, "olá", UID, SESSION)
+        digest_antes = adapter.inspect_domain(handle).digest
+        ref = adapter.capture_snapshot(handle)  # default: convenção
+        digest = ref[len("sha256:"):]
+        assert (tmp_path / "snapshots" / f"{digest}.tar.gz").is_file()
+        novo = adapter.initialize(
+            None, "MA_FULL", tmp_path / "sandbox-b", VirtualClock(), 0
+        )
+        try:
+            # Sandbox alvo sujo antes da carga — a restauração por cópia
+            # substitui a árvore inteira.
+            adapter.invoke(novo, "turno pré-carga", UID, SESSION)
+            devolvido = adapter.load_snapshot(novo, ref)
+            assert devolvido == digest
+            assert adapter.inspect_domain(novo).digest == digest_antes
+        finally:
+            adapter.close(novo)
 
 
 # ---------------------------------------------------------------------------

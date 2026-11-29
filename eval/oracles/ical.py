@@ -29,6 +29,7 @@ APÓS este smoke, conforme mapa §2.
 from __future__ import annotations
 
 import importlib.metadata
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -107,8 +108,14 @@ def run_ics_smoke(fixture_path: Path | str | None = None) -> IcsSmokeResult:
     text = raw.decode("utf-8")
     if b"\r\n" in raw:
         result.notes.append("fixture com CRLF (§3.1 RFC 5545)")
+    # Pré-check textual escopado ao bloco VEVENT (revisão 001-1 A5): o
+    # VTIMEZONE também contém DTSTART (definição de transição), que não é o
+    # DTSTART do VEVENT; regex aceita parâmetros (ex.: ``DTSTART;TZID=...``).
+    vevent_start = text.find("BEGIN:VEVENT")
+    vevent_end = text.find("END:VEVENT")
+    vevent = text[vevent_start:vevent_end] if vevent_start != -1 else ""
     for prop in REQUIRED_PROPERTIES:
-        if f"\n{prop}:" in text or text.startswith(f"{prop}:"):
+        if re.search(rf"(?m)^\s*{prop}\s*[;:]", vevent):
             result.ok_properties.append(prop)
         else:
             result.failed_properties.append(prop)

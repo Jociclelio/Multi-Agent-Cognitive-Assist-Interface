@@ -77,6 +77,9 @@ TURN_STATUSES: tuple[str, ...] = (
 )
 
 _MAPA1_SNAPSHOT_PREFIX = "sha256:"
+#: Convenção captura↔carga de snapshots (revisão 001-1 A3): tars gravados/
+#: procurados em ``<sandbox>/../snapshots/<digest>.tar.gz``.
+_SNAPSHOT_DIRNAME = "snapshots"
 
 
 class HarnessError(RuntimeError):
@@ -177,6 +180,12 @@ class Handle:
     current_user: str | None = None
     #: knobs de ablação aplicados/solicitados (transparência do harness)
     applied_overrides: dict[str, Any] = field(default_factory=dict)
+    #: backend/embedder/extractor injetados no runtime aberto — re-injetados
+    #: ao reabrir o ``RuntimeContext`` (restart/capture/load; revisão 001-1
+    #: A2: reabertura sem degradar para rotas sem geração).
+    backend: Any = None
+    embedder: Any = None
+    extractor: Any = None
     closed: bool = False
 
     def require_runtime(self) -> RuntimeContext:
@@ -236,10 +245,14 @@ CONDITIONS: dict[str, Condition] = {
         Condition(
             name="MA_NO_LONG_MEMORY",
             role="multi",
-            config_overrides={"memory_tokens": 0},
+            pending_knobs=("memory_tokens",),
             description=(
-                "Ablação sem memória longa: orçamento de memória no "
-                "envelope zerado (knob existente ``memory_tokens``)."
+                "Ablação sem memória longa (mapa §5). O knob "
+                "``memory_tokens`` NÃO tem consumidor no SUT MVP (nenhuma "
+                "ocorrência em ``eduagent/``; ``RuntimeContext.open`` faz "
+                "merge de config sem validar chaves) — declarado em "
+                "``pending_knobs`` (nunca no-op silencioso); validação "
+                "semântica da ablação é da task 003."
             ),
         ),
         Condition(
@@ -479,10 +492,19 @@ class EduAgentSUTAdapter(SUTAdapter):
         *,
         embedder: Any = None,
         extractor: Any = None,
+        sandbox_timezone: str | None = None,
     ) -> None:
         self._backend_factory = backend_factory
         self._embedder = embedder
         self._extractor = extractor
+        #: Timezone do sandbox (revisão 001-1 A4 — NÃO decidida aqui):
+        #: ``None`` (default) repassa ``timezone: null`` explícito ao SUT
+        #: (``explicit_null`` no ``RuntimeContext.open``), mesma pendência
+        #: deliberada do ``manifest.json`` §3 — o sandbox não pré-decide UTC
+        #: nem auto-detecta. Valor explícito só via parâmetro do harness
+        #: (manifest do run / runner da task 003); a timezone do SUT
+        #: (America/Sao_Paulo?) permanece questão aberta do plano.
+        self._sandbox_timezone = sandbox_timezone
 
     # -- initialize ---------------------------------------------------------
 
@@ -500,7 +522,11 @@ class EduAgentSUTAdapter(SUTAdapter):
         root = Path(sandbox_path).resolve()
         root.mkdir(parents=True, exist_ok=True)
         config: dict[str, Any] = {
-            "timezone": "UTC",
+            # Revisão 001-1 A4: timezone do sandbox é parâmetro do harness
+            # (self._sandbox_timezone), não decisão fixa do adapter. None =
+            # pendente de decisão (explicit_null no SUT; questão aberta do
+            # plano §3). Uma condição pode sobrescrever via overrides().
+            "timezone": self._sandbox_timezone,
             "seed": int(seed),
             **cond.overrides(),
         }
@@ -531,6 +557,9 @@ class EduAgentSUTAdapter(SUTAdapter):
             runtime=runtime,
             config=config,
             applied_overrides=cond.overrides(),
+            backend=backend,
+            embedder=self._embedder,
+            extractor=self._extractor,
         )
         if cond.pending_knobs:
             handle.applied_overrides["__pending_knobs__"] = list(cond.pending_knobs)
@@ -538,13 +567,27 @@ class EduAgentSUTAdapter(SUTAdapter):
 
     # -- snapshot (mapa §1/§5: sandbox novo + snapshot idêntico) ------------
 
-    def capture_snapshot(self, handle: Handle, store_dir: Path | str) -> str:
+    def capture_snapshot(
+        self, handle: Handle, store_dir: Path | str | None = None
+    ) -> str:
         """Captura o sandbox inteiro (bancos + exports + telemetry) como
         tar content-addressed; devolve ``sha256:<hex>``. É o mecanismo do
-        runner para restaurar snapshots idênticos entre condições (§5)."""
+        runner para restaurar snapshots idênticos entre condições (§5).
+
+        Convenção única captura↔carga (revisão 001-1 A3): o tar é gravado
+        como ``<store_dir>/<digest>.tar.gz``, onde ``store_dir`` default é
+        ``<sandbox>/../snapshots/``; ``load_snapshot`` por ref procura o tar
+        na MESMA convenção relativa ao sandbox alvo (``<sandbox>/../
+        snapshots/``) e, como fallback documentado, ao lado do sandbox
+        (``<sandbox>/../``) — para o fluxo do runner (task 003) que move o
+        tar para junto do sandbox novo."""
         runtime = handle.require_runtime()
         runtime.close()
-        target_dir = Path(store_dir)
+        target_dir = (
+            Path(store_dir)
+            if store_dir is not None
+            else handle.sandbox_path.parent / _SNAPSHOT_DIRNAME
+        )
         target_dir.mkdir(parents=True, exist_ok=True)
         digest = _tar_digest(handle.sandbox_path)
         tar_path = target_dir / f"{digest}.tar.gz"
@@ -568,10 +611,19 @@ class EduAgentSUTAdapter(SUTAdapter):
         # Restauração por cópia do sandbox (mapa §5: "criar sandbox novo e
         # restaurar snapshot idêntico"). O sandbox deve estar virgem ou já
         # fechado pelo chamador — nunca restaurado por cima de um run vivo.
-        tar_path = handle.sandbox_path.parent / f"{digest}.tar.gz"
+        # Convenção única captura↔carga (revisão 001-1 A3): procura o tar na
+        # MESMA convenção do capture_snapshot (``<sandbox>/../snapshots/``)
+        # e, como fallback documentado, ao lado do sandbox (fluxo do runner
+        # da task 003, que move o tar para junto do sandbox novo).
+        tar_path = handle.sandbox_path.parent / _SNAPSHOT_DIRNAME / f"{digest}.tar.gz"
+        if not tar_path.exists():
+            legacy = handle.sandbox_path.parent / f"{digest}.tar.gz"
+            if legacy.exists():
+                tar_path = legacy
         if not tar_path.exists():
             raise HarnessError(
-                f"snapshot {digest} não encontrado em {tar_path.parent} "
+                f"snapshot {digest} não encontrado em "
+                f"{(handle.sandbox_path.parent / _SNAPSHOT_DIRNAME)} "
                 "(use capture_snapshot para materializar a referência)"
             )
         runtime.close()
@@ -591,7 +643,7 @@ class EduAgentSUTAdapter(SUTAdapter):
         self, handle: Handle, user_message: str, user_id: str, session_id: str
     ) -> TurnResult:
         runtime = handle.require_runtime()
-        self._ensure_user(runtime, user_id)
+        self._ensure_user(handle, user_id)
         raw = runtime.graph.run_turn(
             user_id=user_id,
             session_id=session_id,
@@ -698,6 +750,7 @@ class EduAgentSUTAdapter(SUTAdapter):
             seed=handle.seed,
             manifest_hash=handle.manifest_hash,
             config=handle.config,
+            backend=handle.backend,
             turns=dict(handle.turns),
             sessions=dict(handle.sessions),
             current_user=handle.current_user,
@@ -722,6 +775,7 @@ class EduAgentSUTAdapter(SUTAdapter):
         seed: int,
         manifest_hash: str | None,
         config: dict[str, Any],
+        backend: Any = None,
         turns: dict[str, tuple[str, str]] | None = None,
         sessions: dict[str, str] | None = None,
         current_user: str | None = None,
@@ -731,7 +785,7 @@ class EduAgentSUTAdapter(SUTAdapter):
         runtime = RuntimeContext.open(
             sandbox_path,
             config=config,
-            backend=None,
+            backend=backend,
             embedder=self._embedder,
             extractor=self._extractor,
             telemetry=True,
@@ -749,6 +803,9 @@ class EduAgentSUTAdapter(SUTAdapter):
             sessions=dict(sessions or {}),
             current_user=current_user,
             applied_overrides=dict(applied_overrides or {}),
+            backend=backend,
+            embedder=self._embedder,
+            extractor=self._extractor,
         )
 
     @staticmethod
@@ -760,10 +817,16 @@ class EduAgentSUTAdapter(SUTAdapter):
         )
 
     @staticmethod
-    def _ensure_user(runtime: RuntimeContext, user_id: str) -> None:
+    def _ensure_user(handle: Handle, user_id: str) -> None:
         """Cria o usuário do caso se ausente no sandbox (idempotente; sandbox
-        é área do harness — setup de caso é responsabilidade do harness)."""
-        runtime.store.ensure_user(user_id, timezone="UTC")
+        é área do harness — setup de caso é responsabilidade do harness). A
+        timezone do usuário segue a do sandbox (revisão 001-1 A4): ``None``
+        deixa a coluna sem valor pré-decidido (mesmo comportamento da API do
+        SUT, que cria usuário sem timezone)."""
+        runtime = handle.require_runtime()
+        runtime.store.ensure_user(
+            user_id, timezone=handle.config.get("timezone")
+        )
 
     @staticmethod
     def _to_turn_result(raw: SUTTurnResult) -> TurnResult:
@@ -811,13 +874,16 @@ class EduAgentSUTAdapter(SUTAdapter):
 
 
 def _swap_runtime(handle: Handle) -> None:
-    """Reabre o ``RuntimeContext`` no MESMO handle (mesma config efetiva):
-    usado por capture/load de snapshot, que fecham o escritor para copiar a
-    árvore do sandbox com consistência."""
+    """Reabre o ``RuntimeContext`` no MESMO handle (mesma config efetiva),
+    RE-INJETANDO backend/embedder/extractor guardados no handle (revisão
+    001-1 A2): usado por capture/load de snapshot, que fecham o escritor
+    para copiar a árvore do sandbox com consistência."""
     handle.runtime = RuntimeContext.open(
         handle.sandbox_path,
         config=handle.config,
-        backend=None,
+        backend=handle.backend,
+        embedder=handle.embedder,
+        extractor=handle.extractor,
         telemetry=True,
     )
 

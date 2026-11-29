@@ -192,9 +192,10 @@
       }
     },
     "lock": {
-      "uv_lock_sha256": "40c5156cec3cdcb4114c84c686ff298e4f865d9080547068c7e90713748706ff",
+      "uv_lock_sha256": "6d3fb10d157ba86f84aa09dac9478e59eeceea7b54ce13ba79b44fc850e8a945",
       "alterado_na_017": false,
-      "nota": "nenhuma dependência nova na 017; pacotes reconfiridos por importlib.metadata na data do congelamento (valores em pacotes.principais)"
+      "nota": "nenhuma dependência nova na 017; pacotes reconfiridos por importlib.metadata na data do congelamento (valores em pacotes.principais)",
+      "regenerado": "plano 08, task 001 — dependências de avaliação no grupo dev, autorização explícita do usuário (única exceção de lock); zero mudanças em dependências de runtime"
     },
     "superficie_real": {
       "extrator_default": "DoclingExtractor (wired no RuntimeContext; smoke real executado na 017)",
