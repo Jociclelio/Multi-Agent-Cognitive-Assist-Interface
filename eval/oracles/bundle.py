@@ -143,7 +143,15 @@ def smoke_offline(ambiente: AmbienteOffline) -> tuple[bool, list[str]]:
 
 
 def reproduction_success(ambientes: list[AmbienteOffline]) -> tuple[float | None, str | None]:
-    """``#ambientes que passam todos os checks / #ambientes elegíveis ensaiados``."""
+    """``#ambientes que passam todos os checks / #ambientes elegíveis ensaiados``.
+
+    Aprovação NUNCA por omissão: o controle mutante do diagnóstico DEVE ter
+    sido executado e se comportado corretamente
+    (``diagnostico_detectou_remocao is True`` — detectou a remoção do mutante
+    e não anunciou sucesso). ``None`` (controle não executado) NÃO aprova;
+    a validação de que o controle rodou em cada camada de campanha (005/006)
+    não substitui o check aqui.
+    """
     if not ambientes:
         return None, "nenhum ambiente ensaiado — reproduction_success N/A com razão"
     aprovados = 0
@@ -154,7 +162,7 @@ def reproduction_success(ambientes: list[AmbienteOffline]) -> tuple[float | None
             and ambiente.cache_bundle_declarado
             and ambiente.doctor_ok
             and smoke_ok
-            and ambiente.diagnostico_detectou_remocao is not False
+            and ambiente.diagnostico_detectou_remocao is True
         ):
             aprovados += 1
     return aprovados / len(ambientes), None

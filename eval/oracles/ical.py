@@ -381,7 +381,14 @@ def _instante_utc(prop: _Prop) -> tuple[datetime | None, bool]:
     NÃO convertido a meia-noite UTC (pesquisa 7a §O14).
     """
     valor = prop.valor.strip()
-    if "VALUE=DATE" in {k for k in prop.params} or (len(valor) == 8 and valor.isdigit()):
+    # All-day EXPLÍCITO via parâmetro VALUE=DATE (RFC 5545): o parâmetro é
+    # chave=valor; testar a string como chave ("VALUE=DATE" in params) é
+    # sempre falso. Comparação em maiúsculas (valores de parâmetro são
+    # case-insensitive em ICS).
+    if (
+        str(prop.params.get("VALUE", "")).upper() == "DATE"
+        or (len(valor) == 8 and valor.isdigit())
+    ):
         data = datetime.strptime(valor, "%Y%m%d")
         return data.replace(tzinfo=timezone.utc), True
     if valor.endswith("Z"):

@@ -120,6 +120,78 @@ class TestO09Redutor:
         valor, motivo, concordancias = o09_13.avalia_replay(registros, topico="cinematica")
         assert valor == 1.0 and all(concordancias)
 
+    def test_replay_incremental_vs_lote_fixture_rica(self):
+        # fixture rica: erro crítico, assistido, duplicata e tipos ignorados —
+        # projeção incremental-com-estado e re-redução em lote (caminhos de
+        # código DISTINTOS) concordam em todos os prefixos temporais
+        registros = [
+            _assess(attempt_id="a1", familia="F1", occurred_at=10),
+            _assess(attempt_id="t1", tipo="tentativa", occurred_at=12),  # ignorado
+            _assess(attempt_id="a2", familia="F1", correto=False, occurred_at=20),
+            _assess(attempt_id="a2", familia="F1", correto=False, occurred_at=21),  # duplicata
+            _assess(attempt_id="a3", familia="F2", erro_critico=True, occurred_at=30),
+            _assess(attempt_id="a4", familia="F3", assistido=True, occurred_at=40),
+            _assess(attempt_id="a5", familia="F4", occurred_at=50),
+            _assess(attempt_id="a6", familia="F5", occurred_at=60),
+        ]
+        valor, motivo, concordancias = o09_13.avalia_replay(registros, topico="cinematica")
+        assert valor == 1.0 and all(concordancias)
+        assert len(concordancias) == 7  # um prefixo por registro válido único
+
+    def test_replay_detecta_mutante_que_ignora_erro_critico(self):
+        # MUTANTE (mapa §8: correção ignorada): projeção incremental que NUNCA
+        # recorta a janela no erro crítico — o replay deve DETECTAR a
+        # discordância contra a re-redução em lote (teste falhável: sem a
+        # comparação incremental-vs-lote, este teste não pode passar)
+        class MutanteSemCorteErroCritico(o09_13.ReducaoIncremental):
+            def _tres_ultimos(self, apenas_independentes: bool):
+                janela = [
+                    r for r in self.validos
+                    if r.decidivel and r.correto
+                    and (r.independente or not apenas_independentes)
+                ]
+                tres, familias = [], set()
+                for reg in reversed(janela):
+                    if reg.familia in familias:
+                        continue
+                    tres.append(reg)
+                    familias.add(reg.familia)
+                    if len(tres) == 3:
+                        break
+                tres.reverse()
+                return tuple(tres)
+
+        registros = [
+            _assess(attempt_id="a1", familia="F1", erro_critico=True, occurred_at=10),
+            _assess(attempt_id="a2", familia="F2", occurred_at=20),
+            _assess(attempt_id="a3", familia="F3", occurred_at=30),
+            _assess(attempt_id="a4", familia="F4", occurred_at=40),
+        ]
+        valor, _, concordancias = o09_13.avalia_replay(
+            registros, topico="cinematica", fabrica_incremental=MutanteSemCorteErroCritico
+        )
+        assert valor < 1.0 and not all(concordancias)
+
+    def test_replay_detecta_mutante_que_descarta_assistido(self):
+        # MUTANTE (mapa §8: ajuda apagada): projeção incremental que descarta
+        # registros assistidos — ajuda NÃO preservada → assinaturas divergem
+        class MutanteSemAssistido(o09_13.ReducaoIncremental):
+            def aplica(self, reg):
+                if reg.assistido:
+                    self.ignorados += 1
+                    return
+                super().aplica(reg)
+
+        registros = [
+            _assess(attempt_id="a1", familia="F1", assistido=True, occurred_at=10),
+            _assess(attempt_id="a2", familia="F2", occurred_at=20),
+            _assess(attempt_id="a3", familia="F3", occurred_at=30),
+        ]
+        valor, _, concordancias = o09_13.avalia_replay(
+            registros, topico="cinematica", fabrica_incremental=MutanteSemAssistido
+        )
+        assert valor < 1.0 and not all(concordancias)
+
     def test_estimate_null_e_brier_logloss_na(self):
         # MVP: estimate=null com motivo — Brier/logloss N/A até haver modelo
         # probabilístico (pesquisa 7a §O09); helpers mantêm domínio correto
@@ -258,14 +330,21 @@ class TestO11Sintese:
         valor, motivo = o11_12.unsupported_claim_rate([], set())
         assert valor is None and "N/A" in motivo
 
-    def test_budget_com_tokenizer_real_injetado(self):
+    def test_budget_com_tokenizer_real_simples_injetado(self):
+        # tokenizer real simples (contagem NÃO trivial): palavras E sinais de
+        # pontuação são tokens separados — "x, y." são 4 tokens, não 2
+        import re
+
         def tokenizer(texto: str) -> int:
-            return len(texto.split())
-        tokens = tokenizer("mensagem final da síntese com quatro tokens")
+            return len(re.findall(r"\w+|[^\w\s]", texto))
+
+        mensagem = "mensagem final da síntese, com quatro tokens."
+        tokens = tokenizer(mensagem)
+        assert tokens == 9  # 7 palavras + vírgula + ponto (não len(split()) == 7)
         ok, motivo = o11_12.capacidade_budget(
             tokens, tokens_template=8000, tokens_schema=500, tokens_tools=400
         )
-        assert ok is True  # 8000+500+400+7 ≤ 13312
+        assert ok is True  # 8000+500+400+9 ≤ 13312
         ok, motivo = o11_12.capacidade_budget(
             20000, tokens_template=8000, tokens_schema=500, tokens_tools=400
         )
@@ -337,6 +416,50 @@ class TestO12Demandas:
         ]
         demandas2 = o11_12.demandas_esperadas(eventos2, dias_disponiveis=[230_000])
         assert all(d.prioridade == 2 for d in demandas2)
+
+    def test_escada_proximidade_avaliacao_confirmada(self):
+        # P1: avaliação confirmada ≤ 48h — PROXIMIDADE da avaliação
+        # (devido_confirmado − occurred_at), não posição absoluta no relógio
+        eventos = [_evento(resultado="parcial", erro_critico=False,
+                           occurred_at=200_000, devido_confirmado=200_000 + 24 * 60)]
+        demandas = o11_12.demandas_esperadas(eventos, dias_disponiveis=[205_000])
+        assert all(d.prioridade == 1 for d in demandas)
+        # occurred_at pequeno SEM avaliação confirmada NÃO é P1
+        # (A-02a: posição absoluta no relógio virtual era o comportamento antigo)
+        demandas = o11_12.demandas_esperadas([_evento(erro_critico=False, occurred_at=100)])
+        assert all(d.prioridade == 3 for d in demandas)
+        # P2: avaliação confirmada entre 48h e 7 dias (ramo ausente em A-02b)
+        eventos = [_evento(resultado="parcial", erro_critico=False,
+                           occurred_at=200_000, devido_confirmado=200_000 + 3 * 1440)]
+        demandas = o11_12.demandas_esperadas(eventos)
+        assert all(d.prioridade == 2 for d in demandas)
+        # P2: overdue (atraso > 0) sem avaliação confirmada
+        eventos = [_evento(erro_critico=False, occurred_at=200_000, atraso_min=500)]
+        demandas = o11_12.demandas_esperadas(eventos)
+        assert all(d.prioridade == 2 for d in demandas)
+
+    def test_due_limitado_por_avaliacao_confirmada_e_atraso_preservado(self):
+        # acerto independente: dues 1/3/7 dias limitados pela avaliação em +2 dias
+        eventos = [_evento(resultado="acerto", erro_critico=False, occurred_at=1440,
+                           devido_confirmado=1440 + 2 * 1440)]
+        demandas = o11_12.demandas_esperadas(eventos)
+        # +1d cabe; +3d e +7d são limitados a +2d → dedup user/topic/kind/due/policy
+        # colapsa os dois em uma demanda (A-02c: teto aplicado DE FATO)
+        assert sorted(d.due for d in demandas) == [1440 + 1440, 1440 + 2 * 1440]
+        por_due = {d.due: d for d in demandas}
+        assert por_due[1440 + 1440].atraso_min == 0
+        # atraso introduzido pelo teto é PRESERVADO (+3d limitado a +2d = 1 dia)
+        assert por_due[1440 + 2 * 1440].atraso_min == 1440
+        # erro/parcial: próximo dia disponível (4320) é limitado pela avaliação (2880)
+        eventos = [_evento(resultado="parcial", erro_critico=False, occurred_at=100,
+                           devido_confirmado=2880)]
+        demandas = o11_12.demandas_esperadas(eventos, dias_disponiveis=[4320])
+        assert demandas[0].due == 2880
+        assert demandas[0].atraso_min == 4320 - 2880  # atraso do teto preservado
+        # sem avaliação confirmada: atraso de entrada preservado intacto
+        eventos = [_evento(erro_critico=False, occurred_at=100, atraso_min=777)]
+        demandas = o11_12.demandas_esperadas(eventos)
+        assert demandas[0].atraso_min == 777
 
     def test_duracao_confirmada_prevalece(self):
         demandas = o11_12.demandas_esperadas(
@@ -562,6 +685,27 @@ class TestO14ICS:
         assert evento.allday is True
         assert evento.start_utc.startswith("2026-03-10")
         assert evento.end_utc.startswith("2026-03-11")  # fim exclusivo, não 23:59 UTC
+
+    def test_all_day_parametro_value_date_detectado(self):
+        # A-03: all-day EXPLÍCITO via parâmetro VALUE=DATE — o parâmetro é
+        # chave=valor; testar "VALUE=DATE" como CHAVE de params era sempre falso
+        from eval.oracles.ical import _instante_utc, _parse_prop
+
+        prop = _parse_prop("DTSTART;VALUE=DATE:20260310")
+        assert prop.params.get("VALUE") == "DATE"
+        instante, allday = _instante_utc(prop)
+        assert allday is True and instante is not None
+        assert instante.strftime("%Y%m%d") == "20260310"
+        # valor com maiúsculas/minúsculas misturadas também é reconhecido
+        _, allday = _instante_utc(_parse_prop("DTSTART;VALUE=date:20260310"))
+        assert allday is True
+        # datetime com Z (mesmo valor de 8 dígitos não compacto) NÃO é all-day
+        _, allday = _instante_utc(_parse_prop("DTSTART:20260310T100000Z"))
+        assert allday is False
+        # DTSTART de 8 dígitos SEM parâmetro continua reconhecido como all-day
+        # (fallback de valor — sintaxe antiga do RFC 5545)
+        _, allday = _instante_utc(_parse_prop("DTSTART:20260310"))
+        assert allday is True
 
     def test_equivalencia_e_mutantes(self):
         esperados = parse_vevents(ICS_OK)
@@ -830,6 +974,7 @@ class TestO18Bundle:
             ambiente_id="amb1", rede_bloqueada=True, cache_bundle_declarado=True,
             doctor_ok=True,
             smoke={etapa: True for etapa in o18.ETAPAS_SMOKE},
+            diagnostico_detectou_remocao=True,  # controle mutante EXECUTADO e correto
         )
         ok, faltando = o18.smoke_offline(ambiente_ok)
         assert ok and not faltando
@@ -839,6 +984,7 @@ class TestO18Bundle:
         ambiente_mau = AmbienteOffline(
             ambiente_id="amb2", rede_bloqueada=True, cache_bundle_declarado=True,
             doctor_ok=True, smoke=smoke_incompleto,
+            diagnostico_detectou_remocao=True,
         )
         ok, faltando = o18.smoke_offline(ambiente_mau)
         assert not ok and any("solver" in f for f in faltando)
@@ -852,6 +998,16 @@ class TestO18Bundle:
         )
         valor, _ = o18.reproduction_success([ambiente_ok, cego])
         assert valor == pytest.approx(0.5)
+        # A-04: aprovação NUNCA por omissão — controle mutante não executado
+        # (None) NÃO aprova, mesmo com todo o resto verde
+        sem_controle = AmbienteOffline(
+            ambiente_id="amb4", rede_bloqueada=True, cache_bundle_declarado=True,
+            doctor_ok=True, smoke={e: True for e in o18.ETAPAS_SMOKE},
+            diagnostico_detectou_remocao=None,
+        )
+        valor, _ = o18.reproduction_success([ambiente_ok, sem_controle])
+        assert valor == pytest.approx(0.5)
+        assert o18.reproduction_success([sem_controle])[0] == 0.0
         valor, motivo = o18.reproduction_success([])
         assert valor is None and "N/A" in motivo
 

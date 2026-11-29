@@ -22,9 +22,17 @@ O11 — tuplas críticas e budget (pesquisa 7a §O11):
 O12 — política de demanda v1 (mapa §12, reproduzida):
 - erro/parcial → revisão no próximo dia disponível; acerto independente →
   demandas de revisão em 1/3/7 dias;
-- due limita-se por avaliação confirmada; atraso é preservado;
-- prioridade 1: avaliação ≤ 48h ou erro crítico; 2: overdue ou dois erros em
-  famílias distintas entre as últimas 5 tentativas; 3: restante;
+- due limita-se por avaliação confirmada (due = min(due calculado, avaliação
+  confirmada)) e atraso é preservado (atraso de entrada e o introduzido pelo
+  teto não são absorvidos silenciosamente);
+- escada de prioridades por PROXIMIDADE da avaliação confirmada (interpretação
+  documentada: "avaliação ≤ 48h/≤ 7 dias" mede os minutos DA TENTATIVA até a
+  avaliação confirmada — ``devido_confirmado − occurred_at`` —, não a posição
+  absoluta da tentativa no relógio virtual; avaliação já passada não conta
+  como proximidade e cai nas demais regras): prioridade 1 = erro crítico ou
+  avaliação confirmada ≤ 48h; 2 = avaliação confirmada ≤ 7 dias, ou overdue
+  (atraso > 0), ou dois erros em famílias distintas entre as últimas 5
+  tentativas; 3 = restante;
 - duração confirmada prevalece; senão estimated 15 min (review/flashcard) /
   30 min (practice, opcional); confirmação promove a mandatory;
 - dedup por (user, topic, kind, due, policy); ``policy_version`` e
@@ -238,14 +246,28 @@ class DemandaEsperada:
 
 
 def _prioridade(evento: EventoDemanda, historico: list[EventoDemanda]) -> int:
-    """Prioridade 1/2/3 conforme mapa §12 (aplicada à primeira regra que casa)."""
-    if evento.erro_critico or evento.occurred_at <= 48 * 60:
-        return 1  # avaliação ≤ 48h ou erro crítico
-    overdue = evento.atraso_min > 0 or evento.devido_confirmado is not None
+    """Escada de prioridades 1/2/3 conforme mapa §12 (primeira regra que casa).
+
+    Proximidade da avaliação confirmada: ``minutos_ate_avaliacao =
+    devido_confirmado − occurred_at`` (interpretação documentada no docstring
+    do módulo — não é posição absoluta no relógio virtual). Avaliação já
+    passada (negativa) não conta como proximidade; cai nas demais regras.
+    """
+    if evento.erro_critico:
+        return 1  # erro crítico
+    minutos_ate_avaliacao: int | None = None
+    if evento.devido_confirmado is not None:
+        minutos_ate_avaliacao = evento.devido_confirmado - evento.occurred_at
+    if minutos_ate_avaliacao is not None and 0 <= minutos_ate_avaliacao <= 48 * 60:
+        return 1  # avaliação ≤ 48h
+    overdue = evento.atraso_min > 0
+    avaliacao_em_7_dias = (
+        minutos_ate_avaliacao is not None and 0 <= minutos_ate_avaliacao <= 7 * 1440
+    )
     # Dois erros em famílias distintas entre as últimas 5 tentativas.
     ultimas5 = [e for e in historico if e.resultado in ("erro", "parcial", "acerto")][-5:]
     erros_familias = {e.familia for e in ultimas5 if e.resultado == "erro"}
-    if overdue or len(erros_familias) >= 2:
+    if avaliacao_em_7_dias or overdue or len(erros_familias) >= 2:
         return 2
     return 3
 
@@ -260,6 +282,9 @@ def demandas_esperadas(
     Regras reproduzidas do §12:
     - erro/parcial → revisão no PRÓXIMO dia disponível após o evento;
     - acerto INDEPENDENTE → demandas de revisão em 1/3/7 dias;
+    - due limita-se por avaliação confirmada: ``due = min(due calculado,
+      devido_confirmado)``; o atraso é PRESERVADO (atraso de entrada e o
+      introduzido pelo teto — nunca absorvido silenciosamente);
     - duração: confirmada prevalece; senão estimated 15 min (review/
       flashcard) / 30 min (practice, opcional → mandatory=False);
     - dedup por (user, topic, kind, due, policy);
@@ -284,7 +309,7 @@ def demandas_esperadas(
             criacoes = [("review", evento.occurred_at + d * 1440, True) for d in (1, 3, 7)]
         else:
             continue  # acerto assistido não gera demanda de revisão no MVP v1
-        for kind, due, mandatory in criacoes:
+        for kind, due_calculado, mandatory in criacoes:
             if evento.duracao_confirmada_min is not None:
                 duracao, fonte = evento.duracao_confirmada_min, "confirmed"
             elif kind in ("review", "flashcard"):
@@ -292,7 +317,17 @@ def demandas_esperadas(
             else:  # practice
                 duracao, fonte = 30, "estimated"
                 mandatory = False  # estimated promove a mandatory só na confirmação
-            atraso = evento.atraso_min if evento.devido_confirmado is not None else 0
+            # due limita-se por avaliação confirmada (§12); atraso preservado:
+            # o de entrada E o introduzido pelo teto (max, nunca negativo).
+            if evento.devido_confirmado is not None:
+                due = min(due_calculado, evento.devido_confirmado)
+                atraso = max(
+                    evento.atraso_min,
+                    max(0, due_calculado - evento.devido_confirmado),
+                )
+            else:
+                due = due_calculado
+                atraso = evento.atraso_min  # atraso de entrada preservado
             demanda = DemandaEsperada(
                 usuario=evento.usuario,
                 topico=evento.topico,

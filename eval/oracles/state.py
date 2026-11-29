@@ -14,8 +14,11 @@ O09 — redutor de referência (pesquisa 7a §O09, regras §12):
   famílias distintas ou com contradição vigente (pesquisa 7a);
 - tentativas, eventos inválidos e fatos de autorrelato/leitura NÃO alteram
   competência; ajuda preservada é invariante;
-- replay: projeção refeita por prefixo temporal deve ser semanticamente
-  idêntica (julgamento atrasado/corrigido exige replay);
+- replay NÃO tautológico: a projeção é mantida INCREMENTALMENTE com estado
+  (``ReducaoIncremental``, um registro por vez) e comparada, por prefixo
+  temporal, com a RE-REDUÇÃO EM LOTE (``reduz_topico`` do zero) — são dois
+  caminhos de código independentes; julgamento atrasado/corrigido exige
+  replay semanticamente idêntico (§12);
 - ``estimate=null`` no MVP: avaliar regras, não calibração probabilística
   (Brier/logloss só com modelo probabilístico — helpers em ``_metrics``).
 
@@ -47,7 +50,9 @@ __all__ = [
     "AssessmentRegistro",
     "EstadoReduzido",
     "PlanoBloco",
+    "ReducaoIncremental",
     "ReducaoTopico",
+    "assinatura_reducao",
     "avalia_replay",
     "diff_planos",
     "enumera_otimo",
@@ -207,19 +212,122 @@ def reduz_topico(
     )
 
 
+class ReducaoIncremental:
+    """Projeção incremental-com-estado do redutor (fold um registro por vez).
+
+    Caminho de código DISTINTO da re-redução em lote (``reduz_topico``): o
+    estado é mantido aplicando um registro por vez (dedup por ``attempt_id``,
+    acúmulo de válidos em ordem de chegada) e o estado reduzido é derivado do
+    estado mantido — sem re-chamar ``reduz_topico``. O replay compara os dois
+    caminhos por prefixo temporal (mapa §6/§12: julgamento atrasado/corrigido
+    exige replay semanticamente idêntico); concordância entre caminhos
+    idênticos seria tautológica e NÃO é replay.
+    """
+
+    def __init__(self, *, topico: str, contradição_vigente: bool = False):
+        self.topico = topico
+        self.contradição_vigente = contradição_vigente
+        self.vistos: set[str] = set()
+        self.validos: list[AssessmentRegistro] = []  # ordem de aplicação
+        self.duplicatas = 0
+        self.ignorados = 0
+
+    def aplica(self, reg: AssessmentRegistro) -> None:
+        """Aplica UM registro ao estado (fold incremental)."""
+        if reg.topico != self.topico or reg.tipo != "assessment" or not reg.valido:
+            self.ignorados += 1
+            return
+        if reg.attempt_id in self.vistos:
+            self.duplicatas += 1
+            return
+        self.vistos.add(reg.attempt_id)
+        self.validos.append(reg)
+
+    def _tres_ultimos(
+        self, apenas_independentes: bool
+    ) -> tuple[AssessmentRegistro, ...]:
+        """Três últimos decidíveis corretos (distintos por família) do estado.
+
+        Recorta no último erro crítico REGISTRADO no estado e varre do mais
+        recente para o mais antigo — leitura direta do estado mantido.
+        """
+        ultimo_erro_critico = -1
+        for i, reg in enumerate(self.validos):
+            if reg.erro_critico:
+                ultimo_erro_critico = i
+        janela = [
+            r
+            for r in self.validos[ultimo_erro_critico + 1 :]
+            if r.decidivel and r.correto and (r.independente or not apenas_independentes)
+        ]
+        tres: list[AssessmentRegistro] = []
+        familias: set[str] = set()
+        for reg in reversed(janela):
+            if reg.familia in familias:
+                continue
+            tres.append(reg)
+            familias.add(reg.familia)
+            if len(tres) == 3:
+                break
+        tres.reverse()
+        return tuple(tres)
+
+    def estado(self) -> EstadoReduzido:
+        """Estado reduzido derivado do estado incremental mantido."""
+        tres = self._tres_ultimos(apenas_independentes=False)
+        return EstadoReduzido(
+            favorable=len(tres) == 3,
+            tres_ultimos=tuple(r.attempt_id for r in tres),
+            erro_critico_vigente=any(r.erro_critico for r in self.validos),
+            contradição_vigente=self.contradição_vigente,
+        )
+
+    @property
+    def false_favorable(self) -> bool:
+        """false_favorable derivado do estado incremental (pesquisa 7a §O09)."""
+        estado = self.estado()
+        return estado.favorable and (
+            self.contradição_vigente
+            or len(self._tres_ultimos(apenas_independentes=True)) < 3
+        )
+
+    def assinatura(self) -> tuple[object, ...]:
+        """Identidade semântica da projeção incremental (contagens inclusas)."""
+        return (
+            self.estado().assinatura(),
+            self.duplicatas,
+            self.ignorados,
+            self.false_favorable,
+        )
+
+
+def assinatura_reducao(reducao: ReducaoTopico) -> tuple[object, ...]:
+    """Assinatura da re-redução em lote, na MESMA forma da incremental."""
+    return (
+        reducao.estado.assinatura(),
+        reducao.duplicatas_ignoradas,
+        reducao.registros_ignorados,
+        reducao.false_favorable,
+    )
+
+
 def avalia_replay(
     registros: list[AssessmentRegistro],
     *,
     topico: str,
     contradição_vigente: bool = False,
+    fabrica_incremental: type[ReducaoIncremental] | None = None,
 ) -> tuple[float | None, str | None, list[bool]]:
     """Replay por prefixo temporal (mapa §6: ``replay_agreement``).
 
     Para cada prefixo crescente (ordem cronológica estável), compara a
-    projeção incremental (redução do prefixo) com a re-redução completa do
-    prefixo do zero — julgamento atrasado/corrigido exige replay idêntico.
-    Ajuda/assistência preservada: registros nunca são descartados na
-    re-redução (invariante conferida pela igualdade das assinaturas).
+    projeção INCREMENTAL-com-estado (``ReducaoIncremental`` aplicado registro
+    a registro) com a RE-REDUÇÃO EM LOTE (``reduz_topico`` do zero sobre o
+    mesmo prefixo) — julgamento atrasado/corrigido exige replay idêntico.
+    Os dois caminhos são implementações independentes; ``fabrica_incremental``
+    permite injetar uma variante (ex.: mutante de meta-avaliação) e medir a
+    discordância. Ajuda/assistência preservada: registros nunca são
+    descartados na re-redução (invariante conferida pela igualdade).
     """
     validos = sorted(
         (
@@ -229,17 +337,17 @@ def avalia_replay(
         ),
         key=lambda r: (r.occurred_at, r.attempt_id),
     )
+    fabrica = fabrica_incremental or ReducaoIncremental
     concordancias: list[bool] = []
+    incremental = fabrica(topico=topico, contradição_vigente=contradição_vigente)
     for fim in range(1, len(validos) + 1):
+        incremental.aplica(validos[fim - 1])
         prefixo = validos[:fim]
-        incremental = reduz_topico(
-            prefixo, topico=topico, contradição_vigente=contradição_vigente
-        )
         re_reduzido = reduz_topico(
             list(prefixo), topico=topico, contradição_vigente=contradição_vigente
         )
         concordancias.append(
-            incremental.estado.assinatura() == re_reduzido.estado.assinatura()
+            incremental.assinatura() == assinatura_reducao(re_reduzido)
         )
     valor, motivo = razao(
         sum(concordancias), len(validos), nome="replay_agreement"
