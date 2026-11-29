@@ -45,13 +45,13 @@ Restrições: execução restrita ao split `development`; `eduagent/` INTOCADO; 
 4/10 — A execução do piloto em si foi direta (harness da task 008 sólido: cadeia validate → oracle-controls → pilot verde na primeira tentativa, sem bugs de integração a corrigir além de rotulagem). A dificuldade real foi de honestidade de rotulagem: o SUT real estava indisponível por quatro vias independentes (container ausente, endpoint sem listener, GPU sem memória, entries do llama-swap incompatíveis com o runtime pinado), o que torna TODA medição do piloto inapta para orçamento — o risco não era técnico, mas evitar que um relatório "passed" de MockLLM fosse lido como base aprovável de orçamento; o bloco `orcamento` explícito no relatório e a pendência humana registrada cobrem isso. Dificuldade limitada porque a decisão dura (aprovação/freeze) ficou deliberadamente fora do ciclo.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega `35bea3d` + correção `6ceb6fe`; registro revisado `2cb7f3e` (base `675c803`)
+- Avaliações: GLM-5.3-Flash (sd2): 8/10 (corrigir menor); GPT-6 Luna (openai): 8/10 (corrigir) — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only, testes usam tmp dirs).
+- Nota final: 8/10 — impedimento ambiental verificado independentemente (endpoint sem listener, imagem ausente, GPU ocupada, entries incompatíveis com runtime pinado); rotulagem honesta (`aprovacao_humana: PENDENTE`, `aprovavel_como_mediacao_de_orcamento: false`), questões abertas INCONCLUSIVAS com evidência, freeze não executado, 010 intocada, 462 passed em tests/eval/; desconto por A1/A2 de higiene
+- Parecer: convergência dos revisores: A1 (glm, médio) `eval/runs/pilot-development/{traces,resources}/` contêm 40 arquivos órfãos da primeira tentativa (a limpeza `6ceb6fe` removeu apenas os 20 ledgers; declaração de coerência vale só para ledger/) — nenhum consumo do pipeline afetado (`ler_records` lê só records; release não faz glob de traces/resources), mas auditoria por agregação contaria duas gerações; A2 (ambos, baixo/médio) prosa do registro cita `horas_exec = 0,00125 h` (primeira tentativa) vs. artefato commitado `0,000988 h` (soma dos active_s da execução final: 3,5566 s) — correção de 1 linha. GPT-6 Luna confirmou 20/20 runs completas, questões inconclusivas honestas e pendências humanas explícitas.
+- Decisão: corrigir — subtask 009-1 de higiene: estender a limpeza aos 40 órfãos (ou rotulá-los como históricos) e corrigir o valor de horas_exec na prosa. Pendências humanas (aprovação de orçamento; reexecução do piloto com Bonsai 2 admitido; só então freeze) permanecem EXPLÍCITAS e não são decididas neste ciclo
+- Reversão: não se aplica
+- Próximo passo: executar 009-1; após fechamento, ciclo para antes da 010 (aprovação humana) — 011 avalia consolidação do existente
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
