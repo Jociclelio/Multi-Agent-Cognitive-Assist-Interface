@@ -37,13 +37,13 @@ Restrições: relatórios `07a`/`07b` e documentos das etapas 1–6 INTOCADOS; e
 2/10 — Conferência mecânica e direta: o estado já estava conforme (deduplicação da consolidada e registros de reuso feitos na pesquisa/etapa 7). O único ponto que exigiu cuidado foi interpretar a duplicata `zheng2023judge` entre os dois `.bib` de pesquisa: mantê-la em `references_robustez.bib` é correto (registro de consulta da frente 07b, relatório intocado), a deduplicação exigida é apenas na consolidada — risco apontado na dificuldade esperada (confundir duplicata de chave com obra distinta) não se materializou.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega — não se aplica (sem artefatos); registro revisado `9f2eff2` (base `a40d3c7`)
+- Avaliações: GLM-5.3-Flash (sd2): 9/10; GPT-6 Luna (openai): 9/10 — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only sobre fluxo documental).
+- Nota final: 9/10 — estado bibliográfico confirmado independentemente pelos dois revisores (cobertura de citações, deduplicação da consolidada, unicidade case-sensitive, verificador passed); desconto por A1 (imprecisão narrativa no registro)
+- Parecer: GLM-5.3-Flash (aprovada, 9/10): A1 (baixo, registro) narrativa diz "fonte 16" mas 07b:315 numera `zheng2023judge` como fonte 15 — imprecisão apenas narrativa, sem efeito em artefatos; interpretação do executor sobre a entrada permanecer em `references_robustez.bib` validada como correta (removê-la quebraria a trilha do 07b, cuja bibliografia combinada declarada em 07b:318 inclui `robustez`). GPT-6 Luna (aprovada, 9/10): sem achados; C1–C3 verificadas, mesma interpretação da ocorrência em `references_robustez.bib`. Divergência essencial: nenhuma; ambos recomendam fechar.
+- Decisão: fechar — todos os critérios comprovados; entrega vazia legítima (estado já conforme); A1 a ser absorvido numa próxima escrita de task, sem novo ciclo de correção
+- Reversão: não se aplica — sem artefatos
+- Próximo passo: liberada a task 003 (validar as seis correções exigidas em etapas anteriores)
 
 Plano: [plan.md](../../plans/07-metodologias-de-testagem/plan.md)
