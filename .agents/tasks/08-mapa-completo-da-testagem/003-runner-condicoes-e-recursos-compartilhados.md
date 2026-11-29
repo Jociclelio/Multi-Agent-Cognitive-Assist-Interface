@@ -42,13 +42,13 @@ Restrições: `eduagent/` INTOCADO (condições via adapter da task 001); mapa �
 6/10 — O desenho do runner em si foi direto, mas três pontos exigiram cuidado: (1) descobrir que o `RuntimeContext` reaberto por capture/load/restart perdia o relógio virtual injetado (corrigido com re-injeção no adapter, estendendo o padrão da revisão 001-1 A2); (2) respeitar a forma `{value, reason}` dos contadores do SUT (§12: desconhecido ≠ 0) na acumulação de tokens e na imposição de orçamento via spans; (3) tornar os testes de watchdog/budget determinísticos sem dormir (vencimento forçado por alternância controlada de `Watchdog.expired` e margem negativa só de teste). O digest do snapshot base varia entre runners independentes (carimbo do sandbox fresco) — a garantia do §5 é a identidade DENTRO da comparação, documentada no teste.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega `a51da05`; registro revisado `0c7bb18` (base `227a593`)
+- Avaliações: GLM-5.3-Flash (sd2): 7,5/10 (requer correções); GPT-6 Luna (openai): 9/10 (aprovada) — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only, testes usam tmp dirs).
+- Nota final: 8/10 — condições/SA equivalente/counterbalancing/seeds/RNGs/state reset/cache policy/relógio virtual+watchdog/overshoot implementados e testados (118 em tests/eval/; raiz 752 passed sem regressão); desconto por A1 (orçamentos temporais não chegam ao SUT)
+- Parecer: divergência resolvida pela evidência: GLM-5.3-Flash (A1, médio, reproduzido — `grep to_config` só definição; `config/default.yaml` com `active_deadline_s: 900` vs. ensaio §5 120s/90s/10s; watchdog consultado só entre passos, sem mecanismo de encerramento) mostra que "orçamentos de turno/solver implementados como ENSAIO" vale só como metadata — teto comum de tempo débil no instrumento primário de comparação; GPT-6 Luna (sem achados) validou C1/C2/C3 pelo lado funcional (equivalência SA, ablações inertes honestas, seeds/RNGs/state reset, overshoot, falha harness≠SUT). Achados adicionais do glm: A2 (baixo) `sandbox_timezone` do Runner parâmetro morto; A3 (baixo) RNG "shuffle" nominal não consumido por `counterbalanced_order` (docstring divergente da prática; reprodutibilidade intacta).
+- Decisão: corrigir — subtask 003-1: (A1) injetar `Budgets.to_config()` na config do `initialize` (ou, se injeção adiada deliberadamente, declarar `turno_ativo/geracao/solver` como knobs pendentes do runner com a mesma transparência das ablações — sem afirmar "implementado"); (A2) remover ou repassar `sandbox_timezone` com teste; (A3) consumir o RNG derivado de shuffle ou remover de `RNG_PURPOSES` e documentar a fonte da seed.
+- Reversão: não se aplica — entrega preservada
+- Próximo passo: executar 003-1; task 004 liberada após resolução da família 003
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
