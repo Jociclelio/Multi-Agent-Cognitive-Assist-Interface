@@ -43,13 +43,13 @@ Restrições: mapa §3/§4/§12.1 como fonte; schemas estritos (sem campos solto
 5/10 — A mecânica era clara (schemas, auditor, captura), e as armadilhas foram as previstas: a tentação de inventar sub-estruturas de campo para o `GoldRecord` foi contida listando campo a campo o §3.2 com `additionalProperties: false`; a regra de "ausência ≠ array vazio" exigiu `minItems` em todo array do ouro; e a calibragem do auditor (o que é duplicata determinística por hash versus candidato de similaridade que exige revisão humana sem limiar universal) demandou cuidado para não criar gate inventado. A captura foi facilitada por o plano 06 já ter entregado os conjuntos em formato consumível — nenhum conjunto precisou ser reconstruído; o trabalho real foi registrar honestamente as ausências (consultas/tentativas/trajetórias/falhas em zero) com as justificativas herdadas da D4+E1. Risco de vazamento silencioso mitigado com teste dedicado de violação de split por componente.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega `9a1c6a6` (33 arquivos, +4101); registro revisado `3675860` (base `463c431`)
+- Avaliações: GLM-5.3-Flash (sd2): 9/10 (aprovada); GPT-6 Luna (openai): 7/10 (requer correções) — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only, testes usam tmp dirs).
+- Nota final: 8/10 — schemas genuinamente estritos com regras semânticas do §3.4 testadas, auditor union-find correto nos casos cobertos, captura reutilizou o plano 06 com fontes registradas, ausências declaradas como ausências; desconto pelos achados no auditor/schemas abaixo
+- Parecer: divergência de impacto resolvida pelo master: GLM-5.3-Flash classificou `derived_from` pendente como baixo (manifesto JÁ registra as 6 arestas `derived_from_sem_no` com nota "revisar registro" — não é omissão silenciosa; casos de borda são intencionalmente independentes) e a 7ª falha da suíte como a flacidez `test_rlimit_applied_to_subprocess` declarada pelo executor (reproduzida sob carga, passa isolada; 715+7=722 consistente) — GPT-6 Luna (A2) não atribuiu as falhas à entrega. Achados que motivam a correção: glm-G1 (baixo→incluir) `metric-record.schema.json:56` promete verificação de `missing_reason` para `eligible=false` que `_semantic_checks` não implementa (probe confirmou aceitação sem razão); glm-G2/luna-A1 (baixo/alto) `capture.py:243` gera `derived_from` pendente para os 6 itens de borda (ruído) e `audit.py:86-99` não conecta nem sinaliza aresta com pai ausente no union-find, sem cobertura de teste. Luna também validou C1 (81 passed), determinismo de clusters e adjudicação obrigatória.
+- Decisão: corrigir — subtask 002-1 delimitada: (1) captura só emite `derived_from` quando o pai existe no grafo; (2) auditor trata aresta residual com pai ausente como violação registrada (com teste); (3) `_semantic_checks` passa a exigir `missing_reason` quando `eligible=false` (fixture negativa). A2 da luna (relato de suíte) resolvida pela reprodução do glm: flacidez de ambiente já registrada, sem mudança de registro necessária.
+- Reversão: não se aplica — entrega preservada
+- Próximo passo: executar 002-1; task 003 liberada após resolução da família 002
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
