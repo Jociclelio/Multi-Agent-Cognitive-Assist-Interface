@@ -17,8 +17,12 @@
 }
 
 \usepackage{natbib} % to cite references by surname and year
+\makeatletter
+\let\cite\citep % citações parentéticas no corpo (autor-ano entre parênteses; \citeonline segue disponível para forma textual)
+\makeatother
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{enumitem}
 \usepackage{titlesec}
 \usepackage{fancyhdr}
@@ -100,7 +104,7 @@ Os \textbf{procedimentos de avaliação} foram definidos na Fase 2, no mapa da e
 
 Os \textbf{baselines considerados} no desenho são a condição multiagente completa (\code{MA_FULL}) contra um agente único equivalente (\code{SA_EQUIVALENT}, com o mesmo modelo, dados e ferramentas) e as ablações \code{MA_NO_LONG_MEMORY}, \code{MA_NO_COMPACTION}, \code{MA_ALL_SKILLS} e \code{MA_REDUCED_SKILL}. Essas condições foram especificadas, porém \textbf{não foram executadas}: o \textit{harness} comparativo da etapa 8 não foi implementado e a campanha comparativa está fora do escopo desta entrega, que não reporta, portanto, nenhum resultado comparativo entre condições.
 
-As \textbf{condições de execução reais} seguem o \code{manifest.json} congelado: modelo de linguagem Bonsai 2 27B (quantização PTQ1\_0, 1,75 bpw; SHA-256 \code{53107f...ee3}) em modo \textit{non-thinking} (sampling $0{,}7/0{,}8/20/\mathrm{min\_p}{=}0$, presence $1{,}5$), admitido pelo gate G1--G8 da Fase 3 \cite{bonsai2}; \textit{embedder} denso BGE-M3 com revisão pinada \cite{m3}; extração documental pelo Docling 2.141.0 \cite{docling}; solver CP-SAT do OR-Tools 9.15.6755 \cite{google2024cpsat}; persistência SQLite 3.53.1 em WAL \cite{sqlitewal}; Python 3.12.13, com dependências fixadas por \code{uv.lock}. A execução ocorreu em hardware local registrado no relatório de testes do MVP (\code{eval/relatorio-testes-mvp.md}, §2; Intel i5-9400F, 32 GiB; GPU RTX 3060), sem rede externa --- o conector de busca permanece \code{CONNECTOR\_DISABLED} por decisão registrada --- e com \code{timezone: null} (operação em UTC, pendente de confirmação explícita).
+As \textbf{condições de execução reais} seguem o \code{manifest.json} congelado: modelo de linguagem Bonsai 2 27B (quantização PTQ1\_0, 1,75 bpw; SHA-256 \code{53107f...ee3}) em modo \textit{non-thinking} (sampling $0{,}7/0{,}8/20/\mathrm{min\_p}{=}0$, presence $1{,}5$), admitido pelo gate G1--G8 da Fase 3 \cite{bonsai2}; \textit{embedder} denso BGE-M3 com revisão pinada \cite{m3}; extração documental pelo Docling 2.141.0 \cite{docling}; solver CP-SAT do OR-Tools 9.15.6755 \cite{google2024cpsat}; persistência SQLite 3.53.1 em WAL \cite{sqlitewal}; Python 3.12.13, com dependências fixadas por \code{uv.lock}. A execução ocorreu em hardware local registrado no relatório de testes do MVP (\code{eval/relatorio-testes-mvp.md}, §2; Intel i5-9400F, 32 GiB; GPU RTX 3060), sem rede externa --- o conector de busca permanece \code{CONNECTOR\_DISABLED} por decisão registrada --- e com \texttt{timezone: null} (operação em UTC, pendente de confirmação explícita).
 
 Três \textbf{cenários de teste} foram efetivamente executados e fundamentam a Seção~\ref{sec:resultados}: (i) a bateria determinística de agenda sobre 100 instâncias sintéticas com viabilidade e ótimo conhecidos por construção, mais 6 casos de borda estrutural; (ii) o ensaio longitudinal \textit{offline} protocolado em 16 passos (do \textit{setup} à auditoria de traces), incluindo recuperação de \textit{crash} por SIGKILL, \textit{checkpoint}, \textit{backup/restore} e gates de confirmação humana; e (iii) a suíte de testes automatizados \code{pytest} da raiz do repositório, que cobre contratos, gates de rota e invariantes de efeitos. A admissão do modelo pelo gate G1--G8 é precondition herdada da Fase 3 e não é recontabilizada como resultado desta fase.
 
@@ -144,16 +148,30 @@ f10-janelas-esparsas (test) & 10 & 10 & 0 \\
 \end{tabular}
 \end{table}
 
-A taxa de concordância esperado $\times$ observado é \textbf{100/100 (1,0)} sobre os casos efetivamente executados, com a regra: viável por construção implica status \code{OPTIMAL}/\code{FEASIBLE} sem demandas não alocadas; inviável implica \code{INFEASIBLE}. Nas 10 instâncias \code{f05-demanda-total} (ótimo por construção) o \textit{makespan} observado igualou o mínimo registrado (ex.: 5100 e 5760 min). A latência por caso (solver $+$ verificador) ficou entre 17,6 ms e 1010,2 ms, com média de 170,1 ms; a reexecução de confirmação, com driver inalterado, reproduziu 100/100 e os mesmos valores-chave, com latências de 14,3 ms a 1133,3 ms (média 166,4 ms) --- variação esperada de medidas observadas (evidência: \code{eval/RESULTADOS-FASE4.md}, §1.1).
+A taxa de concordância esperado $\times$ observado é \textbf{100/100 (1,0)} sobre os casos efetivamente executados, com a regra: viável por construção implica status \code{OPTIMAL}/\code{FEASIBLE} sem demandas não alocadas; inviável implica \code{INFEASIBLE}. Nas 10 instâncias \code{f05-demanda-total} (ótimo por construção) o \textit{makespan} observado igualou o mínimo registrado (ex.: 5100 e 5760 min). A latência por caso (solver $+$ verificador) ficou entre 17,6 ms e 1010,2 ms, com média de 170,1 ms; a reexecução de confirmação, com driver inalterado, reproduziu 100/100 e os mesmos valores-chave, com latências de 14,3 ms a 1133,3 ms (média 166,4 ms) --- variação esperada de medidas observadas (evidência: \code{eval/RESULTADOS-FASE4.md}, §1.1). A Figura~\ref{fig:bateria-latencia} mostra a distribuição de latência da execução de confirmação por família: as famílias com mais demandas (\code{f04} e \code{f05}, 35--51 demandas por caso) dominam a cauda, enquanto a família inviável (\code{f08}) é rejeitada rapidamente pela propagação de conflito do solver.
 
-Em observação secundária, sob mapeamento atividade$\to$demanda única (blocos contíguos, sem intercalação de \textit{chunks}), 96/100 casos retornaram \code{INFEASIBLE} e 4/100 \code{OPTIMAL}, com os mesmos IDs nas duas execuções. A divergência é semântica e esperada: o oráculo do conjunto é preemptivo em \textit{chunks} de 30 min, enquanto o solver do sistema coloca blocos contíguos; o número quantifica o vão entre os dois modelos de colocação --- resultado observado, não defeito de execução.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figuras/bateria-latencia.pdf}
+\caption{Bateria de agenda (execução de confirmação, driver inalterado) --- distribuição de latência por caso no modo emulado, por família do conjunto sintético (evidência: \code{eval/RESULTADOS-FASE4.md}, §1.1; gráfico gerado por \code{eval/gerar\_figuras\_fase4.py} a partir do JSON de evidência).}
+\label{fig:bateria-latencia}
+\end{figure}
 
-Dos 6 casos de borda estrutural, 4 concordaram com a especificação estrutural: prazo em meio-\textit{slot} (\code{OPTIMAL}, fim máximo 600 min); duração não múltipla do \textit{slot} (reserva integral de 30 min, minutos nunca reduzidos); ciclo de dependências (rejeição tipada \code{SCHEMA_INVALID}, nunca plano aprovado); e prazo na borda com demanda exata (único cronograma possível alocado). Os 2 restantes registraram ausências parciais declaradas: o mecanismo \textit{incumbent-UNKNOWN} não é aceito como entrada do solver (a instância base e uma sonda de orçamento mínimo retornaram \code{OPTIMAL}; degradação com provas parciais não exercitada) e a transição DST não é exercitada com \code{timezone: null} (viabilidade observada em UTC) --- evidência: \code{eval/RESULTADOS-FASE4.md}, §1.1.
+Em observação secundária, sob mapeamento atividade$\to$demanda única (blocos contíguos, sem intercalação de \textit{chunks}), 96/100 casos retornaram \code{INFEASIBLE} e 4/100 \code{OPTIMAL}, com os mesmos IDs nas duas execuções. A divergência é semântica e esperada: o oráculo do conjunto é preemptivo em \textit{chunks} de 30 min, enquanto o solver do sistema coloca blocos contíguos; o número quantifica o vão entre os dois modelos de colocação --- resultado observado, não defeito de execução. A Figura~\ref{fig:bateria-modos} contrasta os dois modos sobre o mesmo conjunto e o mesmo solver.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figuras/bateria-modos.pdf}
+\caption{Bateria de agenda --- concordância por modo de mapeamento sobre os mesmos 100 casos e o mesmo solver CP-SAT: 100/100 no modo emulado (isomórfico ao oráculo EDF) contra 4/100 no modo contíguo (evidência: \code{eval/RESULTADOS-FASE4.md}, §1.1; gráfico gerado por \code{eval/gerar\_figuras\_fase4.py}).}
+\label{fig:bateria-modos}
+\end{figure}
+
+Dos 6 casos de borda estrutural, 4 concordaram com a especificação estrutural: prazo em meio-\textit{slot} (\code{OPTIMAL}, fim máximo 600 min); duração não múltipla do \textit{slot} (reserva integral de 30 min, minutos nunca reduzidos); ciclo de dependências (rejeição tipada \code{SCHEMA_INVALID}, nunca plano aprovado); e prazo na borda com demanda exata (único cronograma possível alocado). Os 2 restantes registraram ausências parciais declaradas: o mecanismo \textit{incumbent-UNKNOWN} não é aceito como entrada do solver (a instância base e uma sonda de orçamento mínimo retornaram \code{OPTIMAL}; degradação com provas parciais não exercitada) e a transição DST não é exercitada com \texttt{timezone: null} (viabilidade observada em UTC) --- evidência: \code{eval/RESULTADOS-FASE4.md}, §1.1.
 
 \subsection{Ensaio longitudinal \textit{offline}}
 \label{sec:res-ensaio}
 
-O ensaio (\code{eval/ensaio_longitudinal.py}; relatório \code{eval/relatorio-testes-mvp.md}) executa um protocolo mecanizado de 16 passos (0--15) sobre o sistema real --- Bonsai 2, BGE-M3 e Docling reais, sem rede externa. O estatuto do documento original é preservado: é evidência de \textbf{aceite funcional}, não medição de qualidade. A Tabela~\ref{tab:ensaio} sintetiza o resultado observado por passo; as correções motivadas pelo ensaio (7 achados corrigidos) e os impedimentos registrados (OCR seletivo, 0 citações, comparativo \textit{thinking} não executado, \code{timezone: null}) valem como registrados no documento original (\code{eval/relatorio-testes-mvp.md}, §2.1--2.2).
+O ensaio (\code{eval/ensaio_longitudinal.py}; relatório \code{eval/relatorio-testes-mvp.md}) executa um protocolo mecanizado de 16 passos (0--15) sobre o sistema real --- Bonsai 2, BGE-M3 e Docling reais, sem rede externa. O estatuto do documento original é preservado: é evidência de \textbf{aceite funcional}, não medição de qualidade. A Tabela~\ref{tab:ensaio} sintetiza o resultado observado por passo; as correções motivadas pelo ensaio (7 achados corrigidos) e os impedimentos registrados (OCR seletivo, 0 citações, comparativo \textit{thinking} não executado, \texttt{timezone: null}) valem como registrados no documento original (\code{eval/relatorio-testes-mvp.md}, §2.1--2.2). Ausência declarada: as evidências de \textit{trace} por passo (spans, contagens de \textit{tokens} e tempo por agente) da execução original foram mantidas em diretório temporário não versionado e não sobreviveram à sessão; métricas de interação, \textit{tokens} e latência por passo/agente não são, portanto, reportáveis nesta entrega --- o template as sugere, e a coleta sistemática dessas métricas é parte do \textit{harness} não implementado do plano 08.
 
 \begin{table}[htbp]
 \centering\scriptsize
@@ -163,7 +181,7 @@ O ensaio (\code{eval/ensaio_longitudinal.py}; relatório \code{eval/relatorio-te
 \toprule
 \textbf{Passo} & \textbf{Resultado observado} \\
 \midrule
-0--1 \code{setup}/\code{doctor} & Fixture mecânica no domínio (privilégio de \textit{harness} registrado); modelo \code{configured}; SQLite WAL íntegro; \code{timezone: null}. \\
+0--1 \code{setup}/\code{doctor} & Fixture mecânica no domínio (privilégio de \textit{harness} registrado); modelo \code{configured}; SQLite WAL íntegro; \texttt{timezone: null}. \\
 2 \code{ingest} & Extração real pelo Docling em subprocesso (\textit{spawn}, \code{RLIMIT\_AS} 4 GiB); 2 fatos ambíguos levados ao gate de confirmação; índice denso BGE-M3 publicado (28 s) e ativado só após indexação completa. \\
 3 \code{ask} & Turno \textit{explain} com Bonsai 2 real: completado e ancorado no documento; 0 citações emitidas (observado). \\
 4--5 \code{practice}/\code{hint} $\times$2 & Item de quiz publicado com gabarito e rubrica separados; pistas graduadas nível 1$\to$2 com item pendente preservado entre invocações (\textit{checkpoint}). \\
@@ -217,7 +235,7 @@ A exceção instrutiva é a falha que passou pelo modelo. Para itens determinís
 
 \textbf{Esperado $\times$ alcançado.} O protocolo da Fase 2 especificava uma campanha completa (oráculos O01--O18, baselines e ablações, anotação cega com dois especialistas, injeção de F01--F24 e gates com intervalo de confiança); alcançou-se uma campanha parcial sem avaliadores humanos, com uma evidência quantitativa nova (bateria de agenda), o ensaio longitudinal integral e a suíte automatizada. Os fatores que explicam o vão são organizacionais e de engenharia, não de desenho do protocolo: a indisponibilidade de dois avaliadores independentes cegos (anotadores inexistentes não foram simulados), o \emph{harness} comparativo pendente no plano 08 e a restrição de intocabilidade de \code{eduagent/}, que impediu exprimir a entrada sintética na superfície pública da CLI/API e motivou o desvio formalmente declarado da Seção~\ref{sec:res-bateria} --- invocação da camada de serviço por \emph{import} direto, sem LLM no laço. O desvio é, em si, um achado de desenho: a superfície pública não expõe canal para o problema de agendamento sintético, e a testabilidade de entradas controladas deveria ser tratada como requisito de primeira classe em iterações futuras do sistema.
 
-\textbf{Melhorias e extensões.} Em ordem de dependência: (i) implementar o \emph{harness} do plano 08 (oráculos O01--O18, \code{SUTAdapter}, \emph{FaultController}, \emph{bootstrap} pareado), que destrava simultaneamente a propagação de erros F01--F24, as ablações \code{MA\_NO\_*} e o comparativo contra \code{SA\_EQUIVALENT}; (ii) produzir o ouro humano com dois anotadores independentes cegos e piloto de rubricas --- pré-condição organizacional, não técnica, de qualquer métrica de qualidade; (iii) expor canal de entrada para problemas sintéticos na superfície pública, eliminando a classe de desvio registrada na bateria; (iv) resolver as decisões abertas documentadas, todas aguardando evidência própria: adoção de \emph{reranker} de segunda etapa (a fusão de rankings tipo RRF é a alternativa barata já discutida na Fase 1 \cite{rrf09}), conector de busca web hoje \code{CONNECTOR\_DISABLED}, perfil \emph{thinking} $\times$ \emph{non-thinking} e confirmação do fuso \code{America/Sao\_Paulo} (hoje \code{timezone: null}); (v) higiene contínua: corrigir as 6 falhas pré-existentes da suíte raiz --- herdadas do commit \code{cf263c5} sem atualização correlata dos testes --- e calibrar o OCR de página inteira contra o orçamento de memória do ambiente local.
+\textbf{Melhorias e extensões.} Em ordem de dependência: (i) implementar o \emph{harness} do plano 08 (oráculos O01--O18, \code{SUTAdapter}, \emph{FaultController}, \emph{bootstrap} pareado), que destrava simultaneamente a propagação de erros F01--F24, as ablações \code{MA\_NO\_*} e o comparativo contra \code{SA\_EQUIVALENT}; (ii) produzir o ouro humano com dois anotadores independentes cegos e piloto de rubricas --- pré-condição organizacional, não técnica, de qualquer métrica de qualidade; (iii) expor canal de entrada para problemas sintéticos na superfície pública, eliminando a classe de desvio registrada na bateria; (iv) resolver as decisões abertas documentadas, todas aguardando evidência própria: adoção de \emph{reranker} de segunda etapa (a fusão de rankings tipo RRF é a alternativa barata já discutida na Fase 1 \cite{rrf09}), conector de busca web hoje \code{CONNECTOR\_DISABLED}, perfil \emph{thinking} $\times$ \emph{non-thinking} e confirmação do fuso \code{America/Sao\_Paulo} (hoje \texttt{timezone: null}); (v) higiene contínua: corrigir as 6 falhas pré-existentes da suíte raiz --- herdadas do commit \code{cf263c5} sem atualização correlata dos testes --- e calibrar o OCR de página inteira contra o orçamento de memória do ambiente local.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Conclusão}
@@ -241,7 +259,7 @@ Os apêndices abaixo consolidam, em forma compacta e rastreável, registros já 
 \centering\scriptsize
 \caption{Bordas estruturais da bateria de agenda --- esperado estrutural $\times$ observado (evidência: \code{eval/RESULTADOS-FASE4.md}, §1.1).}
 \label{tab:apendice-bordas}
-\begin{tabular}{@{}p{3.4cm}p{4.6cm}p{6.2cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{6.2cm}@{}}
 \toprule
 \textbf{Caso} & \textbf{Observado} & \textbf{Concordância com o esperado estrutural} \\
 \midrule
@@ -249,7 +267,7 @@ dev-01 (prazo em meio-\emph{slot}) & \code{OPTIMAL}, fim máximo 600 min & Conco
 dev-02 (duração não múltipla do \emph{slot}) & \code{OPTIMAL}, 1 bloco, 30 min reservados & Concorda: reserva integral de 30 min; minutos nunca reduzidos \\
 val-01 (ciclo de dependências) & \code{SCHEMA\_INVALID} tipado & Concorda: rejeição com diagnóstico; nunca plano aprovado \\
 val-02 (\emph{incumbent}-UNKNOWN) & \code{OPTIMAL} na instância base e na sonda de orçamento & Ausência parcial: degradação com provas parciais não exercitada \\
-test-01 (zona DST) & \code{OPTIMAL} com zona \code{null} (parede $=$ UTC) & Ausência parcial: transição DST não exercitada (\code{timezone: null}) \\
+test-01 (zona DST) & \code{OPTIMAL} com zona \code{null} (parede $=$ UTC) & Ausência parcial: transição DST não exercitada (\texttt{timezone: null}) \\
 test-02 (prazo na borda, demanda exata) & \code{OPTIMAL}, único cronograma possível & Concorda: demanda 240 $=$ janela 240 \\
 \bottomrule
 \end{tabular}
@@ -259,7 +277,7 @@ test-02 (prazo na borda, demanda exata) & \code{OPTIMAL}, único cronograma poss
 \centering\scriptsize
 \caption{Correções motivadas pelo ensaio longitudinal --- achado, mecanismo de falha e correção (evidência: \code{eval/relatorio-testes-mvp.md}, §2.1).}
 \label{tab:apendice-correcoes}
-\begin{tabular}{@{}p{2.9cm}p{6.3cm}p{5.0cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{6.3cm}>{\raggedright\arraybackslash}p{5.0cm}@{}}
 \toprule
 \textbf{Achado} & \textbf{Mecanismo de falha} & \textbf{Correção} \\
 \midrule
@@ -268,7 +286,7 @@ Adaptador Docling $\times$ API 2.141 & \code{convert} exige \code{DocumentStream
 Fiação do extrator & \code{RuntimeContext.open} sem extrator: versão de índice \code{pending} silenciosa & \code{DoclingExtractor} por \emph{default} na CLI/API \\
 CLI $\times$ manifesto & Capacidade \code{json\_schema} presumida sem verificação & Leitura do manifesto congelado; capacidade só com registro \\
 \code{MemoryPack.Origin} & Enum não aceitava origem do evento de demanda: todo turno com recuperação falharia & Mapeamento explícito para a origem do §7; desconhecido $\to$ \code{observed} \\
-Reuso de \code{operation\_id} & \code{setdefault} reusava o ID do turno anterior: \emph{digest} de replay divergia no 2º \emph{submit}/\code{plan} & IDs derivados do \code{turn\_id} (estáveis no turno, distintos entre turnos) \\
+Reuso de \texttt{operation\_id} & \code{setdefault} reusava o ID do turno anterior: \emph{digest} de replay divergia no 2º \emph{submit}/\code{plan} & IDs derivados do \code{turn\_id} (estáveis no turno, distintos entre turnos) \\
 Item determinístico não avaliável & Rubricas multi-critério geradas pelo modelo; Monitor sempre absteve (\code{FORMAL\_DIVERGENCE}) & Exigência de exatamente 1 critério, com ciclo de reparo \\
 \bottomrule
 \end{tabular}
@@ -278,7 +296,7 @@ Item determinístico não avaliável & Rubricas multi-critério geradas pelo mod
 \centering\scriptsize
 \caption{Ausências declaradas (valor e fonte; versão integral em \code{eval/RESULTADOS-FASE4.md}, §2).}
 \label{tab:apendice-ausencias}
-\begin{tabular}{@{}p{7.6cm}p{3.2cm}p{3.6cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.8cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{5.0cm}@{}}
 \toprule
 \textbf{Ausência} & \textbf{Valor} & \textbf{Fonte} \\
 \midrule

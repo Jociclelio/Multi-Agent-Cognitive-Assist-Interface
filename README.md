@@ -439,7 +439,7 @@ O testbed avalia o sistema sob desenho pareado com controle rigoroso de orçamen
 │
 ├── schemas/                            # 15 contratos JSON Schema Draft 2020-12 exportados
 ├── eval/                               # Ensaios executáveis, conjuntos e relatórios de evidência
-│   ├── ensaio_longitudinal.py          # Protocolo executável de 15 passos com o modelo local real
+│   ├── ensaio_longitudinal.py          # Protocolo executável de 16 passos (0–15) com o modelo local real
 │   ├── bateria_agenda.py               # Driver da bateria determinística de agenda (100 + 6 bordas)
 │   ├── datasets/agenda/                # Conjunto sintético de agenda (viabilidade/ótimo por construção)
 │   ├── RESULTADOS-FASE4.md             # Consolidação da Fase 4 (executado / ausências / proposto-não-medido)
@@ -571,7 +571,7 @@ No estado atual da branch `melhorias-jociclelio`, a interface apresenta: o **car
 # 1. Diagnóstico completo de saúde (SQLite WAL, manifesto, timezone e modelo):
 uv run eduagent --data-root data doctor
 
-# 2. Executar o ensaio longitudinal completo de 15 passos ponta a ponta:
+# 2. Executar o ensaio longitudinal completo de 16 passos (0–15) ponta a ponta:
 uv run python eval/ensaio_longitudinal.py \
   --root /tmp/opencode/ensaio_fase3 \
   --model-url http://127.0.0.1:8079/v1 \
@@ -750,7 +750,7 @@ O driver executa dois modos — **emulado** (atividade → chunks unitários de 
 
 #### Ensaio longitudinal offline
 
-Protocolo executável de 15 passos com o modelo local real (comando completo na seção 4.B acima):
+Protocolo executável de 16 passos (0–15) com o modelo local real (comando completo na seção 4.B acima):
 
 ```bash
 uv run python eval/ensaio_longitudinal.py \
@@ -770,7 +770,7 @@ Estatuto: evidência de **aceite funcional** (mapa §13.235), não mede qualidad
 | `eval/RESULTADOS-FASE4.md` | Consolidação da Fase 4: executado / ausências declaradas / proposto-não-medido |
 | `eval/bateria_agenda.py` | Driver da bateria de agenda (100 + 6 bordas, dois modos) |
 | `eval/datasets/agenda/` | Conjunto sintético de agenda + manifesto SHA-256 |
-| `eval/ensaio_longitudinal.py` | Protocolo do ensaio longitudinal de 15 passos |
+| `eval/ensaio_longitudinal.py` | Protocolo do ensaio longitudinal de 16 passos (0–15) |
 | `eval/relatorio-testes-mvp.md` | Relatório do ensaio longitudinal (aceite funcional, task 017) |
 | `fase4/fase4_relatorio_experimental.tex` | Fonte LaTeX do relatório experimental da Fase 4 |
 | `fase4/fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf` | PDF de submissão gerado pelo build |

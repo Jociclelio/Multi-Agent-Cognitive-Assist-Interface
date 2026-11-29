@@ -18,5 +18,5 @@
   "local_links_checked": 13,
   "delivery_pending": [],
   "compilation": "pdflatex + bibtex + pdflatex ×2; sem referência indefinida ou overfull",
-  "total_pages": 11
+  "total_pages": 12
 }

@@ -1,0 +1,49 @@
+{
+  "estatuto": "estatísticas extraídas integralmente da evidência informada",
+  "fonte": "/tmp/opencode/fase4-correcao-001/bateria-agenda/resultados-bateria-agenda.json",
+  "latencia_emulado": {
+    "n": 100,
+    "min_ms": 14.3,
+    "media_ms": 166.386,
+    "max_ms": 1133.3,
+    "familias": {
+      "f01-janela-unica": {
+        "media_ms": 87.6
+      },
+      "f02-duas-janelas": {
+        "media_ms": 139.64
+      },
+      "f03-densidade-baixa": {
+        "media_ms": 56.92
+      },
+      "f04-densidade-alta": {
+        "media_ms": 424.13
+      },
+      "f05-demanda-total": {
+        "media_ms": 369.04999999999995
+      },
+      "f06-prazos-justos": {
+        "media_ms": 180.54999999999998
+      },
+      "f07-limite-diario-ativo": {
+        "media_ms": 238.12
+      },
+      "f08-inviavel-marginal": {
+        "media_ms": 17.330000000000002
+      },
+      "f09-multi-atividade": {
+        "media_ms": 51.55
+      },
+      "f10-janelas-esparsas": {
+        "media_ms": 98.97
+      }
+    }
+  },
+  "modos": {
+    "emulado_concordantes": 100,
+    "contiguo_status": {
+      "INFEASIBLE": 96,
+      "OPTIMAL": 4
+    }
+  }
+}
