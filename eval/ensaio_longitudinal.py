@@ -60,10 +60,13 @@ DIAGNOSTIC = "eval/ensaio_longitudinal.py"
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ensaio_longitudinal",
-        description="Ensaio longitudinal offline (task 017).",
+        description="Ensaio longitudinal offline (task 017 / Fase 4).",
     )
-    parser.add_argument("--data-root", default="/tmp/opencode/017/ensaio")
+    parser.add_argument(
+        "--data-root", "--root", dest="data_root", default="/tmp/opencode/017/ensaio"
+    )
     parser.add_argument("--model-url", default=None)
+    parser.add_argument("--model-id", default=None)
     parser.add_argument("--embedder-dir", default=None)
     parser.add_argument(
         "--manifest", default=None, help="manifesto congelado (default: manifest.json)"
@@ -81,6 +84,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--data", default=None, help="JSON de retomada")
     parser.add_argument("--to", default=None, help="diretório do restore")
     parser.add_argument("--config", default=None, help="config YAML do ensaio")
+    parser.add_argument(
+        "--crash-delay-s",
+        type=float,
+        default=25.0,
+        help="atraso antes do SIGKILL no passo crash (s)",
+    )
+    parser.add_argument(
+        "--summary-out",
+        default=None,
+        help="caminho opcional para JSON consolidado do ensaio (--step all)",
+    )
     return parser
 
 
@@ -115,7 +129,11 @@ def open_runtime(args: argparse.Namespace) -> RuntimeContext:
                     "da task 002 (ensaio 017)"
                 ),
             )
-        backend = ModelAdapter(base_url=args.model_url, capabilities=capabilities)
+        backend = ModelAdapter(
+            base_url=args.model_url,
+            model_id=args.model_id or "bonsai2-ptq1-0",
+            capabilities=capabilities,
+        )
     embedder = BgeM3Embedder(args.embedder_dir) if args.embedder_dir else None
     return RuntimeContext.open(
         args.data_root,
@@ -227,9 +245,10 @@ def step_ingest(args: argparse.Namespace) -> int:
     """Ingestão real (Docling) + confirmação do gate (§6.3) + indexação
     densa real (BGE-M3) + ativação após indexação completa (§6.1)."""
     start = time.monotonic()
+    pdf_path = _ensure_sample_pdf(args)
     code = step_cli(
         args, "ingest",
-        ["--file", args.file or "", "--course", _fixed_ids()["course"],
+        ["--file", pdf_path, "--course", _fixed_ids()["course"],
          "--session", _session(args)],
     )
     if code != 0:
@@ -363,13 +382,15 @@ def step_crash(args: argparse.Namespace) -> int:
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
-    # Espera o filho registrar o início do turno e abrir o conjunto (BGE-M3
-    # real carrega em segundos); mata no meio do processamento do turno.
+    # Espera o filho registrar o início do turno e mata no meio do voo.
     deadline = time.monotonic() + 120
     while not marker.exists() and time.monotonic() < deadline:
-        time.sleep(0.1)
-    time.sleep(25.0)  # turno em voo (processamento com modelo real)
-    child.send_signal(signal.SIGKILL)
+        time.sleep(0.05)
+    delay = max(0.05, float(getattr(args, "crash_delay_s", 25.0)))
+    time.sleep(delay)
+    killed_in_flight = child.poll() is None
+    if killed_in_flight:
+        child.send_signal(signal.SIGKILL)
     child.wait(timeout=30)
     runtime = open_runtime(args)
     try:
@@ -384,7 +405,11 @@ def step_crash(args: argparse.Namespace) -> int:
             (_fixed_ids()["user"],),
         )
         evidence = {
-            "child_killed": "SIGKILL durante turno em voo",
+            "child_killed": "SIGKILL durante turno em voo"
+            if killed_in_flight
+            else "filho encerrou antes do SIGKILL",
+            "killed_in_flight": killed_in_flight,
+            "crash_delay_s": delay,
             "domain_integrity_after_crash": str(integrity),
             "sessions_in_domain": sorted(str(r["session_id"]) for r in sessions),
             "crash_session": crash_session,
@@ -402,9 +427,9 @@ def step_crash_child(args: argparse.Namespace) -> int:
     marker = Path(args.data_root) / "ensaio-crash.marker"
     marker.write_text("turn-started", encoding="utf-8")
     return step_cli(args, "ask", [
-        "--message", args.message or "resumo",
+        args.message or "resumo",
         "--course", _fixed_ids()["course"],
-        "--session", args.session or "crash-session-017",
+        "--session", _session(args),
     ])
 
 
@@ -479,6 +504,7 @@ def main(argv: list[str] | None = None) -> int:
         "crash": step_crash,
         "crash-child": step_crash_child,
         "state": step_state,
+        "all": step_all,
     }
     handler = steps.get(args.step)
     if handler is None:
@@ -529,6 +555,498 @@ def step_submit_known(args: argparse.Namespace) -> int:
     if code == 0:
         _record(args, "submit-known_done", {"elapsed_s": _elapsed(start), "gabarito": "lido do domínio (harness)"})
     return code
+
+
+def _pdf_escape(text: str) -> str:
+    return (
+        text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    )
+
+
+def _build_sample_academic_pdf(target: Path) -> Path:
+    """Gera PDF acadêmico mínimo multi-página para ensaio sem arquivo externo."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    pages_lines = [
+        [
+            "MO810 - Sistemas Multiagente com LLMs (Nota Tecnica)",
+            "Tema: Commit idempotente e recibos em SQLite WAL",
+            "Regra 1: Toda mutacao persistente exige operation_id unico gravado na",
+            "mesma transacao SQLite antes de retornar o recibo ao chamador.",
+            "Regra 2: Em caso de retry com o mesmo operation_id, o servico localiza",
+            "o recibo e devolve o mesmo identificador de commit sem duplicar efeitos.",
+            "Regra 3: A recuperacao hibrida combina BM25 com embeddings BGE-M3",
+            "usando Reciprocal Rank Fusion (RRF) com k=60 e bloco evidence rotulado.",
+        ],
+        [
+            "MO810 - Cronograma e Avaliacao da Disciplina",
+            "Entrega do Trabalho Pratico de MO810 sobre Commit Idempotente: 2026-12-10",
+            "Duracao estimada de preparacao: 120 minutos.",
+            "Revisao para avaliacao P1: dia 14 (confirmacao manual pendente).",
+            "Estado | Transacao | Efeito apos retry",
+            "pending | aberta | bloqueado sem recibo",
+            "committed | encerrada | replay devolve recibo original",
+        ],
+    ]
+    objects: list[bytes] = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+        (
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            b"/Contents 5 0 R /Resources << /Font << /F1 7 0 R >> >> >>"
+        ),
+        (
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            b"/Contents 6 0 R /Resources << /Font << /F1 7 0 R >> >> >>"
+        ),
+    ]
+    for lines in pages_lines:
+        ops = ["BT", "/F1 11 Tf", "72 740 Td", "18 TL"]
+        for idx, line in enumerate(lines):
+            escaped = _pdf_escape(line)
+            if idx == 0:
+                ops.append(f"({escaped}) Tj")
+            else:
+                ops.append(f"T* ({escaped}) Tj")
+        ops.append("ET")
+        stream = "\n".join(ops).encode("latin-1", errors="replace")
+        objects.append(
+            f"<< /Length {len(stream)} >>\nstream\n".encode("ascii")
+            + stream
+            + b"\nendstream"
+        )
+    objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+
+    out = bytearray(b"%PDF-1.4\n")
+    offsets: list[int] = []
+    for idx, body in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += f"{idx} 0 obj\n".encode("ascii") + body + b"\nendobj\n"
+    xref_pos = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode("ascii")
+    for off in offsets:
+        out += f"{off:010d} 00000 n \n".encode("ascii")
+    out += (
+        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\n"
+        f"startxref\n{xref_pos}\n%%EOF\n"
+    ).encode("ascii")
+    target.write_bytes(bytes(out))
+    return target
+
+
+def _ensure_sample_pdf(args: argparse.Namespace) -> str:
+    if args.file:
+        return str(args.file)
+    default_pdf = Path(args.data_root) / "fixture-mo810.pdf"
+    if not default_pdf.exists():
+        _build_sample_academic_pdf(default_pdf)
+    return str(default_pdf)
+
+
+def _summarize_trace(trace_path: Path) -> dict[str, Any]:
+    data = json.loads(trace_path.read_text(encoding="utf-8"))
+    counts = data.get("counts") or {}
+    llm_events = list(data.get("llm") or [])
+    spans = list(data.get("spans") or [])
+    spans_by_kind: dict[str, dict[str, Any]] = {}
+    for sp in spans:
+        kind = str(sp.get("kind") or "unknown")
+        bucket = spans_by_kind.setdefault(kind, {"count": 0, "active_s": 0.0})
+        bucket["count"] += 1
+        active = sp.get("active_s")
+        if isinstance(active, (int, float)):
+            bucket["active_s"] = round(bucket["active_s"] + float(active), 4)
+    in_tok = counts.get("input_tokens", {}).get("value")
+    out_tok = counts.get("output_tokens", {}).get("value")
+    reas_tok = counts.get("reasoning_tokens", {}).get("value")
+    llm_active_s = round(
+        sum(
+            float(ev["active_s"])
+            for ev in llm_events
+            if isinstance(ev.get("active_s"), (int, float))
+        ),
+        4,
+    )
+    return {
+        "trace_id": data.get("trace_id"),
+        "status": data.get("status"),
+        "intent": data.get("intent"),
+        "timing_total_s": (data.get("timing") or {}).get("total_s"),
+        "llm_calls": len(llm_events),
+        "llm_active_s": llm_active_s,
+        "input_tokens": in_tok,
+        "output_tokens": out_tok,
+        "reasoning_tokens": reas_tok,
+        "spans_by_kind": spans_by_kind,
+        "error_codes": [
+            str(err.get("code"))
+            for err in (data.get("errors") or [])
+            if isinstance(err, dict) and err.get("code")
+        ],
+    }
+
+
+def _clone_args(
+    args: argparse.Namespace, **overrides: Any
+) -> argparse.Namespace:
+    data = vars(args).copy()
+    data.update(overrides)
+    return argparse.Namespace(**data)
+
+
+def step_all(args: argparse.Namespace) -> int:
+    """Executa a bateria longitudinal completa de 16 passos e grava resumo
+    sanitizado com telemetria LLM e estado final do domínio."""
+    overall_start = time.monotonic()
+    pdf_path = _ensure_sample_pdf(args)
+    base_evidence_dir = Path(args.evidence_dir)
+    base_evidence_dir.mkdir(parents=True, exist_ok=True)
+    restore_target = Path(args.data_root).parent / "ensaio-restored"
+
+    setup_code = step_setup(args)
+    if setup_code != 0:
+        return setup_code
+
+    runtime = open_runtime(args)
+    telemetry_dir = Path(runtime.telemetry_dir)
+    runtime.close()
+    seen_traces: set[str] = (
+        {p.name for p in telemetry_dir.glob("*.json")}
+        if telemetry_dir.exists()
+        else set()
+    )
+
+    def _collect_new_traces() -> list[dict[str, Any]]:
+        if not telemetry_dir.exists():
+            return []
+        current = sorted(telemetry_dir.glob("*.json"))
+        added: list[dict[str, Any]] = []
+        for path in current:
+            if path.name not in seen_traces:
+                seen_traces.add(path.name)
+                added.append(_summarize_trace(path))
+        return added
+
+    def _run_numbered(
+        num: int, name: str, fn: Any, step_args: argparse.Namespace
+    ) -> tuple[dict[str, Any], dict[str, Any] | None]:
+        t0 = time.monotonic()
+        code = int(fn(step_args))
+        elapsed = round(time.monotonic() - t0, 3)
+        traces = _collect_new_traces()
+        ev_file = Path(step_args.evidence_dir) / f"{name.split(':')[0]}.json"
+        raw_ev = (
+            json.loads(ev_file.read_text(encoding="utf-8"))
+            if ev_file.exists()
+            else None
+        )
+        cli_status = (
+            (raw_ev or {}).get("cli", {}).get("status")
+            if isinstance(raw_ev, dict)
+            else None
+        )
+        in_sum = sum(
+            int(t["input_tokens"])
+            for t in traces
+            if isinstance(t.get("input_tokens"), int)
+        )
+        out_sum = sum(
+            int(t["output_tokens"])
+            for t in traces
+            if isinstance(t.get("output_tokens"), int)
+        )
+        llm_sum = sum(int(t.get("llm_calls") or 0) for t in traces)
+        record = {
+            "passo": num,
+            "nome": name,
+            "exit_code": code,
+            "elapsed_s": elapsed,
+            "cli_status": cli_status,
+            "traces": traces,
+            "llm_calls": llm_sum,
+            "input_tokens": in_sum if llm_sum > 0 else None,
+            "output_tokens": out_sum if llm_sum > 0 else None,
+        }
+        return record, raw_ev
+
+    steps_report: list[dict[str, Any]] = []
+
+    rec, _ = _run_numbered(
+        1, "doctor", lambda a: step_cli(a, "doctor", []), args
+    )
+    steps_report.append(rec)
+
+    rec, _ = _run_numbered(
+        2, "ingest", step_ingest, _clone_args(args, file=pdf_path, session="s-ingest")
+    )
+    steps_report.append(rec)
+
+    rec, _ = _run_numbered(
+        3,
+        "ask",
+        lambda a: step_cli(
+            a,
+            "ask",
+            [
+                "Por que o commit idempotente evita efeitos duplicados e qual papel tem o operation_id?",
+                "--course",
+                _fixed_ids()["course"],
+                "--session",
+                _session(a),
+            ],
+        ),
+        _clone_args(args, session="s-ask"),
+    )
+    steps_report.append(rec)
+
+    rec, _ = _run_numbered(
+        4,
+        "practice",
+        lambda a: step_cli(
+            a,
+            "practice",
+            [
+                "quero praticar commit idempotente",
+                "--course",
+                _fixed_ids()["course"],
+                "--topic",
+                *_fixed_topic(a),
+                "--session",
+                _session(a),
+            ],
+        ),
+        _clone_args(args, session="s-tutor"),
+    )
+    steps_report.append(rec)
+
+    rec, _ = _run_numbered(
+        5,
+        "hint",
+        lambda a: step_cli(
+            a,
+            "practice",
+            [
+                "quero uma pista",
+                "--course",
+                _fixed_ids()["course"],
+                "--topic",
+                *_fixed_topic(a),
+                "--session",
+                _session(a),
+            ],
+        ),
+        _clone_args(args, session="s-tutor"),
+    )
+    steps_report.append(rec)
+
+    rec, _ = _run_numbered(
+        6,
+        "submit",
+        lambda a: step_cli(
+            a,
+            "submit",
+            [
+                "basta tentar de novo sem identificador nem recibo",
+                "--session",
+                _session(a),
+            ],
+        ),
+        _clone_args(args, session="s-tutor"),
+    )
+    steps_report.append(rec)
+
+    def _run_submit_known_with_reopen(a: argparse.Namespace) -> int:
+        rc = step_submit_known(a)
+        if rc != 0:
+            p_rc = step_cli(
+                a,
+                "practice",
+                [
+                    "novo exercicio sobre commit idempotente",
+                    "--course",
+                    _fixed_ids()["course"],
+                    "--topic",
+                    *_fixed_topic(a),
+                    "--session",
+                    _session(a),
+                ],
+            )
+            if p_rc != 0:
+                return p_rc
+            rc = step_submit_known(a)
+        return rc
+
+    rec, _ = _run_numbered(
+        7,
+        "submit-known",
+        _run_submit_known_with_reopen,
+        _clone_args(args, session="s-tutor"),
+    )
+    steps_report.append(rec)
+
+    plan_args = _clone_args(args, session="s-plan")
+    rec, plan_ev = _run_numbered(
+        8,
+        "plan",
+        lambda a: step_cli(a, "plan", ["--session", _session(a)]),
+        plan_args,
+    )
+    steps_report.append(rec)
+
+    def _run_resume_plan(a: argparse.Namespace) -> int:
+        raw_text = json.dumps(plan_ev or {}, ensure_ascii=False)
+        if "Aprovar o plano" in raw_text:
+            _record(
+                a,
+                "resume",
+                {
+                    "exit_code": 0,
+                    "skipped_confirm_already_at_approval_gate": True,
+                    "cli": {"status": "waiting_student", "gate": "plan_approval"},
+                },
+            )
+            return 0
+        return step_cli(
+            a,
+            "resume",
+            ["--session", _session(a), "--data", '{"confirmed": true}'],
+        )
+
+    rec, _ = _run_numbered(9, "resume", _run_resume_plan, plan_args)
+    steps_report.append(rec)
+
+    rec, _ = _run_numbered(
+        10,
+        "approve",
+        lambda a: step_cli(a, "approve", ["--session", _session(a)]),
+        plan_args,
+    )
+    steps_report.append(rec)
+
+    rec, _ = _run_numbered(
+        11,
+        "export",
+        lambda a: step_cli(a, "export", ["--session", _session(a)]),
+        plan_args,
+    )
+    steps_report.append(rec)
+
+    cancel_args = _clone_args(args, session="s-cancel")
+    rec, _ = _run_numbered(
+        12,
+        "cancel",
+        lambda a: step_cli(a, "cancel", ["--session", _session(a)]),
+        cancel_args,
+    )
+    steps_report.append(rec)
+
+    rec, _ = _run_numbered(13, "crash", step_crash, args)
+    steps_report.append(rec)
+
+    rec, _ = _run_numbered(
+        14,
+        "ask-crash-recovery",
+        lambda a: step_cli(
+            a,
+            "ask",
+            [
+                "Resuma o que acontece em um retry com o mesmo operation_id.",
+                "--course",
+                _fixed_ids()["course"],
+                "--session",
+                _session(a),
+            ],
+        ),
+        _clone_args(args, session="crash-session-017"),
+    )
+    steps_report.append(rec)
+
+    def _run_backup_restore(a: argparse.Namespace) -> int:
+        b_rc = step_backup(a)
+        if b_rc != 0:
+            return b_rc
+        return step_restore(a)
+
+    rec, _ = _run_numbered(
+        15,
+        "backup-restore",
+        _run_backup_restore,
+        _clone_args(args, to=str(restore_target)),
+    )
+    steps_report.append(rec)
+
+    def _run_state_and_trace(a: argparse.Namespace) -> int:
+        s_rc = step_state(a)
+        t_rc = step_cli(a, "trace", ["--last"])
+        return s_rc if s_rc != 0 else t_rc
+
+    rec, _ = _run_numbered(16, "state-trace", _run_state_and_trace, args)
+    steps_report.append(rec)
+
+    state_file = base_evidence_dir / "state.json"
+    state_payload = (
+        json.loads(state_file.read_text(encoding="utf-8"))
+        if state_file.exists()
+        else {}
+    )
+    crash_file = base_evidence_dir / "crash.json"
+    crash_payload = (
+        json.loads(crash_file.read_text(encoding="utf-8"))
+        if crash_file.exists()
+        else {}
+    )
+
+    total_llm_calls = sum(int(s.get("llm_calls") or 0) for s in steps_report)
+    total_input_tokens = sum(
+        int(s["input_tokens"])
+        for s in steps_report
+        if isinstance(s.get("input_tokens"), int)
+    )
+    total_output_tokens = sum(
+        int(s["output_tokens"])
+        for s in steps_report
+        if isinstance(s.get("output_tokens"), int)
+    )
+    tutor_llm_calls = sum(
+        int(s.get("llm_calls") or 0)
+        for s in steps_report
+        if s["nome"] in ("ask", "practice", "hint", "submit", "submit-known", "ask-crash-recovery")
+    )
+
+    summary = {
+        "schema_version": "1.0",
+        "recorded_at": datetime.now(UTC).isoformat(),
+        "data_root": str(args.data_root),
+        "model_url": args.model_url,
+        "model_id": args.model_id or "bonsai2-ptq1-0",
+        "embedder_dir": args.embedder_dir,
+        "total_elapsed_s": round(time.monotonic() - overall_start, 3),
+        "num_passos": len(steps_report),
+        "passos_ok_exit0": sum(1 for s in steps_report if s["exit_code"] == 0),
+        "total_llm_calls": total_llm_calls,
+        "tutor_and_ask_llm_calls": tutor_llm_calls,
+        "total_input_tokens": total_input_tokens,
+        "total_output_tokens": total_output_tokens,
+        "domain_state": state_payload,
+        "crash_recovery": {
+            "killed_in_flight": crash_payload.get("killed_in_flight"),
+            "integrity_after_crash": crash_payload.get(
+                "domain_integrity_after_crash"
+            ),
+        },
+        "passos": steps_report,
+    }
+    summary_target = (
+        Path(args.summary_out)
+        if args.summary_out
+        else base_evidence_dir / "ensaio-longitudinal-resumo.json"
+    )
+    summary_target.parent.mkdir(parents=True, exist_ok=True)
+    summary_target.write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    _record(args, "all_done", {"summary_path": str(summary_target), "total_llm_calls": total_llm_calls, "total_input_tokens": total_input_tokens, "total_output_tokens": total_output_tokens})
+    return 0
 
 
 if __name__ == "__main__":  # pragma: no cover — ponto de entrada do ensaio

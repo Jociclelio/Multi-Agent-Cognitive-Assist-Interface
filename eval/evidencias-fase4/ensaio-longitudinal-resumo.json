@@ -1,0 +1,632 @@
+{
+  "schema_version": "1.0",
+  "recorded_at": "2026-11-29T17:48:44.101129+00:00",
+  "data_root": "/tmp/opencode/ensaio-fase4",
+  "model_url": "http://127.0.0.1:8079/v1",
+  "model_id": "bonsai2-ptq1-0",
+  "embedder_dir": "runner-llm/models/bge-m3",
+  "total_elapsed_s": 158.464,
+  "num_passos": 16,
+  "passos_ok_exit0": 16,
+  "total_llm_calls": 7,
+  "tutor_and_ask_llm_calls": 7,
+  "total_input_tokens": 5645,
+  "total_output_tokens": 1748,
+  "domain_state": {
+    "step": "state",
+    "recorded_at": "2026-11-29T17:48:41.822223+00:00",
+    "counts": {
+      "documents": 1,
+      "doc_versions": 1,
+      "facts": 7,
+      "items": 2,
+      "attempts": 2,
+      "assessments": 2,
+      "demands": 3,
+      "plans": 1,
+      "confirmations": 1,
+      "logical_blocks": 3,
+      "operations": 9,
+      "blocks": 2,
+      "chunks": 1,
+      "events": 9
+    },
+    "pending_demands": [
+      "cdf95eba-3673-5944-96dc-45a793814467",
+      "894ee26d-94f8-53d7-8900-5ce0f99cb8f1",
+      "16744fa2-e9ec-522d-9540-7c2ea0323a6e"
+    ],
+    "domain_revision": 15,
+    "elapsed_s": 0.0
+  },
+  "crash_recovery": {
+    "killed_in_flight": true,
+    "integrity_after_crash": "ok"
+  },
+  "passos": [
+    {
+      "passo": 1,
+      "nome": "doctor",
+      "exit_code": 0,
+      "elapsed_s": 1.985,
+      "cli_status": "ok",
+      "traces": [],
+      "llm_calls": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "passo": 2,
+      "nome": "ingest",
+      "exit_code": 0,
+      "elapsed_s": 42.942,
+      "cli_status": "completed",
+      "traces": [
+        {
+          "trace_id": "43cc1cb4-102d-41f0-845d-7e3d2a7152f9",
+          "status": "completed",
+          "intent": null,
+          "timing_total_s": 20.142334928999844,
+          "llm_calls": 0,
+          "llm_active_s": 0,
+          "input_tokens": null,
+          "output_tokens": null,
+          "reasoning_tokens": null,
+          "spans_by_kind": {
+            "llm": {
+              "count": 1,
+              "active_s": 0.0
+            },
+            "tools": {
+              "count": 4,
+              "active_s": 20.1136
+            },
+            "commit": {
+              "count": 1,
+              "active_s": 0.0
+            }
+          },
+          "error_codes": []
+        }
+      ],
+      "llm_calls": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "passo": 3,
+      "nome": "ask",
+      "exit_code": 0,
+      "elapsed_s": 6.506,
+      "cli_status": "completed",
+      "traces": [
+        {
+          "trace_id": "7c80eeb8-9f1a-40da-9e17-114763025d66",
+          "status": "completed",
+          "intent": null,
+          "timing_total_s": 4.337764269000218,
+          "llm_calls": 1,
+          "llm_active_s": 4.1565,
+          "input_tokens": 583,
+          "output_tokens": 137,
+          "reasoning_tokens": null,
+          "spans_by_kind": {
+            "llm": {
+              "count": 3,
+              "active_s": 4.1568
+            },
+            "context": {
+              "count": 2,
+              "active_s": 0.0002
+            },
+            "retrieval": {
+              "count": 2,
+              "active_s": 0.1596
+            },
+            "queue": {
+              "count": 1,
+              "active_s": 0.0
+            },
+            "tools": {
+              "count": 1,
+              "active_s": 0.0
+            }
+          },
+          "error_codes": []
+        }
+      ],
+      "llm_calls": 1,
+      "input_tokens": 583,
+      "output_tokens": 137
+    },
+    {
+      "passo": 4,
+      "nome": "practice",
+      "exit_code": 0,
+      "elapsed_s": 15.97,
+      "cli_status": "waiting_student",
+      "traces": [
+        {
+          "trace_id": "400ff86d-5e2d-45a5-8c8a-50e0490e760f",
+          "status": "waiting_student",
+          "intent": null,
+          "timing_total_s": 13.720493725000779,
+          "llm_calls": 2,
+          "llm_active_s": 13.5321,
+          "input_tokens": 1827,
+          "output_tokens": 601,
+          "reasoning_tokens": null,
+          "spans_by_kind": {
+            "llm": {
+              "count": 3,
+              "active_s": 13.5367
+            },
+            "context": {
+              "count": 2,
+              "active_s": 0.0002
+            },
+            "retrieval": {
+              "count": 2,
+              "active_s": 0.159
+            },
+            "queue": {
+              "count": 2,
+              "active_s": 0.0
+            },
+            "tools": {
+              "count": 1,
+              "active_s": 0.0
+            }
+          },
+          "error_codes": []
+        }
+      ],
+      "llm_calls": 2,
+      "input_tokens": 1827,
+      "output_tokens": 601
+    },
+    {
+      "passo": 5,
+      "nome": "hint",
+      "exit_code": 0,
+      "elapsed_s": 5.639,
+      "cli_status": null,
+      "traces": [
+        {
+          "trace_id": "8b043ad1-997a-4b94-96af-e4995df5e2de",
+          "status": "waiting_student",
+          "intent": null,
+          "timing_total_s": 3.4523608970002897,
+          "llm_calls": 1,
+          "llm_active_s": 3.284,
+          "input_tokens": 678,
+          "output_tokens": 105,
+          "reasoning_tokens": null,
+          "spans_by_kind": {
+            "llm": {
+              "count": 3,
+              "active_s": 3.2845
+            },
+            "context": {
+              "count": 2,
+              "active_s": 0.0003
+            },
+            "retrieval": {
+              "count": 2,
+              "active_s": 0.146
+            },
+            "queue": {
+              "count": 1,
+              "active_s": 0.0
+            },
+            "tools": {
+              "count": 1,
+              "active_s": 0.0
+            }
+          },
+          "error_codes": []
+        }
+      ],
+      "llm_calls": 1,
+      "input_tokens": 678,
+      "output_tokens": 105
+    },
+    {
+      "passo": 6,
+      "nome": "submit",
+      "exit_code": 0,
+      "elapsed_s": 2.296,
+      "cli_status": "completed",
+      "traces": [
+        {
+          "trace_id": "deb8f531-0130-4780-a81d-25ae733398bb",
+          "status": "completed",
+          "intent": null,
+          "timing_total_s": 0.0402418999992733,
+          "llm_calls": 0,
+          "llm_active_s": 0,
+          "input_tokens": null,
+          "output_tokens": null,
+          "reasoning_tokens": null,
+          "spans_by_kind": {
+            "llm": {
+              "count": 1,
+              "active_s": 0.0
+            },
+            "tools": {
+              "count": 5,
+              "active_s": 0.0108
+            },
+            "commit": {
+              "count": 1,
+              "active_s": 0.0025
+            }
+          },
+          "error_codes": []
+        }
+      ],
+      "llm_calls": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "passo": 7,
+      "nome": "submit-known",
+      "exit_code": 0,
+      "elapsed_s": 29.292,
+      "cli_status": null,
+      "traces": [
+        {
+          "trace_id": "1f6aaeb3-15f0-4bf9-9c7d-35ab90ecbbd4",
+          "status": "failed",
+          "intent": null,
+          "timing_total_s": 0.034690299999965646,
+          "llm_calls": 0,
+          "llm_active_s": 0,
+          "input_tokens": null,
+          "output_tokens": null,
+          "reasoning_tokens": null,
+          "spans_by_kind": {
+            "llm": {
+              "count": 1,
+              "active_s": 0.0
+            },
+            "tools": {
+              "count": 1,
+              "active_s": 0.0
+            }
+          },
+          "error_codes": [
+            "AMBIGUOUS_INPUT"
+          ]
+        },
+        {
+          "trace_id": "63e85091-2696-4848-9a12-79792dea8e87",
+          "status": "waiting_student",
+          "intent": null,
+          "timing_total_s": 18.18945802899998,
+          "llm_calls": 2,
+          "llm_active_s": 17.9863,
+          "input_tokens": 1980,
+          "output_tokens": 827,
+          "reasoning_tokens": null,
+          "spans_by_kind": {
+            "llm": {
+              "count": 3,
+              "active_s": 17.9909
+            },
+            "context": {
+              "count": 2,
+              "active_s": 0.0002
+            },
+            "retrieval": {
+              "count": 2,
+              "active_s": 0.1746
+            },
+            "queue": {
+              "count": 2,
+              "active_s": 0.0
+            },
+            "tools": {
+              "count": 1,
+              "active_s": 0.0001
+            }
+          },
+          "error_codes": []
+        },
+        {
+          "trace_id": "963f3b42-9b1d-429b-b37a-157f57701265",
+          "status": "completed",
+          "intent": null,
+          "timing_total_s": 0.04482770000049641,
+          "llm_calls": 0,
+          "llm_active_s": 0,
+          "input_tokens": null,
+          "output_tokens": null,
+          "reasoning_tokens": null,
+          "spans_by_kind": {
+            "llm": {
+              "count": 1,
+              "active_s": 0.0
+            },
+            "tools": {
+              "count": 5,
+              "active_s": 0.0108
+            },
+            "commit": {
+              "count": 1,
+              "active_s": 0.0035
+            }
+          },
+          "error_codes": []
+        }
+      ],
+      "llm_calls": 2,
+      "input_tokens": 1980,
+      "output_tokens": 827
+    },
+    {
+      "passo": 8,
+      "nome": "plan",
+      "exit_code": 0,
+      "elapsed_s": 2.594,
+      "cli_status": "waiting_student",
+      "traces": [
+        {
+          "trace_id": "189039cd-67cd-4554-bf36-5f71ff0ba000",
+          "status": "waiting_student",
+          "intent": null,
+          "timing_total_s": 0.021963200000755023,
+          "llm_calls": 0,
+          "llm_active_s": 0,
+          "input_tokens": null,
+          "output_tokens": null,
+          "reasoning_tokens": null,
+          "spans_by_kind": {
+            "llm": {
+              "count": 1,
+              "active_s": 0.0
+            },
+            "context": {
+              "count": 1,
+              "active_s": 0.0004
+            },
+            "tools": {
+              "count": 2,
+              "active_s": 0.0003
+            }
+          },
+          "error_codes": []
+        }
+      ],
+      "llm_calls": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "passo": 9,
+      "nome": "resume",
+      "exit_code": 0,
+      "elapsed_s": 2.282,
+      "cli_status": "waiting_student",
+      "traces": [
+        {
+          "trace_id": "ecfaa6af-7881-4036-895d-4535beedef6c",
+          "status": "waiting_student",
+          "intent": null,
+          "timing_total_s": 0.03603139999995619,
+          "llm_calls": 0,
+          "llm_active_s": 0,
+          "input_tokens": null,
+          "output_tokens": null,
+          "reasoning_tokens": null,
+          "spans_by_kind": {
+            "tools": {
+              "count": 3,
+              "active_s": 0.0001
+            },
+            "commit": {
+              "count": 1,
+              "active_s": 0.0
+            },
+            "solver": {
+              "count": 2,
+              "active_s": 0.0184
+            }
+          },
+          "error_codes": []
+        }
+      ],
+      "llm_calls": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "passo": 10,
+      "nome": "approve",
+      "exit_code": 0,
+      "elapsed_s": 2.284,
+      "cli_status": "completed",
+      "traces": [
+        {
+          "trace_id": "16fcb2c1-0746-4ab1-b588-c14278218263",
+          "status": "completed",
+          "intent": null,
+          "timing_total_s": 0.019049399999857997,
+          "llm_calls": 0,
+          "llm_active_s": 0,
+          "input_tokens": null,
+          "output_tokens": null,
+          "reasoning_tokens": null,
+          "spans_by_kind": {
+            "tools": {
+              "count": 1,
+              "active_s": 0.0
+            },
+            "commit": {
+              "count": 1,
+              "active_s": 0.0074
+            }
+          },
+          "error_codes": []
+        }
+      ],
+      "llm_calls": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "passo": 11,
+      "nome": "export",
+      "exit_code": 0,
+      "elapsed_s": 2.355,
+      "cli_status": "completed",
+      "traces": [
+        {
+          "trace_id": "bc25ff1a-7b41-44be-bc6f-21e660cc3428",
+          "status": "completed",
+          "intent": null,
+          "timing_total_s": 0.030376300999705563,
+          "llm_calls": 0,
+          "llm_active_s": 0,
+          "input_tokens": null,
+          "output_tokens": null,
+          "reasoning_tokens": null,
+          "spans_by_kind": {
+            "llm": {
+              "count": 1,
+              "active_s": 0.0
+            },
+            "tools": {
+              "count": 3,
+              "active_s": 0.0024
+            },
+            "commit": {
+              "count": 1,
+              "active_s": 0.0006
+            }
+          },
+          "error_codes": []
+        }
+      ],
+      "llm_calls": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "passo": 12,
+      "nome": "cancel",
+      "exit_code": 0,
+      "elapsed_s": 2.342,
+      "cli_status": "cancelled",
+      "traces": [
+        {
+          "trace_id": "b1f5ea13-c84c-4fb7-ae38-46c2b9614073",
+          "status": "cancelled",
+          "intent": null,
+          "timing_total_s": 0.0317256999996971,
+          "llm_calls": 0,
+          "llm_active_s": 0,
+          "input_tokens": null,
+          "output_tokens": null,
+          "reasoning_tokens": null,
+          "spans_by_kind": {
+            "llm": {
+              "count": 1,
+              "active_s": 0.0
+            },
+            "tools": {
+              "count": 4,
+              "active_s": 0.0001
+            }
+          },
+          "error_codes": [
+            "CANCELLED"
+          ]
+        }
+      ],
+      "llm_calls": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "passo": 13,
+      "nome": "crash",
+      "exit_code": 0,
+      "elapsed_s": 10.265,
+      "cli_status": null,
+      "traces": [],
+      "llm_calls": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "passo": 14,
+      "nome": "ask-crash-recovery",
+      "exit_code": 0,
+      "elapsed_s": 5.311,
+      "cli_status": null,
+      "traces": [
+        {
+          "trace_id": "d9c11f5f-a1aa-4f85-99d9-208e4df47bfe",
+          "status": "completed",
+          "intent": null,
+          "timing_total_s": 3.0452270939995287,
+          "llm_calls": 1,
+          "llm_active_s": 2.8658,
+          "input_tokens": 577,
+          "output_tokens": 78,
+          "reasoning_tokens": null,
+          "spans_by_kind": {
+            "llm": {
+              "count": 3,
+              "active_s": 2.8661
+            },
+            "context": {
+              "count": 2,
+              "active_s": 0.0003
+            },
+            "retrieval": {
+              "count": 2,
+              "active_s": 0.1605
+            },
+            "queue": {
+              "count": 1,
+              "active_s": 0.0
+            },
+            "tools": {
+              "count": 1,
+              "active_s": 0.0
+            }
+          },
+          "error_codes": []
+        }
+      ],
+      "llm_calls": 1,
+      "input_tokens": 577,
+      "output_tokens": 78
+    },
+    {
+      "passo": 15,
+      "nome": "backup-restore",
+      "exit_code": 0,
+      "elapsed_s": 6.657,
+      "cli_status": null,
+      "traces": [],
+      "llm_calls": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "passo": 16,
+      "nome": "state-trace",
+      "exit_code": 0,
+      "elapsed_s": 4.835,
+      "cli_status": null,
+      "traces": [],
+      "llm_calls": 0,
+      "input_tokens": null,
+      "output_tokens": null
+    }
+  ]
+}

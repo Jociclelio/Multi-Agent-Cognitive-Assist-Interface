@@ -762,6 +762,86 @@ class TestTelemetria:
         assert trace["counts"]["input_tokens"]["value"] == 10
         assert trace["counts"]["output_tokens"]["value"] == 7
 
+    def test_tutor_e_classificador_somados_na_telemetria(self, tmp_path):
+        prepare_evidence(tmp_path)
+        context = open_full_runtime(
+            tmp_path,
+            backend=FakeBackend(
+                [
+                    json.dumps({"intent": "practice"}),
+                    item_payload(),
+                ]
+            ),
+        )
+        try:
+            result = context.graph.run_turn(
+                user_id=UID,
+                session_id=SESSION,
+                message="quero praticar dedup",
+                payload={"course_id": COURSE, "topic_ids": [TOPIC]},
+            )
+        finally:
+            context.close()
+        trace = result.trace
+        assert trace is not None
+        assert len(trace["llm"]) == 2
+        assert trace["counts"]["input_tokens"]["value"] == 20
+        assert trace["counts"]["output_tokens"]["value"] == 14
+        assert all(isinstance(ev.get("active_s"), float) for ev in trace["llm"])
+
+    def test_post_stream_fallback_timings_e_reasoning_parts(self, monkeypatch):
+        import urllib.request as url_req
+        from eduagent.services.model_adapter import (
+            ModelAdapter,
+            RuntimeCapabilities,
+            THINKING_SAMPLER,
+        )
+
+        captured_req: dict = {}
+        sse_lines = [
+            b'data: {"model":"bonsai2-ptq1-0","choices":[{"delta":{"reasoning_content":"pensando "}}]}\n',
+            b'data: {"model":"bonsai2-ptq1-0","choices":[{"delta":{"content":"{\\"ok\\": true}"},"finish_reason":"stop"}]}\n',
+            b'data: {"model":"bonsai2-ptq1-0","timings":{"prompt_n":42,"predicted_n":13},"choices":[]}\n',
+            b"data: [DONE]\n",
+        ]
+
+        class _FakeResp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def __iter__(self):
+                return iter(sse_lines)
+
+        def fake_urlopen(request, timeout=None):
+            captured_req["body"] = json.loads(request.data.decode("utf-8"))
+            captured_req["timeout"] = timeout
+            return _FakeResp()
+
+        monkeypatch.setattr(url_req, "urlopen", fake_urlopen)
+        adapter = ModelAdapter(
+            base_url="http://127.0.0.1:8079/v1",
+            model_id="bonsai2-ptq1-0",
+            capabilities=RuntimeCapabilities(
+                json_schema=True, json_schema_evidence="teste"
+            ),
+        )
+        result = adapter.generate(
+            messages=[{"role": "user", "content": "oi"}],
+            schema=None,
+            sampler=THINKING_SAMPLER,
+            deadline=10.0,
+            seed=0,
+        )
+        assert captured_req["body"]["stream"] is True
+        assert captured_req["body"]["stream_options"] == {"include_usage": True}
+        assert result.prompt_tokens == 42
+        assert result.completion_tokens == 13
+        assert result.thinking == "pensando "
+        assert result.text == '{"ok": true}'
+
 
 # ---------------------------------------------------------------------------
 # API loopback (API-1..API-5)

@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.0",
+  "recorded_at": "2026-11-29T17:35:16.267364+00:00",
+  "model_id": "bonsai2-ptq1-0",
+  "seed": 42,
+  "max_tokens": 1024,
+  "summary_by_mode": {
+    "non_thinking": {
+      "n_prompts": 4,
+      "json_valid_count": 4,
+      "oracle_passed_count": 3,
+      "mean_elapsed_s": 1.823,
+      "total_prompt_tokens": 339,
+      "total_completion_tokens": 232,
+      "mean_thinking_chars": 0.0
+    },
+    "thinking": {
+      "n_prompts": 4,
+      "json_valid_count": 4,
+      "oracle_passed_count": 4,
+      "mean_elapsed_s": 4.96,
+      "total_prompt_tokens": 483,
+      "total_completion_tokens": 1020,
+      "mean_thinking_chars": 750.8
+    }
+  },
+  "trials": [
+    {
+      "mode": "non_thinking",
+      "prompt_id": "classify_json",
+      "elapsed_s": 1.425,
+      "prompt_tokens": 56,
+      "completion_tokens": 12,
+      "thinking_chars": 0,
+      "finish_reason": "stop",
+      "json_valid": true,
+      "oracle_passed": true,
+      "error": null
+    },
+    {
+      "mode": "non_thinking",
+      "prompt_id": "tutor_explain_json",
+      "elapsed_s": 1.427,
+      "prompt_tokens": 90,
+      "completion_tokens": 44,
+      "thinking_chars": 0,
+      "finish_reason": "stop",
+      "json_valid": true,
+      "oracle_passed": true,
+      "error": null
+    },
+    {
+      "mode": "non_thinking",
+      "prompt_id": "planner_extract_json",
+      "elapsed_s": 1.442,
+      "prompt_tokens": 80,
+      "completion_tokens": 50,
+      "thinking_chars": 0,
+      "finish_reason": "stop",
+      "json_valid": true,
+      "oracle_passed": true,
+      "error": null
+    },
+    {
+      "mode": "non_thinking",
+      "prompt_id": "reasoning_capacity_check",
+      "elapsed_s": 2.997,
+      "prompt_tokens": 113,
+      "completion_tokens": 126,
+      "thinking_chars": 0,
+      "finish_reason": "stop",
+      "json_valid": true,
+      "oracle_passed": false,
+      "error": null
+    },
+    {
+      "mode": "thinking",
+      "prompt_id": "classify_json",
+      "elapsed_s": 2.358,
+      "prompt_tokens": 92,
+      "completion_tokens": 108,
+      "thinking_chars": 429,
+      "finish_reason": "stop",
+      "json_valid": true,
+      "oracle_passed": true,
+      "error": null
+    },
+    {
+      "mode": "thinking",
+      "prompt_id": "tutor_explain_json",
+      "elapsed_s": 5.744,
+      "prompt_tokens": 126,
+      "completion_tokens": 299,
+      "thinking_chars": 1009,
+      "finish_reason": "stop",
+      "json_valid": true,
+      "oracle_passed": true,
+      "error": null
+    },
+    {
+      "mode": "thinking",
+      "prompt_id": "planner_extract_json",
+      "elapsed_s": 4.343,
+      "prompt_tokens": 116,
+      "completion_tokens": 220,
+      "thinking_chars": 480,
+      "finish_reason": "stop",
+      "json_valid": true,
+      "oracle_passed": true,
+      "error": null
+    },
+    {
+      "mode": "thinking",
+      "prompt_id": "reasoning_capacity_check",
+      "elapsed_s": 7.396,
+      "prompt_tokens": 149,
+      "completion_tokens": 393,
+      "thinking_chars": 1085,
+      "finish_reason": "stop",
+      "json_valid": true,
+      "oracle_passed": true,
+      "error": null
+    }
+  ]
+}

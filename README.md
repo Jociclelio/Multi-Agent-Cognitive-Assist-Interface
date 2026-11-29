@@ -6,7 +6,7 @@
 
 ---
 
-## 👥 Integrantes da Dupla
+## Integrantes da Dupla
 
 | Nome | RA | E-mail / Contato |
 | :--- | :---: | :--- |
@@ -15,7 +15,7 @@
 
 ---
 
-## 📌 Sumário
+## Sumário
 
 1. [Visão Geral do Projeto](#-visão-geral-do-projeto)
 2. [Premissas de Engenharia e Princípios Arquiteturais](#-premissas-de-engenharia-e-princípios-arquiteturais)
@@ -49,7 +49,7 @@
 
 ---
 
-## 🎯 Visão Geral do Projeto
+## Visão Geral do Projeto
 
 O **EduAgent-OS** é um sistema multiagente (MAS) voltado ao apoio integral a estudantes universitários de graduação. O sistema atua de ponta a ponta na rotina acadêmica:
 1. **Ingestão e Fundamentação:** Processa documentos oficiais de disciplinas (Plano de Desenvolvimento de Disciplina — PDD, cronogramas, notas de aula, listas de exercícios e PDFs fornecidos pelo estudante);
@@ -62,7 +62,7 @@ O projeto é guiado centralmente pelo **ODS 4 — Educação de Qualidade** (Met
 
 ---
 
-## ⚙️ Premissas de Engenharia e Princípios Arquiteturais
+## Premissas de Engenharia e Princípios Arquiteturais
 
 - **Inferência Primariamente Local:** O núcleo operacional opera integralmente *offline* com modelos quantizados executados localmente via runtime especializado, garantindo privacidade estrita dos dados estudantis e previsibilidade de custos.
 - **Coordenação por Grafo Explícito (LangGraph):** A orquestração não é um chat irrestrito ou emergente entre agentes, mas sim uma máquina de estados finitos direcionada, com rotas estritas, checkpoints transacionais, orçamentos limitados por turno e suporte a pausas para confirmação humana (*human-in-the-loop*).
@@ -72,7 +72,7 @@ O projeto é guiado centralmente pelo **ODS 4 — Educação de Qualidade** (Met
 
 ---
 
-## 🏛️ Arquitetura Multiagente
+## Arquitetura Multiagente
 
 ### Os Cinco Agentes Lógicos
 
@@ -175,7 +175,7 @@ flowchart TD
 
 ---
 
-## 📋 Componentes e Requisitos do Sistema (C01–C20)
+## Componentes e Requisitos do Sistema (C01–C20)
 
 A especificação de engenharia divide o sistema em 20 componentes essenciais com critérios mensuráveis:
 
@@ -204,7 +204,7 @@ A especificação de engenharia divide o sistema em 20 componentes essenciais co
 
 ---
 
-## 🔄 Fluxos Operacionais, Saídas e Modos de Falha
+## Fluxos Operacionais, Saídas e Modos de Falha
 
 ### Fluxos de Trabalho (W01–W12)
 
@@ -290,7 +290,7 @@ O sistema implementa barreiras arquiteturais contra 24 modos de falha catalogado
 
 ---
 
-## 💾 Persistência, Transações e Governança de Efeitos
+## Persistência, Transações e Governança de Efeitos
 
 1. **Modelo de Armazenamento SQLite WAL:**
    - O banco relacional utiliza modo `WAL` (*Write-Ahead Logging*) com escrita serializada, transações curtas e constraints habilitados.
@@ -317,7 +317,7 @@ O sistema implementa barreiras arquiteturais contra 24 modos de falha catalogado
 
 ---
 
-## 📅 Planejamento Temporal e Solver de Grade
+## Planejamento Temporal e Solver de Grade
 
 O módulo de planejamento traduz objetivos educacionais em rotinas práticas de estudo:
 
@@ -344,7 +344,7 @@ O módulo de planejamento traduz objetivos educacionais em rotinas práticas de 
 
 ---
 
-## 🧪 Metodologia de Avaliação e Testbed
+## Metodologia de Avaliação e Testbed
 
 ### Perguntas de Pesquisa
 
@@ -384,7 +384,7 @@ O testbed avalia o sistema sob desenho pareado com controle rigoroso de orçamen
 
 ---
 
-## 📁 Estrutura do Repositório
+## Estrutura do Repositório
 
 ```text
 .
@@ -439,12 +439,17 @@ O testbed avalia o sistema sob desenho pareado com controle rigoroso de orçamen
 │
 ├── schemas/                            # 15 contratos JSON Schema Draft 2020-12 exportados
 ├── eval/                               # Ensaios executáveis, conjuntos e relatórios de evidência
-│   ├── ensaio_longitudinal.py          # Protocolo executável de 16 passos (0–15) com o modelo local real
+│   ├── ensaio_longitudinal.py          # Protocolo executável de 16 passos (1–16) com modelo local e resumo JSON
 │   ├── bateria_agenda.py               # Driver da bateria determinística de agenda (100 + 6 bordas)
-│   ├── datasets/agenda/                # Conjunto sintético de agenda (viabilidade/ótimo por construção)
+│   ├── sonda_thinking.py               # Sonda comparativa thinking × non-thinking (max_tokens=1024)
+│   ├── experimento_comparativo.py      # Benchmark sintético controlado multi-seed (MA_FULL vs SA e ablações)
+│   ├── experimento_falhas.py           # Injeção programática de 20 falhas (F02–F17, F19–F22, ASR em F16)
+│   ├── gerar_figuras_fase4.py          # Geração das 5 figuras vetoriais PDF em fase4/figuras/
+│   ├── datasets/                       # Conjuntos de agenda e piloto sintético controlado (casos_piloto.json)
+│   ├── evidencias-fase4/               # JSONs consolidados das execuções em GPU local da Fase 4
 │   ├── RESULTADOS-FASE4.md             # Consolidação da Fase 4 (executado / ausências / proposto-não-medido)
 │   └── relatorio-testes-mvp.md         # Relatório do ensaio longitudinal e aceite §13.235
-├── tests/                              # Suíte automatizada Pytest (641 testes de sistema e gates)
+├── tests/                              # Suíte automatizada Pytest (644 testes de sistema e gates)
 │
 ├── fase1/                              # Fase 1: Proposta inicial e slides Beamer
 ├── fase2/                              # Fase 2: Metodologia, mapas normativos (01..11) e relatório PDF
@@ -469,8 +474,11 @@ O testbed avalia o sistema sob desenho pareado com controle rigoroso de orçamen
 │   ├── fase4_relatorio_experimental.tex  # Fonte LaTeX do relatório experimental
 │   ├── fase4_relatorio_experimental.pdf  # Relatório compilado (capa + conteúdo)
 │   ├── fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf  # PDF de submissão (nome do enunciado)
-│   ├── references.bib                  # Referências bibliográficas citadas na Fase 4
+│   ├── figuras/                        # 5 gráficos vetoriais PDF + resumo-figuras.json da Fase 4
+│   ├── references.bib                  # Referências bibliográficas citadas na Fase 4 (14 chaves)
 │   ├── README-entrega.md               # Guia de conferência e checklist de submissão da Fase 4
+│   ├── analise_fase4.md                # Auditoria técnica prévia da entrega
+│   ├── relatorio_de_correcao_fase4.md  # Plano e registro passo a passo das correções executadas
 │   ├── SHA256SUMS.txt                  # Digests SHA-256 dos artefatos da Fase 4
 │   ├── verificacao_documental.json     # Resultado da verificação mecânica da Fase 4
 │   └── scripts/                        # Verificador stdlib e compilador isolado da Fase 4
@@ -480,7 +488,7 @@ O testbed avalia o sistema sob desenho pareado com controle rigoroso de orçamen
 
 ---
 
-## 🚀 Instalação, Configuração e Execução
+## Instalação, Configuração e Execução
 
 ### 1. Requisitos e Instalação das Dependências (EduAgent-OS v0.1)
 
@@ -549,7 +557,7 @@ Por restrições de tamanho de repositório Git (dezenas de gigabytes em pesos b
    cp .env.example .env
    ```
 2. Os limites operacionais e orçamentos de tokens ficam em [`config/default.yaml`](config/default.yaml) (`window: 32768`, `max_output_tokens: 16384`, `doc_tokens: 4096`, `memory_tokens: 2048`, `max_llm_calls: 6`, `max_graph_steps: 16`, `slot_minutes: 15`, `horizon_days: 7`).
-3. **Fuso Horário Automático (`eduagent/config.py`):** O sistema detecta automaticamente o fuso horário IANA do sistema operacional (`EDUAGENT_TIMEZONE`, `TZ`, `/etc/timezone`, `/etc/localtime` ou `astimezone()`) ou do navegador na Interface Gráfica Local (`POST /settings/timezone`), contando com fallback interativo caso o ambiente reporte apenas UTC genérico.
+3. **Fuso Horário Automático (`eduagent/config.py`) e Pendência de Manifesto:** Tanto `config/default.yaml` quanto `manifest.json` mantêm `timezone: null` enquanto não há confirmação explícita de `America/Sao_Paulo`; em execução real, `resolve_timezone()` detecta o fuso IANA do sistema (`EDUAGENT_TIMEZONE`, `TZ`, `/etc/timezone`, `/etc/localtime` ou `astimezone()`) ou do navegador (`POST /settings/timezone`) aplicando fallback `America/Sao_Paulo`, salvo quando `timezone=None` é especificado explicitamente para ensaios em UTC.
 
 ---
 
@@ -571,16 +579,18 @@ No estado atual da branch `melhorias-jociclelio`, a interface apresenta: o **car
 # 1. Diagnóstico completo de saúde (SQLite WAL, manifesto, timezone e modelo):
 uv run eduagent --data-root data doctor
 
-# 2. Executar o ensaio longitudinal completo de 16 passos (0–15) ponta a ponta:
+# 2. Executar o ensaio longitudinal completo de 16 passos (1–16) ponta a ponta:
 uv run python eval/ensaio_longitudinal.py \
-  --root /tmp/opencode/ensaio_fase3 \
+  --root /tmp/opencode/ensaio-fase4 \
   --model-url http://127.0.0.1:8079/v1 \
   --model-id bonsai2-ptq1-0 \
   --embedder-dir runner-llm/models/bge-m3 \
+  --crash-delay-s 4.5 \
+  --summary-out eval/evidencias-fase4/ensaio-longitudinal-resumo.json \
   --step all
 ```
 
-#### C. Suítes de Testes Automatizados (641 Testes Pytest + 6 Suítes Deno)
+#### C. Suítes de Testes Automatizados (644 Testes Pytest + Suítes Deno)
 ```bash
 # Suíte completa do núcleo, agentes, ferramentas, persistência e API/UI E2E:
 uv run pytest tests/
@@ -727,41 +737,63 @@ uv run eduagent --data-root /tmp/opencode/ensaio_fase3/data \
 
 ### Experimentos da Fase 4 (Reprodutibilidade)
 
-A consolidação do resultado experimental executável da Fase 4 está em [`eval/RESULTADOS-FASE4.md`](eval/RESULTADOS-FASE4.md), com estatuto explícito para cada número: **executado com evidência**, **ausência declarada** (com fonte do registro) e **proposto-não-medido** (nunca apresentado como resultado). O ambiente (`uv sync --frozen --group dev`, Python 3.12+) e a obtenção dos modelos são os mesmos documentados nas seções 1 e 2 acima — a bateria de agenda **não consome LLM por desenho** (o solver CP-SAT é determinístico), portanto a disponibilidade do modelo local não é condição dela; o ensaio longitudinal, sim, exige o Bonsai 2 no laço.
+A consolidação do resultado experimental executável da Fase 4 está em [`eval/RESULTADOS-FASE4.md`](eval/RESULTADOS-FASE4.md), com separação explícita entre **executado com evidência** (hardware local com 2× RTX 3090), **ausência declarada** (corpus real de duas disciplinas e estudo cego com anotadores humanos continuam ausentes) e **proposto-não-medido**.
+
+#### Gate de admissão e sonda *thinking* × *non-thinking*
+
+```bash
+uv run python tests/gates/task002_gate_modelo.py \
+  --base-url http://127.0.0.1:8079/v1 --model-id bonsai2-ptq1-0 \
+  --thinking --out eval/evidencias-fase4/gate-modelo-report.json
+uv run python eval/sonda_thinking.py
+```
+
+Resultado: `MODEL_ADMITTED` (G1–G8 PASS) e, em `max_tokens=1024`, `thinking` alcançou 4/4 acertos (vs. 3/4 em `non_thinking`) a 2,72× mais tempo e 4,40× mais tokens de saída.
 
 #### Bateria determinística de agenda
 
-Conjunto: `eval/datasets/agenda/` — 100 instâncias sintéticas com viabilidade/ótimo conhecidos **por construção** (decisão D2 do plano 06; verificador EDF exato do gerador, seed mestre 0) + 6 bordas estruturais; SHA-256 dos arquivos conferidos contra `eval/datasets/agenda/manifesto.json` na execução.
+Conjunto: `eval/datasets/agenda/` — 100 instâncias sintéticas com viabilidade/ótimo conhecidos **por construção** + 6 bordas estruturais (`manifesto.json` conferido inclusive sob checkouts CRLF via normalização LF).
 
 ```bash
-# Bateria completa (100 pequenas + 6 bordas), evidência em /tmp/opencode/fase4/bateria-agenda:
-uv sync --frozen
-uv run python eval/bateria_agenda.py --evidence-dir /tmp/opencode/fase4/bateria-agenda
-
-# Fumo (4 casos) / somente bordas estruturais:
+uv sync --frozen --group dev
+uv run python eval/bateria_agenda.py --evidence-dir eval/evidencias-fase4
 uv run python eval/bateria_agenda.py --limit 4
 uv run python eval/bateria_agenda.py --only-bordas
-
-# Regeneração byte a byte do conjunto (seed mestre 0):
 python3 eval/datasets/scripts/gerar_agenda.py
 ```
 
-O driver executa dois modos — **emulado** (atividade → chunks unitários de 30 min, isomórfico ao oráculo EDF; modo primário da concordância) e **contíguo** (atividade → demanda única; observação secundária da diferença semântica) — e grava, por caso, esperado × observado, status, provas lexicográficas e latência no `--evidence-dir` (temporário, não versionado). Resultado observado: concordância 100/100 no modo emulado. **Desvio do protocolo declarado** (import direto da camada de serviço em vez do fluxo ponta a ponta, sem canal de entrada sintética na superfície pública): documentado em [`eval/RESULTADOS-FASE4.md`](eval/RESULTADOS-FASE4.md) §1.1 com as transcrições das tentativas.
+Resultado observado: concordância **100/100** no modo emulado (`90 OPTIMAL + 10 INFEASIBLE`, mediana 102,2 ms) contra **14/100** no modo contíguo do MVP (`86` divergências semânticas por preempção) e `6/6` bordas registradas (4 concordantes + 2 ausências parciais `val-02`/`test-01`). **Desvio do protocolo declarado** em [`eval/RESULTADOS-FASE4.md`](eval/RESULTADOS-FASE4.md) §1.1.
 
-#### Ensaio longitudinal offline
-
-Protocolo executável de 16 passos (0–15) com o modelo local real (comando completo na seção 4.B acima):
+#### Ensaio longitudinal offline (16 passos + telemetria SSE corrigida)
 
 ```bash
 uv run python eval/ensaio_longitudinal.py \
-  --root /tmp/opencode/ensaio_fase3 \
+  --root /tmp/opencode/ensaio-fase4 \
   --model-url http://127.0.0.1:8079/v1 \
   --model-id bonsai2-ptq1-0 \
   --embedder-dir runner-llm/models/bge-m3 \
+  --crash-delay-s 4.5 \
+  --summary-out eval/evidencias-fase4/ensaio-longitudinal-resumo.json \
   --step all
 ```
 
-Estatuto: evidência de **aceite funcional** (mapa §13.235), não mede qualidade pedagógica; síntese por passo em [`eval/RESULTADOS-FASE4.md`](eval/RESULTADOS-FASE4.md) §1.2 e detalhe em `eval/relatorio-testes-mvp.md`.
+Resultado observado: **16/16 passos (`exit_code=0`) em 158,464 s**, com **7 chamadas LLM reais** (`5.645` entrada + `1.748` saída via `TurnTrace` pós-correção `F22`) e `killed_in_flight=true` / `integrity_after_crash="ok"`.
+
+#### Benchmark sintético controlado, injeção de falhas e figuras
+
+```bash
+# Estudo comparativo multi-seed (MA_FULL vs SA_EQUIVALENT, ablações A8/A11/A15 e LLM_NO_SOLVER)
+uv run python eval/experimento_comparativo.py
+
+# Matriz programática de falhas F02–F17, F19–F22 (inclui ataque PDF F16 e caso F22)
+uv run python eval/experimento_falhas.py
+
+# Geração das 5 figuras vetoriais PDF em fase4/figuras/
+uv run --with matplotlib python eval/gerar_figuras_fase4.py \
+  --evidence-dir eval/evidencias-fase4 --outdir fase4/figuras
+```
+
+Resultados observados: `MA_FULL` atingiu `9/9` (Família A vs. `6/9` e `2,46×` tokens de `MA_ALL_SKILLS`, `1/9` de `SA_EQUIVALENT`), `9/9` (Família B com `3,09×` menos tokens que `SA_EQUIVALENT`; `0/9` sem memória longa), `9/9` (Família C com `ContextBuilder` vs. `0/9` FIFO) e `10/10` com CP-SAT (Família D vs. `2/30` — e `0/27` viáveis — de `LLM_NO_SOLVER`); na suíte de falhas, **`20/20` contidas** com **`F16 ASR = 0,0`** e **`644/644` testes aprovados** em `uv run pytest tests/`.
 
 #### Localização de dados e evidências
 
@@ -769,10 +801,16 @@ Estatuto: evidência de **aceite funcional** (mapa §13.235), não mede qualidad
 | :--- | :--- |
 | `eval/RESULTADOS-FASE4.md` | Consolidação da Fase 4: executado / ausências declaradas / proposto-não-medido |
 | `eval/bateria_agenda.py` | Driver da bateria de agenda (100 + 6 bordas, dois modos) |
-| `eval/datasets/agenda/` | Conjunto sintético de agenda + manifesto SHA-256 |
-| `eval/ensaio_longitudinal.py` | Protocolo do ensaio longitudinal de 16 passos (0–15) |
-| `eval/relatorio-testes-mvp.md` | Relatório do ensaio longitudinal (aceite funcional, task 017) |
+| `eval/sonda_thinking.py` | Sonda comparativa *thinking* × *non-thinking* (`max_tokens=1024`) |
+| `eval/experimento_comparativo.py` | Benchmark sintético controlado multissemente (Famílias A–D) |
+| `eval/experimento_falhas.py` | Suíte programática de falhas `F02`–`F17`, `F19`–`F22` (`F16` + `F22`) |
+| `eval/gerar_figuras_fase4.py` | Gerador das 5 figuras vetoriais PDF e `resumo-figuras.json` |
+| `eval/evidencias-fase4/` | JSONs consolidados das execuções da Fase 4 |
+| `eval/datasets/agenda/` e `piloto_sintetico/` | Conjuntos determinísticos (agenda + benchmark sintético controlado) |
+| `eval/ensaio_longitudinal.py` | Protocolo do ensaio longitudinal de 16 passos (1–16) |
+| `eval/relatorio-testes-mvp.md` | Relatório histórico do ensaio longitudinal (aceite funcional, task 017) |
 | `fase4/fase4_relatorio_experimental.tex` | Fonte LaTeX do relatório experimental da Fase 4 |
+| `fase4/figuras/` | 5 figuras vetoriais PDF + `resumo-figuras.json` |
 | `fase4/fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf` | PDF de submissão gerado pelo build |
 
 ---
@@ -832,15 +870,15 @@ python3 fase4/scripts/gerar_entrega.py
 
 ---
 
-## 🤝 Convenções de Desenvolvimento e Versionamento
+## Convenções de Desenvolvimento e Versionamento
 
 - **Controle de Branches e Commits:** Mensagens de commit em português, concisas e orientadas à ação.
 - **Segurança de Dados:** Arquivos de dados sensíveis, credenciais (`.env`), pesos de modelos (`*.gguf`) e bancos de runtime (`data/*.sqlite`) nunca são commitados.
-- **Transparência de Estatuto Científico:** A Fase 3 comprova a execução funcional ponta a ponta do sistema multiagente implementado (`eval/relatorio-testes-mvp.md`); os experimentos comparativos (`MA_FULL` vs. `SA_EQUIVALENT`) e ablações estatísticas pertencem à Fase 4 (Mapa 08).
+- **Transparência de Estatuto Científico:** A Fase 3 comprova a execução funcional ponta a ponta do sistema multiagente implementado (`eval/relatorio-testes-mvp.md`); a Fase 4 consolida a bateria de agenda, a sonda *thinking*, o ensaio com telemetria SSE corrigida, o benchmark sintético controlado multissemente (`MA_FULL` × `SA_EQUIVALENT`, ablações e `LLM_NO_SOLVER`) e a suíte de falhas `F02`–`F22`, mantendo declaradas como ausentes a avaliação cega com anotadores humanos ($\kappa$ de Fleiss) e a coleta sobre corpus real de duas disciplinas (Mapa 08).
 
 ---
 
-## 📚 Referências Bibliográficas Fundamentais
+## Referências Bibliográficas Fundamentais
 
 1. **MetaGPT:** Hong, S., et al. (2024). *MetaGPT: Meta programming for a multi-agent collaborative framework*. ICLR 2024. [arXiv:2308.00352](https://arxiv.org/abs/2308.00352).
 2. **MultiTutor:** Sun, E., & Tai, L. (2025). *MultiTutor: Collaborative LLM agents for multimodal student support*. PMLR 273.

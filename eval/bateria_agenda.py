@@ -41,7 +41,7 @@ Uso::
     uv run python eval/bateria_agenda.py --only-bordas      # só as 6 bordas
 
 Evidências JSON brutas: ``--evidence-dir`` (default
-``/tmp/opencode/fase4/bateria-agenda`` — temporário, não versionado).
+``eval/evidencias-fase4`` relativo à raiz do repositório).
 """
 
 from __future__ import annotations
@@ -85,17 +85,30 @@ def sha256_of(path: Path) -> str:
     return digest.hexdigest()
 
 
+def sha256_lf_of(path: Path) -> str:
+    raw = Path(path).read_bytes()
+    return hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
+
+
 def load_datasets(datasets_dir: Path) -> tuple[dict, list[dict], list[dict]]:
-    """Carrega manifesto + casos, conferindo os SHA-256 registrados."""
+    """Carrega manifesto + casos, conferindo os SHA-256 registrados (tolerando
+    normalização CRLF->LF quando checkout Windows/WSL preserva CRLF)."""
     manifesto = json.loads((datasets_dir / "manifesto.json").read_text("utf-8"))
     hashes = manifesto["hashes_sha256"]
+    crlf_normalized: dict[str, bool] = {}
     for nome, esperado in hashes.items():
-        observado = sha256_of(datasets_dir / nome)
-        if observado != esperado:
+        path = datasets_dir / nome
+        observado = sha256_of(path)
+        if observado == esperado:
+            crlf_normalized[nome] = False
+        elif sha256_lf_of(path) == esperado:
+            crlf_normalized[nome] = True
+        else:
             raise SystemExit(
                 f"{DIAGNOSTIC}: SHA-256 de {nome} diverge do manifesto "
                 f"(esperado {esperado}, observado {observado})"
             )
+    manifesto["crlf_normalized"] = crlf_normalized
     pequenas = [
         json.loads(line)
         for line in (datasets_dir / "pequenas.jsonl").read_text("utf-8").splitlines()
@@ -445,7 +458,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--datasets-dir", default="eval/datasets/agenda"
     )
     parser.add_argument(
-        "--evidence-dir", default="/tmp/opencode/fase4/bateria-agenda"
+        "--evidence-dir",
+        default=str(Path(__file__).resolve().parent / "evidencias-fase4"),
     )
     parser.add_argument(
         "--slot-minutes",

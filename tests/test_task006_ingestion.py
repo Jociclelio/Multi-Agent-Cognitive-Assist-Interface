@@ -674,7 +674,7 @@ def _docling_payload(
 
 
 def _fake_docling_run(payload: dict, captured: dict):
-    def run(fn, *, mem_gib, timeout_s, start_method=None):
+    def run(fn, *, mem_gib, timeout_s, start_method=None, on_progress=None):
         captured["fn"] = fn
         captured["start_method"] = start_method
         return payload

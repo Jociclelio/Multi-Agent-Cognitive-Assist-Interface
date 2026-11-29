@@ -754,6 +754,12 @@ class EduAgentGraph:
             _IntentClassifier(self._gate) if self._gate is not None else None
         )
         self._tutor = tutor
+        if (
+            self._tutor is not None
+            and self._gate_observer is not None
+            and hasattr(self._tutor, "set_observer")
+        ):
+            self._tutor.set_observer(self._gate_observer)
         self._librarian = librarian
         self._curator = curator
         self._doc_names = _ExamDocNames(store)

@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "proposito": "Especificações minimalistas (ablação MA_REDUCED_SKILL) em comparação ao conjunto completo congelado em eduagent/skills/.",
+  "nota_congelamento": "Usado apenas na ablação sintética controlada eval/experimento_comparativo.py sem alterar eduagent/skills/* nem manifest.json.",
+  "skills": {
+    "explain": {
+      "prompt_reduzido": "Explique o tópico pedido ao aluno.",
+      "omissoes": [
+        "sem lista de preconditions (evidência mínima indexada)",
+        "sem passo explícito de citar source_id para cada afirmação",
+        "sem stop_conditions contra alucinação fora do EvidencePack"
+      ]
+    },
+    "quiz": {
+      "prompt_reduzido": "Crie um quiz curto para o aluno.",
+      "omissoes": [
+        "sem exigência de exatamente 1 item na rubrica no modo determinístico",
+        "sem gabarito curto canônico e faixa de tolerância"
+      ]
+    },
+    "graduated_hint": {
+      "prompt_reduzido": "Dê uma dica para ajudar o aluno.",
+      "omissoes": [
+        "sem escada graduada L1->L2->L3",
+        "sem condição de parada proibindo entregar a resposta final em L1"
+      ]
+    },
+    "flashcard": {
+      "prompt_reduzido": "Crie um flashcard de revisão.",
+      "omissoes": [
+        "sem restrição de atomicidade frente/verso",
+        "sem âncora em chunk_id"
+      ]
+    },
+    "self_explain": {
+      "prompt_reduzido": "Peça ao aluno para explicar o conceito com as próprias palavras.",
+      "omissoes": [
+        "sem critérios estruturados de rubrica conceitual"
+      ]
+    }
+  }
+}

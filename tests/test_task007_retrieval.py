@@ -202,10 +202,13 @@ class TestC1Chunking:
     def test_chunking_target_and_overlap(self) -> None:
         counter = HeuristicTokenCounter()
         long_text = " ".join(f"palavra{i}" for i in range(900))
+        # Desacopla o janelamento 384/64 do teto secundário CHUNK_MAX_CHARS
+        # (3000) quando tokens sintéticos têm ~10 caracteres cada.
         chunks = chunk_blocks(
             [BlockInput(1, 0, "p1b1", "paragraph", long_text)],
             version_id="v1",
             token_counter=counter,
+            max_chars=5000,
         )
         assert len(chunks) == 3
         for chunk in chunks:
@@ -221,6 +224,32 @@ class TestC1Chunking:
         assert all(c.block_refs[0].block_id == "p1b1" for c in chunks)
         assert chunks[0].block_refs[0].offsets[0] < chunks[1].block_refs[0].offsets[0]
         assert chunks[1].block_refs[0].offsets[0] < chunks[2].block_refs[0].offsets[0]
+
+    def test_chunking_default_max_chars_caps_dense_blocks_and_repeats_table_header(
+        self,
+    ) -> None:
+        counter = HeuristicTokenCounter()
+        long_text = " ".join(f"palavra{i}" for i in range(900))
+        prose_chunks = chunk_blocks(
+            [BlockInput(1, 0, "p1b1", "paragraph", long_text)],
+            version_id="v1",
+            token_counter=counter,
+        )
+        assert len(prose_chunks) >= 3
+        assert all(len(c.text) <= 3000 <= 4000 for c in prose_chunks)
+
+        table = "coluna_a | coluna_b\n" + "\n".join(
+            f"valor_a{i} | valor_b{i}" for i in range(300)
+        )
+        table_chunks = chunk_blocks(
+            [BlockInput(2, 0, "p2b1", "table", table)],
+            version_id="v1",
+            token_counter=counter,
+        )
+        assert len(table_chunks) >= 2
+        for chunk in table_chunks:
+            assert len(chunk.text) <= 3000 <= 4000
+            assert chunk.text.splitlines()[0] == "coluna_a | coluna_b"
 
     def test_chunking_preserves_pages_and_block_ids(self) -> None:
         counter = HeuristicTokenCounter()

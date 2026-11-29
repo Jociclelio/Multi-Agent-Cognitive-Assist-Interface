@@ -46,6 +46,7 @@ import enum
 import hashlib
 import json
 import re
+import time
 import uuid as _uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -784,6 +785,7 @@ class Tutor:
         config: TutorConfig | None = None,
         recorder: TutorRecorder | None = None,
         clock: Any = None,
+        observer: Any | None = None,
     ) -> None:
         self._backend = backend
         self._catalog = catalog
@@ -791,6 +793,20 @@ class Tutor:
         self._config = config or TutorConfig()
         self._recorder = recorder or NullRecorder()
         self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self._observer = observer
+
+    def set_observer(self, observer: Any | None) -> None:
+        """Define o observador de telemetria LLM do grafo (mapa §12)."""
+        self._observer = observer
+
+    def _notify_observer(self, event: dict[str, Any]) -> None:
+        observer = self._observer
+        if observer is None:
+            return
+        try:
+            observer(event)
+        except Exception:  # noqa: BLE001 — telemetria nunca derruba o turno
+            return
 
     # -- entrada principal ---------------------------------------------------
 
@@ -1482,8 +1498,9 @@ class Tutor:
         runtime_schema = (
             schema if self._backend.capabilities.json_schema else None
         )
+        started = time.monotonic()
         try:
-            return self._backend.generate(
+            result = self._backend.generate(
                 messages=messages,
                 schema=runtime_schema,
                 sampler=NON_THINKING_SAMPLER,
@@ -1491,12 +1508,28 @@ class Tutor:
                 seed=self._config.seed,
             )
         except ModelAdapterError as exc:
+            self._notify_observer(
+                {
+                    "queue_s": None,
+                    "active_s": max(0.0, time.monotonic() - started),
+                    "result": None,
+                    "error": exc,
+                }
+            )
             raise EduAgentError(
                 exc.code,
                 exc.message,
                 retryable=exc.retryable,
                 diagnostic=DIAGNOSTIC,
             ) from exc
+        self._notify_observer(
+            {
+                "queue_s": None,
+                "active_s": max(0.0, time.monotonic() - started),
+                "result": result,
+            }
+        )
+        return result
 
     def _budget_for(self, skill: SkillSpec) -> int:
         """Orçamento do turno: mínimo entre o limite do turno (mapa §3) e o

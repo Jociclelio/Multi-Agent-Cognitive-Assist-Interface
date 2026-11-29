@@ -6,10 +6,11 @@
 ## Arquivos principais da pasta `fase4/`
 
 - [Fonte LaTeX do relatório](fase4_relatorio_experimental.tex) e [Bibliografia BibTeX](references.bib).
+- [Figuras vetoriais](figuras/resumo-figuras.json): `figuras/bateria-latencia.pdf`, `figuras/bateria-modos.pdf`, `figuras/ensaio-telemetria-passos.pdf`, `figuras/comparativo-ablacoes.pdf` e `figuras/injecao-falhas.pdf` (empacotadas em `fase4/figuras/` no ZIP e cobertas por `SHA256SUMS.txt`).
 - [Template Oficial da Fase 4](template-fase4.tex) (original da disciplina, **não modificar**) e [Enunciado Oficial](MO810_2026-Fase4.pdf).
 - [Instruções de entrega](README-entrega.md) (este arquivo).
 - Scripts de verificação e empacotamento: [verificar_documentos.py](scripts/verificar_documentos.py) e [gerar_entrega.py](scripts/gerar_entrega.py).
-- Artefatos de entrega gerados pelo build (nomes reservados): `fase4_relatorio_experimental.pdf`, [PDF com nome oficial de submissão](fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf), [Metadados de Verificação Documental](verificacao_documental.json), [Checksums SHA-256](SHA256SUMS.txt) e `eduagent_fase4_entrega.zip`.
+- Artefatos de entrega gerados pelo build (nomes reservados): `fase4_relatorio_experimental.pdf`, [PDF com nome oficial de submissão](fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf), [Metadados de Verificação Documental](verificacao_documental.json), [Checksums SHA-256](SHA256SUMS.txt) e `eduagent_fase4_entrega.zip` (17 arquivos empacotados).
 
 ## Compilação e Verificação Mecânica
 
@@ -29,12 +30,12 @@ O `bibliographystyle` é `aasjournal` quando o estilo está disponível no TeX L
 
 Conforme o [Enunciado Oficial](MO810_2026-Fase4.pdf) — submissão por **apenas um membro da dupla**, via Classroom, dentro do limite de data/hora do sistema:
 
-- [x] **Arquivo único de relatório em PDF** com a nomeação exata do enunciado (`fase4_relatorio_<nome1>_<nome2>.pdf`): [`fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf`](fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf) — 11 páginas (capa + conteúdo), capa com título do projeto e alunos/RA.
-- [x] **Verificação mecânica integral:** `python3 fase4/scripts/verificar_documentos.py --check-delivery` → `status: passed` (seções obrigatórias e Apêndice preenchidos, citações resolvidas, sem marcadores de template ou placeholders).
-- [x] **Integridade dos checksums:** `sha256sum --check fase4/SHA256SUMS.txt` a partir da raiz do repositório → 10/10 `SUCESSO`.
-- [x] **Código atualizado no repositório** (requisito do enunciado): dados, scripts de experimentação (`eval/bateria_agenda.py`, `eval/ensaio_longitudinal.py`, `eval/datasets/`) e instruções de execução dos experimentos da Fase 4 na seção ["Experimentos da Fase 4 (Reprodutibilidade)"](../README.md#experimentos-da-fase-4-reprodutibilidade) do README raiz.
+- [x] **Arquivo único de relatório em PDF** com a nomeação exata do enunciado (`fase4_relatorio_<nome1>_<nome2>.pdf`): [`fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf`](fase4_relatorio_rafael-attilio-agricola_jociclelio-castro-macedo-junior.pdf) — 13 páginas (capa + conteúdo/apêndice/referências), capa com título do projeto e alunos/RA.
+- [x] **Verificação mecânica integral:** `python3 fase4/scripts/verificar_documentos.py --check-delivery` → `status: passed` (14/14 referências citadas com `uncited_unique: 0`, seções obrigatórias e Apêndice preenchidos, sem marcadores de template ou placeholders).
+- [x] **Integridade dos checksums:** `sha256sum --check fase4/SHA256SUMS.txt` a partir da raiz do repositório → 16/16 `OK` (`17` arquivos verificados no pacote `eduagent_fase4_entrega.zip`).
+- [x] **Código atualizado no repositório** (requisito do enunciado): dados, scripts de experimentação (`eval/bateria_agenda.py`, `eval/sonda_thinking.py`, `eval/ensaio_longitudinal.py`, `eval/experimento_comparativo.py`, `eval/experimento_falhas.py`, `eval/gerar_figuras_fase4.py`, `eval/datasets/`) e instruções de reprodução na seção ["Experimentos da Fase 4 (Reprodutibilidade)"](../README.md#experimentos-da-fase-4-reprodutibilidade) do README raiz.
 - [ ] **Submeter via Classroom** (um membro da dupla, até **30/11/2026**): anexar apenas o PDF de submissão acima.
-- [x] Convenção de versionamento (padrão da Fase 3): os **PDFs de entrega são versionados** no Git (`fase4_relatorio_experimental.pdf` e o PDF de submissão); o `eduagent_fase4_entrega.zip` é artefato local de conferência (`.gitignore`: `*.zip`) e **não** precisa ser submetido.
+- [x] Convenção de versionamento do repositório: os **PDFs de entrega são versionados** no Git (`fase4_relatorio_experimental.pdf` e o PDF de submissão); o `eduagent_fase4_entrega.zip` é artefato local de conferência (`.gitignore`: `*.zip`) e **não** precisa ser submetido.
 
 ## Estado do preenchimento
 

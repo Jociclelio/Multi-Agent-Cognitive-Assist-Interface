@@ -283,13 +283,25 @@ def compile_report(out: Path, env: dict[str, str]) -> tuple[str, int]:
     return log, total_pages
 
 
-def build(smoke: bool = False) -> None:
+def build(smoke: bool = False, approved_dir: Path | None = None) -> None:
     # A validação documental é gravada uma única vez, após a compilação
     # bem-sucedida e com os metadados de compilação (correção ACHADO-2:
     # escrita duplicada de verificacao_documental.json removida).
     verification = verify(check_delivery=False)
 
-    approved_parent = Path("/tmp/opencode")
+    if approved_dir is not None:
+        approved_parent = Path(approved_dir)
+    else:
+        env_dir = os.environ.get("EDUAGENT_APPROVED_DIR")
+        if env_dir:
+            approved_parent = Path(env_dir)
+        else:
+            candidate = Path("/tmp/opencode")
+            approved_parent = (
+                candidate
+                if candidate.exists() or os.access(candidate.parent, os.W_OK)
+                else Path(tempfile.gettempdir()) / "opencode"
+            )
     approved_parent.mkdir(parents=True, exist_ok=True)
     if smoke:
         # Build de prova: diretório fixo e persistente em /tmp/opencode (evidência);
@@ -324,10 +336,10 @@ def build(smoke: bool = False) -> None:
         env["BIBINPUTS"] = str(ROOT) + os.pathsep + env.get("BIBINPUTS", "")
 
         log, total_pages = compile_report(out, env)
-        shutil.copy2(out / (TEX_NAME.removesuffix(".tex") + ".pdf"), ROOT / "fase4_relatorio_experimental.pdf")
+        shutil.copyfile(out / (TEX_NAME.removesuffix(".tex") + ".pdf"), ROOT / "fase4_relatorio_experimental.pdf")
 
     submission = ROOT / SUBMISSION_PDF
-    shutil.copy2(ROOT / "fase4_relatorio_experimental.pdf", submission)
+    shutil.copyfile(ROOT / "fase4_relatorio_experimental.pdf", submission)
 
     verification = verify(check_delivery=False)
     verification["compilation"] = (
@@ -339,6 +351,12 @@ def build(smoke: bool = False) -> None:
         encoding="utf-8",
     )
 
+    figuras_dir = ROOT / "figuras"
+    figuras_payload = (
+        [*sorted(figuras_dir.glob("*.pdf")), *sorted(figuras_dir.glob("*.json"))]
+        if figuras_dir.exists()
+        else []
+    )
     payload = [
         ROOT / TEX_NAME,
         ROOT / "references.bib",
@@ -349,6 +367,7 @@ def build(smoke: bool = False) -> None:
         ROOT / "README-entrega.md",
         ROOT / "verificacao_documental.json",
         *sorted((ROOT / "scripts").glob("*.py")),
+        *figuras_payload,
     ]
     files = {"fase4/" + str(p.relative_to(ROOT)): p for p in payload}
     digests = {
@@ -392,7 +411,13 @@ if __name__ == "__main__":
     parser.add_argument(
         "--smoke",
         action="store_true",
-        help="Compila apenas em /tmp/opencode para provar o pipeline; não grava artefatos em fase4/.",
+        help="Compila apenas em diretório temporário para provar o pipeline; não grava artefatos em fase4/.",
+    )
+    parser.add_argument(
+        "--approved-dir",
+        type=Path,
+        default=None,
+        help="Diretório base para arquivos temporários de compilação (default: /tmp/opencode ou tempdir do SO).",
     )
     args = parser.parse_args()
-    build(smoke=args.smoke)
+    build(smoke=args.smoke, approved_dir=args.approved_dir)

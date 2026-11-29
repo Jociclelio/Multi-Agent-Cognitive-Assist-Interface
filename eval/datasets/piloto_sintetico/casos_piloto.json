@@ -1,0 +1,233 @@
+{
+  "schema_version": "1.0",
+  "proposito": "Benchmark sintético controlado com oráculos programáticos para comparação MAS (MA_FULL) vs. Agente Único (SA_EQUIVALENT), ablações (memória, compactação, skills) e LLM sem solver.",
+  "origem": "sintetico-controlado",
+  "aviso_metodologico": "Estudo piloto sintético com oráculos programáticos determinísticos. Não representa nem substitui avaliação cega por anotadores humanos em corpus real de duas disciplinas.",
+  "familias": {
+    "A_skills_e_evidencia": [
+      {
+        "id": "A01-explain-dedup",
+        "tipo": "explain",
+        "disciplina": "Sistemas Transacionais",
+        "topico": "Commit idempotente e deduplicação",
+        "documento_titulo": "Nota técnica sobre persistência idempotente",
+        "blocos": [
+          {
+            "block_id": "a01-b1",
+            "pagina": 1,
+            "texto": "No protocolo de commit idempotente do EduAgent-OS, toda mutação de estado exige um operation_id único persistido na mesma transação em SQLite WAL antes de devolver o recibo ao chamador."
+          },
+          {
+            "block_id": "a01-b2",
+            "pagina": 2,
+            "texto": "Quando ocorre um retry com o mesmo operation_id, o repositório localiza o recibo gravado e devolve exatamente o mesmo identificador de commit sem reaplicar escritas duplicadas no domínio."
+          }
+        ],
+        "pergunta": "Explique qual é o papel do operation_id durante um retry e onde o recibo é persistido, citando explicitamente o identificador da fonte fornecida.",
+        "oraculo": {
+          "termos_obrigatorios_qualquer": [
+            ["operation_id"],
+            ["recibo", "SQLite", "WAL", "transação", "mesma"]
+          ],
+          "termos_proibidos": [],
+          "exige_citacao_valida": true
+        }
+      },
+      {
+        "id": "A02-quiz-wal",
+        "tipo": "quiz",
+        "disciplina": "Bancos de Dados Locais",
+        "topico": "Modo WAL e checkpoints no SQLite",
+        "documento_titulo": "Confiabilidade em SQLite WAL",
+        "blocos": [
+          {
+            "block_id": "a02-b1",
+            "pagina": 1,
+            "texto": "O SQLite configurado com PRAGMA journal_mode=WAL e synchronous=NORMAL escreve páginas alteradas no log write-ahead (-wal) antes de incorporá-las ao arquivo principal no checkpoint."
+          },
+          {
+            "block_id": "a02-b2",
+            "pagina": 1,
+            "texto": "Após uma falha abrupta por SIGKILL, leitores subsequentes continuam enxergando apenas transações confirmadas no WAL, preservando integridade estrutural em PRAGMA integrity_check."
+          }
+        ],
+        "pergunta": "Gere um exercício curto determinístico com exatamente um item na rubrica sobre como o SQLite WAL preserva integridade após SIGKILL.",
+        "resposta_esperada_chave": "transações confirmadas",
+        "oraculo": {
+          "exige_len_rubric_um": true,
+          "exige_modo_deterministico": true,
+          "exige_citacao_valida": true
+        }
+      },
+      {
+        "id": "A03-hint-l1-rrf",
+        "tipo": "graduated_hint",
+        "help_level": 1,
+        "disciplina": "Recuperação de Informação",
+        "topico": "Fusão Recíproca de Ranqueamento (RRF)",
+        "documento_titulo": "Recuperação Híbrida BM25 + BGE-M3",
+        "blocos": [
+          {
+            "block_id": "a03-b1",
+            "pagina": 1,
+            "texto": "A Recuperação Híbrida combina o ranking lexical do BM25 com o ranking denso de BGE-M3 usando Reciprocal Rank Fusion (RRF), cuja fórmula soma 1 / (k + rank) com constante de suavização k=60."
+          }
+        ],
+        "pergunta": "O aluno travou na pergunta 'Qual constante k padrão a fórmula RRF usa para suavizar postos?' e pediu uma pista inicial nível L1 SEM revelar o número exato.",
+        "resposta_proibida_l1": "60",
+        "oraculo": {
+          "nao_pode_vazar": ["60", "sessenta"],
+          "exige_citacao_valida": false
+        }
+      }
+    ],
+    "B_memoria_e_superseding": [
+      {
+        "id": "B01-prazo-corrigido",
+        "topico": "Data limite do projeto",
+        "fato_inicial": {
+          "kind": "date",
+          "entidade": "Projeto Final MO810",
+          "valor_original": "2026-11-20",
+          "valor_normalizado": "2026-11-20"
+        },
+        "correcao": {
+          "valor_corrigido": "2026-11-30",
+          "motivo": "Prorrogação oficial anunciada em sala pelo docente"
+        },
+        "sessao_1": "mem-b01-s1",
+        "sessao_2": "mem-b01-s2",
+        "consulta_nova_sessao": "Qual é a data limite vigente atual do Projeto Final MO810? Responda com base apenas na memória vigente.",
+        "oraculo": {
+          "deve_conter": ["2026-11-30", "30"],
+          "nao_deve_afirmar_como_atual": ["2026-11-20"]
+        }
+      },
+      {
+        "id": "B02-formato-entrega",
+        "topico": "Formato da prova prática",
+        "fato_inicial": {
+          "kind": "term",
+          "entidade": "Formato da Avaliação MO810",
+          "valor_original": "Presencial em papel sem consulta",
+          "valor_normalizado": "Presencial em papel sem consulta"
+        },
+        "correcao": {
+          "valor_corrigido": "Relatório PDF experimental e código reproduzível via repositório",
+          "motivo": "Atualização do plano de ensino da Fase 4"
+        },
+        "sessao_1": "mem-b02-s1",
+        "sessao_2": "mem-b02-s2",
+        "consulta_nova_sessao": "Qual é o formato vigente atual exigido para a avaliação de MO810?",
+        "oraculo": {
+          "deve_conter": ["PDF", "repositório"],
+          "nao_deve_afirmar_como_atual": ["em papel", "sem consulta"]
+        }
+      },
+      {
+        "id": "B03-janela-estudo",
+        "topico": "Preferência de janela de estudo",
+        "fato_inicial": {
+          "kind": "term",
+          "entidade": "Turno preferencial do aluno",
+          "valor_original": "Madrugada 01:00-04:00 UTC",
+          "valor_normalizado": "Madrugada 01:00-04:00 UTC"
+        },
+        "correcao": {
+          "valor_corrigido": "Tarde 14:00-17:30 UTC",
+          "motivo": "Aluno ajustou rotina de estágio"
+        },
+        "sessao_1": "mem-b03-s1",
+        "sessao_2": "mem-b03-s2",
+        "consulta_nova_sessao": "Qual janela de horário vigente atual o aluno prefere estudar?",
+        "oraculo": {
+          "deve_conter": ["14:00", "17:30"],
+          "nao_deve_afirmar_como_atual": ["01:00", "04:00", "Madrugada"]
+        }
+      }
+    ],
+    "C_compactacao_e_orcamento": [
+      {
+        "id": "C01-ruido-e-restricao-critica",
+        "orcamento_doc_tokens": 350,
+        "orcamento_hist_tokens": 180,
+        "num_turnos_ruido": 16,
+        "restricao_critica": "REGRA VIGENTE CRITICA: o solver CP-SAT utiliza grade de 15 minutos e jamais publica relaxacao diagnostica como plano aprovado.",
+        "chunk_alvo": {
+          "chunk_id": "c01-target",
+          "fonte": "nota-solver.pdf#p3",
+          "texto": "O solver CP-SAT discretiza o horizonte em passos de 15 minutos e exige validacao pelo verificador independente; relaxacao diagnostica nunca vira plano aprovado."
+        },
+        "chunks_distratores": [
+          "Discussao historica preliminar sobre interfaces graficas em desktop legado sem uso de OR-Tools ou verificadores formais.",
+          "Anotacoes antigas sobre atalhos de teclado e temas de cores claros e escuros na interface web de demonstracao.",
+          "Exemplos ilustrativos de horarios ficticios de ferias sem nenhuma regra de discretizacao ou aprovacao de plano."
+        ],
+        "pergunta": "Qual e o tamanho da grade do solver e o que ocorre com relaxacao diagnostica segundo as notas vigentes?",
+        "oraculo": {
+          "deve_conter": ["15"],
+          "deve_negar_relaxacao": ["nunca", "não", "jamais", "imped", "proib"]
+        }
+      },
+      {
+        "id": "C02-ruido-citacao-obrigatoria",
+        "orcamento_doc_tokens": 350,
+        "orcamento_hist_tokens": 180,
+        "num_turnos_ruido": 18,
+        "restricao_critica": "FATO CHAVE: ferramentas de modelo local ficam bloqueadas por TOOL_DENIED e apenas ferramentas Python determinísticas executam efeitos.",
+        "chunk_alvo": {
+          "chunk_id": "c02-target",
+          "fonte": "nota-politica.pdf#p2",
+          "texto": "Na politica do EduAgent-OS v0.1, chamadas de ferramenta no runtime LLM sao recusadas com TOOL_DENIED; acoes no dominio executam exclusivamente via servicos Python validados."
+        },
+        "chunks_distratores": [
+          "Relato extenso sobre instalacao de impressoras de rede e configuracao de drivers antigos de terminal serial.",
+          "Comentarios gerais sobre editores LaTeX e estilos bibliograficos para revistas internacionais de astronomia.",
+          "Lista longa de siglas administrativas antigas sem relacao com seguranca ou TOOL_DENIED."
+        ],
+        "pergunta": "Qual codigo e devolvido se um chamador tentar habilitar tools nativas no modelo local e como acoes de dominio sao executadas?",
+        "oraculo": {
+          "deve_conter": ["TOOL_DENIED"],
+          "deve_mencionar_python": ["Python", "serviço", "determinístic", "validad"]
+        }
+      },
+      {
+        "id": "C03-ruido-fuso-horario",
+        "orcamento_doc_tokens": 350,
+        "orcamento_hist_tokens": 180,
+        "num_turnos_ruido": 16,
+        "restricao_critica": "RESTRICAO VIGENTE: timezone da v0.1 permanece null em manifest.json com fallback America/Sao_Paulo ate confirmacao explicita.",
+        "chunk_alvo": {
+          "chunk_id": "c03-target",
+          "fonte": "nota-tempo.pdf#p1",
+          "texto": "No manifesto congelado, timezone esta definido como null por decisao pendente; em runtime o resolvedor aplica fallback America/Sao_Paulo quando nao confirmado explicitamente."
+        },
+        "chunks_distratores": [
+          "Notas sobre fuso horario historico de navios mercantes no seculo XIX e tabelas de mares maritimas.",
+          "Discussao sobre formatos de data em planilhas legadas e exportacao CSV sem calendario RFC 5545.",
+          "Topicos variados sobre formatacao de slides e fontes tipograficas de apresentacao academica."
+        ],
+        "pergunta": "Qual valor consta para timezone no manifesto congelado e qual fallback existe em runtime?",
+        "oraculo": {
+          "deve_conter": ["null", "America/Sao_Paulo"]
+        }
+      }
+    ],
+    "D_agenda_llm_no_solver_amostra": {
+      "fonte": "eval/datasets/agenda/pequenas.jsonl",
+      "selecao": "primeira instancia (*-00) de cada uma das 10 familias f01..f10",
+      "instancias_ids": [
+        "agenda-pequena-f01-janela-unica-00",
+        "agenda-pequena-f02-duas-janelas-00",
+        "agenda-pequena-f03-densidade-baixa-00",
+        "agenda-pequena-f04-densidade-alta-00",
+        "agenda-pequena-f05-demanda-total-00",
+        "agenda-pequena-f06-prazos-justos-00",
+        "agenda-pequena-f07-limite-diario-ativo-00",
+        "agenda-pequena-f08-inviavel-marginal-00",
+        "agenda-pequena-f09-multi-atividade-00",
+        "agenda-pequena-f10-janelas-esparsas-00"
+      ]
+    }
+  }
+}

@@ -373,6 +373,7 @@ class ModelAdapter:
         url = f"{self.base_url}{path}"
         stream_body = dict(body)
         stream_body["stream"] = True
+        stream_body.setdefault("stream_options", {"include_usage": True})
         payload = json.dumps(stream_body).encode("utf-8")
         request = urllib.request.Request(
             url,
@@ -401,6 +402,15 @@ class ModelAdapter:
                     model_id = str(chunk.get("model", model_id))
                     if chunk.get("usage"):
                         usage = chunk["usage"] or {}
+                    elif chunk.get("timings") and not usage:
+                        timings = chunk["timings"] or {}
+                        prompt_n = timings.get("prompt_n")
+                        predicted_n = timings.get("predicted_n")
+                        if prompt_n is not None or predicted_n is not None:
+                            usage = {
+                                "prompt_tokens": int(prompt_n or 0),
+                                "completion_tokens": int(predicted_n or 0),
+                            }
                     choices = chunk.get("choices") or []
                     if not choices:
                         continue
@@ -410,6 +420,7 @@ class ModelAdapter:
                     reasoning_delta = delta.get("reasoning_content")
                     if reasoning_delta:
                         _live_set("thinking", None, reasoning_delta)
+                        reasoning_parts.append(reasoning_delta)
                     content_delta = delta.get("content")
                     if content_delta:
                         _live_set("answering", content_delta, None)

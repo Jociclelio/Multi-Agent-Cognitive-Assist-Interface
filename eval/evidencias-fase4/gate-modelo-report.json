@@ -1,0 +1,114 @@
+{
+  "schema_version": "1.0",
+  "gate": "task002-modelo (mapa §3.1, §13.1)",
+  "started_at": "2026-11-29T14:33:08-0300",
+  "finished_at": "2026-11-29T14:33:46-0300",
+  "modelo_candidato": {
+    "repo": "prism-ml/Ternary-Bonsai-2-27B-gguf",
+    "revision": "b072e1d3b35a0a630cece372c2127528e0994386",
+    "arquivo": "Ternary-Bonsai-2-27B-PTQ1_0.gguf",
+    "sha256_publicado": "53107f530aa52eb00912263ab1ee29bd199261c87cd7b4ad4ca1318c1fe33ee3"
+  },
+  "checks": [
+    {
+      "id": "G1",
+      "nome": "carregamento offline (loopback, modelo servido)",
+      "obrigatorio": true,
+      "resultado": "PASS",
+      "detalhes": {
+        "health": {
+          "status": "ok"
+        },
+        "modelos_servidos": [
+          "bonsai2-ptq1-0"
+        ],
+        "esperado": "bonsai2-ptq1-0"
+      }
+    },
+    {
+      "id": "G2",
+      "nome": "SHA-256 do GGUF conferido contra o publicado",
+      "obrigatorio": true,
+      "resultado": "PASS",
+      "detalhes": {
+        "sha256": "53107f530aa52eb00912263ab1ee29bd199261c87cd7b4ad4ca1318c1fe33ee3"
+      }
+    },
+    {
+      "id": "G3",
+      "nome": "tokenizer: /tokenize + /detokenize idempotentes",
+      "obrigatorio": true,
+      "resultado": "PASS",
+      "detalhes": {
+        "n_tokens": 28,
+        "round_trip_igual": true
+      }
+    },
+    {
+      "id": "G4",
+      "nome": "non-thinking .7/.8/20/min_p=0: texto final, contagens, finish_reason",
+      "obrigatorio": true,
+      "resultado": "PASS",
+      "detalhes": {
+        "finish_reason": "stop",
+        "prompt_tokens": 39,
+        "completion_tokens": 33,
+        "thinking_separado": true,
+        "texto_final": "Um prazo absoluto é aquele fixado por lei ou contrato, cujo descumprimento pode gerar sanções específicas, independentemente de qualquer negociação ou tolerância."
+      }
+    },
+    {
+      "id": "G5",
+      "nome": "JSON schema: resposta conforme schema",
+      "obrigatorio": true,
+      "resultado": "PASS",
+      "detalhes": {
+        "erros": [],
+        "resposta": "{\n  \"resposta\": \"Como você não forneceu uma pergunta específica, este é o formato de resposta solicitado. Por favor, envie sua dúvida ou comando para que eu possa ajudar.\",\n  \"confianca\": \"alta\"\n}"
+      }
+    },
+    {
+      "id": "G6",
+      "nome": "ferramentas negadas (TOOL_DENIED)",
+      "obrigatorio": true,
+      "resultado": "PASS",
+      "detalhes": {
+        "codigo": "TOOL_DENIED"
+      }
+    },
+    {
+      "id": "G7",
+      "nome": "deadline expirado -> TIMEOUT",
+      "obrigatorio": true,
+      "resultado": "PASS",
+      "detalhes": {
+        "codigo": "TIMEOUT"
+      }
+    },
+    {
+      "id": "G8",
+      "nome": "servidor loopback: 1 slot + fila de 4; 6º pedido recusado (RESOURCE_LIMIT)",
+      "obrigatorio": true,
+      "resultado": "PASS",
+      "detalhes": {
+        "aceitos": 5,
+        "recusado_com": "RESOURCE_LIMIT"
+      }
+    },
+    {
+      "id": "T1",
+      "nome": "comparativo thinking",
+      "obrigatorio": false,
+      "resultado": "FAIL",
+      "detalhes": {
+        "erro": {
+          "code": "INTERNAL_FAILURE",
+          "message": "Resposta sem texto final (texto vazio não é aprovado silenciosamente; mapa §12).",
+          "retryable": true,
+          "diagnostic": "eduagent/services/model_adapter.py"
+        }
+      }
+    }
+  ],
+  "veredito": "MODEL_ADMITTED"
+}

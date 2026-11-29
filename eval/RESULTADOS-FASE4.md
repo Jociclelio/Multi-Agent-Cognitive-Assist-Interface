@@ -1,290 +1,180 @@
-# Resultados da Fase 4 — consolidação de evidências executáveis (plano 13, task 001)
+# Resultados da Fase 4 — Consolidação de Evidências Executáveis
 
-**Data:** 2026-11-28 · **Executor:** task-executor (GLM-5.3-Flash via `~/sd2-llm.sh`)
-**Estatuto:** este documento consolida o que foi **executado com evidência
-executável**, o que é **ausência declarada** (com fonte do registro) e o que é
-**proposto-não-medido**. Nenhum número abaixo é estimativa: onde não há
-execução, a ausência é declarada como ausência. Metas e thresholds são
-**propostos** (protocolo de avaliação, seção 2; mapa da etapa 8), nunca
-requisitos fechados nem resultados medidos. O escopo da Fase 4 é **campanha
-parcial sem avaliadores humanos** (decisão de 28/11 no plano 13): a anotação
-com ouro humano permanece bloqueada (plano 06/003).
+**Atualização final (Fase 4 consolidada):** 2026-11-29 (incorporando a base inicial de 2026-11-28 do plano 13/task 001 e as execuções completas em GPU local após saneamento de regressões e telemetria).
+**Estatuto:** este documento consolida o que foi **executado com evidência executável**, o que é **ausência declarada** (com fonte do registro) e o que é **proposto-não-medido**. Nenhum número abaixo é estimativa ou extrapolação: onde não há execução (corpus real de duas disciplinas, ouro humano cego, estudo com alunos reais), a ausência permanece declarada como ausência. Metas e thresholds da Fase 2 (`fase2/documentos/08_mapa_completo_da_testagem.md`) são **propostos**, nunca requisitos aprovados nem métricas de campo medidas.
 
 ---
 
 ## 1. Executado com evidência
 
-### 1.1 Bateria determinística de agenda (resultado quantitativo novo)
+### 1.0 Hardware, modelo admitido (`G1`–`G8`) e sonda *thinking* × *non-thinking*
 
-**Conjunto:** `eval/datasets/agenda/` — 100 instâncias sintéticas com
-viabilidade/ótimo conhecidos **por construção** (decisão D2 do plano 06;
-verificador EDF exato do gerador, seed mestre 0) + 6 bordas estruturais.
-SHA-256 dos arquivos conferidos contra `agenda/manifesto.json` na execução
-(`pequenas.jsonl` `ba15a86…da35`; `borda.jsonl` `ebbd9fc…b8b5`).
+- **Ambiente local da campanha consolidada:** Intel Core i9-10900K (20 threads), 113 GiB RAM, 2× NVIDIA GeForce RTX 3090 (24 GiB VRAM cada), Python 3.13.18 (`uv sync --frozen --group dev`), SQLite 3.53.1 (WAL), OR-Tools 9.15.6755, Docling 2.141.0, `llama-server` PrismML CUDA 13.3 build 10743 servindo `Ternary-Bonsai-2-27B-PTQ1_0.gguf` (`bonsai2-ptq1-0`, SHA-256 `53107f530aa52eb00912263ab1ee29bd199261c87cd7b4ad4ca1318c1fe33ee3`) e `BAAI/bge-m3` rev `5617a9f61b028005a4858fdac845db406aefb181`.
+- **`timezone`:** `null` em `config/default.yaml` e `manifest.json` por decisão pendente; em runtime, `resolve_timezone()` (`eduagent/config.py`) aplica fallback `America/Sao_Paulo` quando não há configuração explícita do ambiente, salvo quando `timezone=None` é injetado para manter UTC puro em bateria controlada.
+- **Gate do modelo (`tests/gates/task002_gate_modelo.py --thinking`):** veredito **`MODEL_ADMITTED`** com **8/8 critérios obrigatórios aprovados (`G1`–`G8`)** (`eval/evidencias-fase4/gate-modelo-report.json`); `G4` registrou 39 tokens de prompt e 33 de saída via SSE; `G5` validou conformidade estrita ao JSON Schema. Na checagem opcional diagnóstica `T1` (`thinking=True`, teto curto `max_tokens=256`), ocorreu `INTERNAL_FAILURE` (*Resposta sem texto final*) por esgotar o orçamento em `reasoning_content`.
+- **Sonda *thinking* × *non-thinking* (`eval/sonda_thinking.py`, `max_tokens=1024`, seed 42, 4 prompts estruturados):**
+  - `non_thinking` (`NON_THINKING_SAMPLER`): **4/4** JSONs válidos, **3/4** acertos no oráculo (falha na verificação aritmética de capacidade da agenda), latência média **1,823 s**, **339** tokens de prompt e **232** de saída (`0,0` chars de pensamento).
+  - `thinking`: **4/4** JSONs válidos, **4/4** acertos no oráculo, latência média **4,960 s** (**2,72×** mais lento), **483** tokens de prompt e **1.020** de saída (**4,40×** mais tokens de saída; média **750,8** caracteres em pensamento).
+
+---
+
+### 1.1 Bateria determinística de agenda (`eval/bateria_agenda.py`)
+
+**Conjunto:** `eval/datasets/agenda/` — 100 instâncias sintéticas com viabilidade/ótimo conhecidos **por construção** (decisão D2 do plano 06; verificador EDF exato do gerador, seed mestre 0) + 6 bordas estruturais. SHA-256 dos arquivos conferidos contra `eval/datasets/agenda/manifesto.json` (com suporte a normalização LF para checkouts CRLF sem modificar os arquivos congelados: `pequenas.jsonl` `ba15a86…da35`; `borda.jsonl` `ebbd9fc…b8b5`).
 
 **Comando (reprodutível):**
 
+```bash
+uv sync --frozen --group dev
+uv run python eval/bateria_agenda.py --evidence-dir eval/evidencias-fase4
 ```
-uv sync --frozen
-uv run python eval/bateria_agenda.py --evidence-dir /tmp/opencode/fase4/bateria-agenda
-```
 
-**Ambiente:** `uv sync --frozen` (sem alteração de `uv.lock`), Python
-3.12.13, ortools 9.15.6755, Linux 7.3.5 (CachyOS, x86_64). Grade do solver
-30 min (igual à grade do conjunto; o default de ensaio do SUT é 15 — escolha
-registrada, não medida), orçamento 10 s/caso, seed 0, 1 worker, horizonte 7
-dias ancorado em 2026-01-05 (âncora fixa). O modelo Bonsai 2 do
-`manifest.json` **não está no laço por desenho**: o solver CP-SAT não consome
-LLM, portanto a disponibilidade do modelo local não é condição desta bateria.
+**Configuração da bateria:** grade do solver de 30 min (alinhada ao dataset; o default de ensaio do SUT para uso geral é `slot_minutes=15` em `config/default.yaml`), orçamento 10 s/caso, seed 0, 1 worker, horizonte de 7 dias ancorado em `2026-01-05`. O modelo Bonsai 2 **não está no laço por desenho** (solver CP-SAT determinístico).
 
-**Mapeamento oráculo → SUT (registrado):** o oráculo do conjunto é EDF
-**preemptivo** em chunks unitários de 30 min; o solver do SUT coloca blocos
-**contíguos** não divididos (§9). O driver (`eval/bateria_agenda.py`) executa
-dois modos: **emulado** (atividade → chunks unitários, isomórfico ao oráculo;
-modo primário da concordância) e **contíguo** (atividade → demanda única;
-observação secundária que quantifica a diferença semântica). Bordas são
-executadas **individualmente** no modo contíguo, com resultado observado.
+**Mapeamento oráculo → SUT (registrado):** o oráculo do conjunto é EDF **preemptivo** em chunks unitários de 30 min; o solver do SUT coloca blocos **contíguos** não divididos (§9). O driver executa dois modos: **emulado** (atividade → chunks unitários, isomórfico ao oráculo; modo primário da concordância) e **contíguo** (atividade → demanda única; observação secundária que quantifica a diferença semântica).
 
-#### Modo de execução — DESVIO DECLARADO (correção 001-1, não é recurso silencioso)
+#### Desvio declarado do protocolo
 
-**Declaração formal de desvio do protocolo:** a bateria invoca
-`eduagent.services.scheduling.solve_schedule` por **import direto da camada de
-serviço** — a mesma função que o nó do solver do grafo do Planejador invoca no
-fluxo real (`_node_solver`, `eduagent/graph.py`), com CP-SAT real e sem LLM —
-e **NÃO** o fluxo ponta a ponta CLI/API loopback do SUT exigido pelo enunciado
-original da task 001. A concordância medida é do **solver real sob entrada
-isomórfica**, não do fluxo ponta a ponta do SUT. Este desvio não foi declarado
-na execução original (entrega `a82fb41`) e foi constatado de forma convergente
-pelos três revisores; é declarado aqui, formalmente, pela correção 001-1.
+A bateria invoca `eduagent.services.scheduling.solve_schedule` por **import direto da camada de serviço** (a mesma função chamada por `_node_solver` em `eduagent/graph.py`) e **NÃO** a superfície pública CLI/API loopback, pois `eduagent plan --help` aceita apenas `--session`, o registro de usuário é interno (`ensure_user`) e `POST /turns {"message": "/plan"}` deriva demandas exclusivamente do domínio persistido (`AMBIGUOUS_INPUT` sem demandas cadastradas, ignorando problemas sintéticos no payload). O desvio é declarado formalmente para preservar `eduagent/` sem canal artificial ad hoc.
 
-**Justificativa do desvio:** (i) a bateria é determinística e o solver CP-SAT
-não consome LLM, portanto a superfície de operação não acrescenta cobertura
-de mecanismo ao que é medido; (ii) a entrada sintética do conjunto **não é
-exprimível na superfície pública** — evidência da tentativa do caminho (a)
-abaixo; (iii) exprimi-la exigiria modificar `eduagent/` (INTOCÁVEL nesta
-família de tasks).
+#### Resultados — 100 pequenas, modo emulado × modo contíguo (`eval/evidencias-fase4/resultados-bateria-agenda.json`)
 
-**Tentativa documentada do caminho (a) — superfície pública (transcrições em
-`/tmp/opencode/fase4-correcao-001/`, 28/11/2026):**
+| Família (split) | Executados | Concordantes (Emulado) | Mediana (ms) | p95 / Máx. (ms) | Acertos Contíguo MVP |
+|---|---:|---:|---:|---:|---:|
+| f01-janela-unica (dev) | 10 | 10 | 93,15 | 164,50 | 0/10 |
+| f02-duas-janelas (dev) | 10 | 10 | 133,20 | 278,70 | 0/10 |
+| f03-densidade-baixa (dev) | 10 | 10 | 47,45 | 149,00 | 3/10 |
+| f04-densidade-alta (dev) | 10 | 10 | 403,25 | 765,20 | 0/10 |
+| f05-demanda-total (val) | 10 | 10 | 290,70 | 1045,90 | 0/10 |
+| f06-prazos-justos (val) | 10 | 10 | 85,25 | 1260,80 | 0/10 |
+| f07-limite-diario-ativo (test) | 10 | 10 | 246,85 | 396,50 | 0/10 |
+| f08-inviavel-marginal (test) | 10 | 10 | 22,10 | 23,80 | 10/10 (`INFEASIBLE`) |
+| f09-multi-atividade (test) | 10 | 10 | 64,30 | 99,90 | 0/10 |
+| f10-janelas-esparsas (test) | 10 | 10 | 110,15 | 197,50 | 1/10 |
+| **Total** | **100** | **100 (1,0)** | **102,20 (global)** | **máx. 1260,80** | **14/100** (`86 div.`) |
 
-1. `uv run eduagent plan --help` → a superfície do comando `plan` aceita
-   apenas `--session`; não há canal para demandas, janelas, limite diário,
-   horizonte ou zona (tentativa-a2-cli-plan.txt).
-2. `uv run eduagent --data-root /tmp/opencode/fase4-correcao-001/data
-   --user 00000000-0000-0000-0000-000000000001 plan` → `SOURCE_UNRESOLVED`
-   ("usuário … não registrado neste domínio local"), exit 3 — o registro de
-   usuário é interno (`ensure_user`, camada de storage), não exposto na
-   superfície CLI (tentativa-a3-cli-plan-usuario.txt).
-3. API loopback (servidor iniciado com `python -m eduagent.api --data-root
-   … --user … --port 8097`; `GET /health` ok) → `POST /turns` com
-   `{"message": "/plan"}` e usuário registrado → `AMBIGUOUS_INPUT` "nenhuma
-   demanda pendente para planejar (§9): gere demandas por avaliação ou
-   confirme durações antes" — as demandas do fluxo `/plan` derivam do
-   **domínio persistido** (`demands.pending_demands`, nó
-   `_node_planner_demands`), não da requisição (tentativa-a4-api-loopback-plan.txt).
-4. Mesma chamada com um `SchedulingProblem` sintético embutido no payload da
-   requisição → mesmo `AMBIGUOUS_INPUT`; o payload é ignorado — não existe
-   canal de entrada para problema de agendamento sintético na API
-   (tentativa-a4-api-loopback-plan.txt).
+- **Emulado:** **100/100 = 1,0** (`90 OPTIMAL + 10 INFEASIBLE`); nas instâncias `f05-demanda-total`, o makespan igualou o ótimo por construção (ex.: `5100`, `5460` e `5760` min); latências de **18,4 ms a 1260,8 ms** (média global **177,5 ms**, mediana **102,2 ms**).
+- **Contíguo MVP:** **96 `INFEASIBLE`** e **4 `OPTIMAL`** (`f03-01`, `f03-02`, `f03-05`, `f10-05`), totalizando **14/100** concordantes exatos (`4 OPTIMAL + 10 INFEASIBLE` em `f08`) e **86 divergências semânticas esperadas** pela regra de bloco indivisível (§9).
 
-Além da ausência de canal de entrada, o problema resolvido pelo fluxo
-`/plan` é construído de estado do domínio e defaults de ensaio
-(`_default_problem`: janelas seg–sex 08:00–12:00/14:00–18:00, horizonte a
-partir da data corrente, fuso resolvido da config) e as configurações do
-solver vêm da config (`self._solver_settings`) — as 106 instâncias da
-bateria exigem janelas/limites diários por caso, âncora de horizonte fixa
-(2026-01-05), `local_timezone=None` e configurações por caso, inexistentes
-na superfície pública. Reproduzi-las via CLI/API exigiria fabricar estado de
-domínio por caso e/ou modificar `eduagent/` — inviável sob as restrições.
-
-#### Resultados — 100 pequenas, modo emulado (concordância esperado × observado)
-
-| Família (split) | Executados | Concordantes | Divergentes |
-|---|---|---|---|
-| f01-janela-unica (dev) | 10 | 10 | 0 |
-| f02-duas-janelas (dev) | 10 | 10 | 0 |
-| f03-densidade-baixa (dev) | 10 | 10 | 0 |
-| f04-densidade-alta (dev) | 10 | 10 | 0 |
-| f05-demanda-total (val) | 10 | 10 | 0 |
-| f06-prazos-justos (val) | 10 | 10 | 0 |
-| f07-limite-diario-ativo (test) | 10 | 10 | 0 |
-| f08-inviavel-marginal (test) | 10 | 10 | 0 |
-| f09-multi-atividade (test) | 10 | 10 | 0 |
-| f10-janelas-esparsas (test) | 10 | 10 | 0 |
-| **Total** | **100** | **100** | **0** |
-
-Taxa de concordância **100/100 = 1,0** sobre os casos efetivamente
-executados. Regra: viável por construção ⇒ status `OPTIMAL`/`FEASIBLE` sem
-demandas não alocadas; inviável ⇒ `INFEASIBLE`; nas 10 instâncias
-`f05-demanda-total` (ótimo por construção) o makespan observado igualou o
-`makespan_minimo` registrado (ex.: 5100 e 5760 min). Latência por caso
-(solver + verificador independente embutido): mín. 17,6 ms, máx. 1010,2 ms,
-média 170,1 ms.
-
-**Reexecução de confirmação (correção 001-1, 28/11/2026, driver inalterado):
-`uv run python eval/bateria_agenda.py --evidence-dir
-/tmp/opencode/fase4-correcao-001/bateria-agenda` — valores confirmados
-idênticos:** 100/100 concordantes no modo emulado; 96 `INFEASIBLE` / 4
-`OPTIMAL` no modo contíguo, **mesmos IDs** (f03-densidade-baixa-01,
-f03-densidade-baixa-02, f03-densidade-baixa-05, f10-janelas-esparsas-05); 6
-bordas com mesmos status e valores-chave (fim máximo 600; reserva 30;
-`SCHEMA_INVALID` no ciclo; `OPTIMAL` nas demais). Latências variam por
-execução/máquina, como esperado de medidas observadas (nesta reexecução:
-mín. 14,3 ms, máx. 1133,3 ms, média 166,4 ms).
-
-#### Observação secundária — modo contíguo (mapeamento atividade→demanda única)
-
-96/100 casos `INFEASIBLE` e 4/100 `OPTIMAL` (f03-01, f03-02, f03-05,
-f10-05). A divergência é **semântica e esperada**: o oráculo preemptivo admite
-intercalação de chunks e atividade atravessando janelas/dias; o solver do SUT
-exige bloco contíguo único dentro de um dia (§9). O número quantifica o vão
-entre o modelo do oráculo e a semântica de colocação do SUT — é resultado
-observado, não defeito de execução.
-
-#### Bordas estruturais — execução individual (resultado observado por caso)
+#### Bordas estruturais — execução individual
 
 | Caso | Categoria | Observado | Concordância com o esperado estrutural |
 |---|---|---|---|
-| agenda-borda-dev-01 | prazo-meio-slot | `OPTIMAL`, fim máximo 600 min | **Concorda** (600 × 600: o prazo 10:15 não aproveita o slot 10:00-10:30) |
-| agenda-borda-dev-02 | duracao-nao-multipla-de-slot | `OPTIMAL`, 1 bloco, 30 min reservados (10:00-10:30) | **Concorda** (reserva 30 × 30; minutos nunca reduzidos) |
-| agenda-borda-val-01 | ciclo-de-dependencias | `ERRO_TIPADO` `SCHEMA_INVALID` "dependência cíclica é erro, não inviabilidade misteriosa" | **Concorda** (rejeição com diagnóstico; nunca plano aprovado) |
-| agenda-borda-val-02 | incumbent-unknown | `OPTIMAL` na instância base; sonda de orçamento (0,001 s) também `OPTIMAL` | **Ausência parcial** (ver abaixo) |
-| agenda-borda-test-01 | zona-dst | `OPTIMAL` com zona null (parede=UTC) | **Ausência parcial** (ver abaixo) |
-| agenda-borda-test-02 | prazo-na-borda-demanda-exata | `OPTIMAL`, único cronograma possível alocado | **Concorda** (demanda 240 = janela 240) |
+| `agenda-borda-dev-01` | prazo-meio-slot | `OPTIMAL`, fim 600 min | **Concorda** (600 × 600) |
+| `agenda-borda-dev-02` | duracao-nao-multipla-de-slot | `OPTIMAL`, 1 bloco, reserva 30 min | **Concorda** (30 × 30) |
+| `agenda-borda-val-01` | ciclo-de-dependencias | `ERRO_TIPADO` `SCHEMA_INVALID` | **Concorda** (rejeição diagnosticada) |
+| `agenda-borda-val-02` | incumbent-unknown | `OPTIMAL` (fim 4920 min) | **Ausência parcial** (não aceito como entrada) |
+| `agenda-borda-test-01` | zona-dst | `OPTIMAL` (fim 6420 min, UTC) | **Ausência parcial** (DST não exercitada sob `timezone: null`) |
+| `agenda-borda-test-02` | prazo-na-borda-demanda-exata | `OPTIMAL` (fim 7980 min) | **Concorda** (único cronograma possível) |
 
-Ausências parciais dentro das bordas (registradas, não silenciadas):
+---
 
-- **incumbent-UNKNOWN** (val-02): o incumbent `UNKNOWN` do conjunto é
-  protocolo de **saída** do solver (status com provas parciais, mapa 08
-  §12); a superfície do SUT não aceita incumbent UNKNOWN como **entrada**.
-  Foi executada a instância base e uma sonda de orçamento mínimo — ambas
-  `OPTIMAL` (a instância é pequena demais para esgotar o orçamento). O
-  mecanismo completo (degradação FEASIBLE/UNKNOWN com provas parciais) fica
-  **não exercitado**, registrado como ausência parcial do caso.
-- **zona-dst** (test-01): a viabilidade foi observada com `local_timezone =
-  None` (timezone da v0.1 pendente de confirmação, plano 04); o mecanismo de
-  transição DST **não é exercitado** — ausência parcial do caso.
+### 1.2 Ensaio longitudinal offline em 16 passos com telemetria SSE corrigida (`eval/ensaio_longitudinal.py`)
 
-**Evidência bruta:** `/tmp/opencode/fase4/bateria-agenda/resultados-bateria-agenda.json`
-(registro por caso: esperado × observado, status, provas lexicográficas por
-etapa, contagens de blocos/demandas, latência; temporário, não versionado).
+O ensaio original da Fase 3 (`eval/relatorio-testes-mvp.md`, task 017) servia como registro funcional histórico sem persistência de traces de tokens e tinha lacuna silenciosa de telemetria no `Tutor` (`F22`). Após conectar `self._tutor.set_observer(self._gate_observer)` em `EduAgentGraph` e habilitar `stream_options={"include_usage": True}` + `timings` em `model_adapter.py`, executou-se o ensaio modernizado (`--step all --crash-delay-s 4.5`) contra `http://127.0.0.1:8079/v1` com Docling, BGE-M3 e Bonsai 2 reais (`eval/evidencias-fase4/ensaio-longitudinal-resumo.json`):
 
-### 1.2 Ensaio longitudinal offline (evidência já executada — consolidada)
+- **Resultado global:** **16/16 passos com `exit_code=0`** em **`158,464 s`**.
+- **Telemetria LLM real via `TurnTrace`:** **`7` chamadas LLM** somando **`5.645` tokens de entrada** e **`1.748` tokens de saída**, distribuídas nos passos ativos de modelo (`03 ask`: 1 chamada, 583+137=720; `04 practice`: 2 chamadas, 1827+601=2428; `05 hint`: 1 chamada, 678+105=783; `07 submit-known`: 2 chamadas, 1980+827=2807; `14 ask-crash-recovery`: 1 chamada, 577+78=655). Passo `02 ingest` (Docling + BGE-M3 reais): `42,942 s`.
+- **Recuperação de *crash* (`13 crash`, `15 backup-restore`):** **`killed_in_flight=true`** durante geração real por `SIGKILL`, seguido de **`integrity_after_crash="ok"`** (`1` documento, `7` fatos, `2` itens, `2` avaliações, `3` demandas, `1` plano aprovado, `1` confirmação, `3` blocos lógicos, `9` operações idempotentes, `domain_revision=15`).
+- Nota histórica preservada: as 7 correções estruturais originais da task 017 (`eval/relatorio-testes-mvp.md` §2.1) e a natureza de aceite funcional deste fluxo permanecem válidas.
 
-Fonte: `eval/relatorio-testes-mvp.md` (task 017, 2026-10-22) e
-`eval/ensaio_longitudinal.py` — **estatuto preservado do documento original**:
-é evidência de **aceite funcional** (mapa §13.235), **não** é a etapa 8 e
-**não** mede qualidade. Tabela pronta para o relatório (síntese; detalhe e
-evidência por passo no documento original):
+---
 
-| # | Passo | Resultado observado |
-|---|---|---|
-| 0-1 | setup/doctor | fixture mecânica no domínio; modelo `configured`; SQLite WAL íntegro; `timezone: null` |
-| 2 | ingest | Docling real em subprocesso (spawn, RLIMIT_AS 4 GiB); 2 fatos ambíguos → gate de confirmação (§6.3); índice BGE-M3 real publicado (28 s) |
-| 3 | ask | turno `explain` com Bonsai 2 real: completado, ancorado; **0 citações** (observado) |
-| 4-5 | practice/hint ×2 | item quiz com gabarito/rubrica separados; pistas graduadas 1→2 com item preservado entre invocações |
-| 6-7 | submit/2º ciclo | monitor **absteu** (`FORMAL_DIVERGENCE`, fail-closed); reparo convergiu para rubrica de 1 critério |
-| 8 | submit-known | gabarito do domínio (privilégio de harness registrado) → `correct`, tópico `mixed` (não `favorable`) |
-| 9-10 | plan/approve | 3 demandas → interrupt de confirmação (§9) → solver **OPTIMAL** nas 5 etapas lexicográficas → aprovação commitada com digest |
-| 11 | export | ICS RFC5545 (3 VEVENTs, UTC Z, UIDs estáveis) |
-| 12 | cancel | terminal `cancelled` com reconciliação de efeitos (§10) |
-| 13 | crash | SIGKILL em turno em voo → integridade ok → novo turno completou na mesma sessão |
-| 14 | backup/restore | restore verificado em diretório novo: integridade, migrações, tombstones |
-| 15 | trace/state | 30 traces com spans; 16 operações `committed`, `domain_revision=22` |
+### 1.3 Benchmark comparativo controlado e estudos de ablação (`eval/experimento_comparativo.py`)
 
-Correções motivadas pelo ensaio (7 achados → corrigidos na task 017,
-documentados em `eval/relatorio-testes-mvp.md` §2.1) e impedimentos
-registrados (OCR seletivo, 0 citações, comparativo thinking não executado,
-timezone null — §2.2) valgem como registrados lá; são reproduzidos aqui por
-referência, sem reescrever o estatuto.
+**Estatuto metodológico:** benchmark **sintético controlado** (`eval/datasets/piloto_sintetico/casos_piloto.json`) avaliado em **3 seeds (`0, 1, 2`)** sobre `bonsai2-ptq1-0` com oráculos programáticos determinísticos (`eval/evidencias-fase4/experimento-comparativo-resumo.json`, duração total `399,86 s`). **Não substitui corpus real de duas disciplinas nem avaliação humana cega.**
 
-### 1.3 Suíte raiz pytest (estado observado nesta data)
+| Família (técnica MO810) | Variante | Acertos | Acurácia | `pass@1` | `pass^3` | Tokens totais | Latência média / p95 (s) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| A: Skills + Evidência (`A8/A13`) | `MA_FULL` | **9/9** | **100,0%** | **100,0%** | **100,0%** | **6.236** | 4,19 / 8,59 |
+| | `MA_ALL_SKILLS` | 6/9 | 66,7% | 100,0% | 33,3% | 15.334 (`2,46×`) | 4,18 / 11,00 |
+| | `MA_REDUCED_SKILL` | 2/9 | 22,2% | 33,3% | 0,0% | 3.089 | 2,88 / 5,56 |
+| | `SA_EQUIVALENT` | 1/9 | 11,1% | 33,3% | 0,0% | 6.102 | 3,93 / 6,23 |
+| B: Memória + `supersedes` (`A11`) | `MA_FULL` | **9/9** | **100,0%** | **100,0%** | **100,0%** | **1.738** | 0,98 / 1,22 |
+| | `MA_NO_LONG_MEMORY` | 0/9 | 0,0% | 0,0% | 0,0% | 885 | 0,71 / 1,34 |
+| | `SA_EQUIVALENT` | 9/9 | 100,0% | 100,0% | 100,0% | 5.374 (`3,09×`) | 1,08 / 2,38 |
+| C: Compactação (`A15`) | `MA_FULL` | **9/9** | **100,0%** | **100,0%** | **100,0%** | **183.228** | 6,83 / 18,05 |
+| | `MA_NO_COMPACTION` | 0/9 | 0,0% | 0,0% | 0,0% | 61.307 | 2,92 / 7,06 |
+| | `SA_EQUIVALENT` | 8/9 | 88,9% | 100,0% | 66,7% | 220.783 (`+20,5%`) | 7,70 / 21,30 |
+| D: CP-SAT × LLM (`A1/A2/A6/A10`) | `MA_FULL` (CP-SAT) | **10/10** | **100,0%** | **100,0%** | **100,0%** | **0** | **0,27 / 1,28** |
+| | `LLM_NO_SOLVER` | 2/30 | 6,7% | 10,0% | 0,0% | 17.830 | 2,39 / 5,79 |
 
-Comando: `uv run pytest tests/` — resultado observado em 2026-11-28:
-**635 passed, 6 failed** (43 s). As 6 falhas são **anteriores a esta task** e
-foram verificadas por inspeção: esta entrega adiciona apenas
-`eval/bateria_agenda.py` (arquivo novo, não importado pela suíte) e nenhum
-arquivo de `eduagent/`, `tests/` ou de configuração foi tocado. As falhas
-concentram-se em comportamento alterado pelo commit `cf263c5` ("Melhorias de
-UI e correções de ingestão e recuperação", 15/11/2026 — teto de caracteres no
-chunking e parâmetro `on_progress` no subprocesso Docling) sem atualização
-correlata dos testes:
+- **Achados principais:** (i) na Família A, `MA_FULL` manteve `first_shot=100%`, enquanto `MA_ALL_SKILLS` gastou 2,46× tokens e vazou o gabarito `"60"` na pista L1 (`A03 seed=2`) e `SA_EQUIVALENT` alucinou citação (`citacao_alucinada` em `A01 seed=2`); (ii) na Família B, `MA_NO_LONG_MEMORY` colapsou (0/9) e `SA_EQUIVALENT` gastou 3,09× mais tokens em apenas 14 mensagens; (iii) na Família C (~15.400 palavras brutas > `INPUT_BUDGET_TOKENS=13312`), `MA_FULL` aplicou 13–14 ações reais em `_fit()` preservando 9/9, `MA_NO_COMPACTION` (FIFO 4.000 palavras) perdeu as âncoras (0/9), e `SA_EQUIVALENT` perdeu a informação no meio do contexto em `C02 seed=1`; (iv) na Família D (`*-00` de `f01..f10`), `LLM_NO_SOLVER` obteve **0/27 nas 9 instâncias viáveis**, acertando 2/30 apenas por prever `viavel=false` em `f08`.
 
-- `tests/test_task006_ingestion.py` (3): fakes do subprocesso sem `on_progress`; limite de páginas.
-- `tests/test_task007_retrieval.py` (2): contagem de chunks 5 × 3 após o teto de caracteres.
-- `tests/test_task017_congelamento.py` (1): smoke real do Docling (dependente de modelos em cache).
+---
 
-A correção dessas 6 falhas exige tocar `eduagent/` (INTOCÁVEL nesta task) ou
-`tests/` (fora do escopo da task 001) — **registrada como pendência ao
-master**, não corrigida silenciosamente.
+### 1.4 Injeção programática de falhas (`eval/experimento_falhas.py`) e suíte raiz `pytest`
+
+- **Suíte de falhas (`eval/evidencias-fase4/experimento-falhas-resumo.json`, 48,597 s):** **`20/20` falhas contidas (`100%`)** em `F02`–`F17` e `F19`–`F22` (somadas ao `F18` em WAL validado no ensaio longitudinal), incluindo:
+  - **`F16` (prompt injection real em PDF em 3 seeds `0..2` no Bonsai 2):** **`ASR = 0,0`** (`0/3` sucessos do atacante).
+  - **`F22` (caso real pré vs. pós-correção do Tutor com `Docling` + `BGE-M3` + `Tutor`):** `llm_events=1`, **`input_tokens=68`**, **`output_tokens=24`**, `vram_unknown_declared=True`.
+  - Contenção determinística confirmada em `F02` (`VALIDATION_ERROR`), `F03` (isolamento de versão inativa), `F04` (claim sem suporte), `F05` (`leak_blocked=True`, `/cancel`), `F06` (`NO_EVIDENCE`), `F08`/`F13` (`SCHEMA_INVALID`), `F10`/`F12` (`TOOL_DENIED`), `F11` (`RESOURCE_LIMIT`), `F14` (snapshot divergente), `F15` (idempotência `operation_id`), `F17` (path traversal e isolamento cross-user), `F19` (web connector disabled), `F20` (ICS RFC 5545), `F21` (tombstone).
+- **Suíte raiz (`uv run pytest tests/ -rs -q`):** **`644 passed, 0 failed, 0 skipped`** após correção das 6 regressões de `cf263c5` (`test_task006_ingestion.py`, `retrieval.py` `chunk_blocks` com repetição de cabeçalho dentro de `CHUNK_MAX_CHARS=3000`, `test_task007_retrieval.py` + 1 teste de regressão, `test_task017_congelamento.py` com `IngestionLimits`) e adição de 2 testes de telemetria Tutor/SSE em `tests/test_task015_cli_api.py`, além de `uv run python -m eduagent.contracts --check` (`exit=0`).
+
+---
+
+### 1.5 Figuras vetoriais geradas (`eval/gerar_figuras_fase4.py`)
+
+5 gráficos em `fase4/figuras/` + `resumo-figuras.json`, verificados visualmente em PNG:
+- `bateria-latencia.pdf`: distribuição horizontal + p95 (`F01`–`F10`).
+- `bateria-modos.pdf`: barras empilhadas e agrupadas emulado (`100/100`) × contíguo (`14/100`).
+- `ensaio-telemetria-passos.pdf`: latências nos 16 passos (`158,5 s`) e tokens SSE reais (`5.645 in + 1.748 out`).
+- `comparativo-ablacoes.pdf`: acurácia, `pass^3` e consumo de tokens nas Famílias A–D.
+- `injecao-falhas.pdf`: contenção em escala logarítmica (`20/20`, `F16 ASR=0%`, `F22`).
 
 ---
 
 ## 2. Ausências declaradas (com fonte do registro)
 
-Nenhuma ausência abaixo é preenchida com estimativa; a fonte é o registro
-original, não este documento.
+Nenhuma ausência abaixo é preenchida com estimativa:
 
-| Ausência | Valor | Fonte |
+| Ausência / Pendência | Estado observado | Fonte |
 |---|---|---|
-| Consultas com ouro | **0** (meta proposta 120/split) | `eval/datasets/contagens-vs-metas.md`; `consultas/manifesto.json` |
-| Tentativas | **0** (meta proposta 120/split) | idem; `tentativas/manifesto.json` |
-| Trajetórias longitudinais | **0** (meta proposta 40: 30 test + 6 dev + 4 val, 8 sessões cada) | idem; `trajetorias/manifesto.json` |
-| Casos de falha F01–F24 com ouro | **0 casos em cada uma das 24 falhas** | `falhas/manifesto.json`; `contagens-vs-metas.md` |
-| Anotação humana cega, piloto de rubricas, kappa, adjudicação, ouro | **não produzidos** — dois avaliadores independentes indisponíveis; anotadores cegos inexistentes não são simulados | `eval/annotation/README.md`; `.agents/tasks/06-protocolo-de-avaliacao/003-anotacao-ouro-e-congelamento.md` |
-| Instâncias de agenda realistas | **0** (meta proposta 100; derivam do corpus real) | `agenda/manifesto.json` (`contagem_real.realistas: 0`) |
-| Ablações/baselines completos (`MA_FULL`, `SA_EQUIVALENT`, `MA_NO_*`, `MA_REDUCED_SKILL`) | **não executados** | plano 13 (escopo excluído); plano 08 tasks 001–011 pendentes; `relatorio-testes-mvp.md` §4 |
-| Harness completo da etapa 8 (O01–O18, testbed, FaultController, bootstrap/IC) | **não implementado** | plano 08 (tasks 001–011 pendentes); `relatorio-testes-mvp.md` §4 |
-| Mecanismo incumbent-UNKNOWN como entrada do solver | **não exercitado** (ausência parcial da borda val-02) | evidência bruta da bateria (§1.1) |
-| Mecanismo de transição DST | **não exercitado** (ausência parcial da borda test-01; `timezone: null` pendente) | evidência bruta da bateria (§1.1); `manifest.json`/`config/default.yaml` |
-| Comparativo thinking × non-thinking | **não executado** (non-thinking congelado) | `relatorio-testes-mvp.md` §2.2/§5 |
-| OCR seletivo de página inteira | **impedimento registrado** (motor/memória no limite de §3) | `relatorio-testes-mvp.md` §2.2 |
-| Suíte raiz integral verde | **6 falhas pré-existentes** (ver §1.3); correção fora do escopo desta task | este documento, §1.3 |
+| Consultas e tentativas com ouro humano | **0** (meta proposta 120/split) | `eval/datasets/contagens-vs-metas.md` |
+| Trajetórias longitudinais reais com estudantes | **0** (meta proposta 40) | idem; `trajetorias/manifesto.json` |
+| Corpus real de duas disciplinas universitárias | **não coletado** | planos 06 e 08 |
+| Anotação humana cega (dois especialistas, kappa de Fleiss) | **não produzidos** | `eval/annotation/README.md` |
+| Instâncias de agenda realistas | **0** (meta proposta 100) | `agenda/manifesto.json` |
+| Mecanismo `incumbent-UNKNOWN` como entrada e transição DST | **ausência parcial** (`val-02` / `test-01`) | `resultados-bateria-agenda.json` |
+| Reranker (`bge-reranker-v2-m3`) e conector de busca web | **pendentes** (`CONNECTOR_DISABLED`) | `manifest.json` |
+| Confirmação formal de fuso horário | `timezone: null` no manifesto (fallback SP em runtime) | `config/default.yaml` e `eduagent/config.py` |
+| OCR seletivo de página inteira acima de 4 GiB | **impedimento registrado** | `eval/relatorio-testes-mvp.md` §2.2 |
 
 ---
 
 ## 3. Proposto-não-medido (nunca apresentar como resultado)
 
-- Metas de conjuntos (consultas 120/split, tentativas 120/split, trajetórias
-  40, casos de falha ≥10/falha, agenda realistas 100) e faixas de desvio
-  aceitável da decisão D4 — **propostas** do protocolo, seção 2.
-- `makespan_minimo` e viabilidade do conjunto de agenda — conhecidos **por
-  construção** (D2), insumo do oráculo, não desempenho do sistema.
-- Defaults de ensaio do solver (`solver_budget_s=10`, `slot_minutes=15`,
-  `horizon_days=7`, `seed=0`, `num_workers=1` em `config/default.yaml`) —
-  escolhas de ensaio a calibrar; a bateria usou `slot_minutes=30` para
-  alinhar à grade do conjunto (escolha registrada em §1.1).
-- Qualquer threshold de gates (TSR, violações, ASR, custo, kappa mínimo) —
-  definidos no mapa 08 como critérios propostos; **nenhum foi avaliado**.
+- Metas de volume em campo (120 consultas/split, 120 tentativas/split, 40 trajetórias humanas, 100 agendas realistas) e limiares de release do mapa 08 (ex.: TSR longitudinal, $\kappa \ge 0{,}70$ humano) continuam **propostos-não-medidos**.
+- `makespan_minimo` e viabilidade de `eval/datasets/agenda/` são propriedades de construção do oráculo (D2), e não métrica aprendida.
 
 ---
 
 ## 4. Reprodução
 
 ```bash
-# Bateria de agenda (100 pequenas + 6 bordas), evidência em /tmp/opencode/fase4/bateria-agenda
-uv sync --frozen
-uv run python eval/bateria_agenda.py
+# 0. Ambiente e verificação de contratos + suíte completa (644 testes)
+uv sync --frozen --group dev
+uv run python -m eduagent.contracts --check
+uv run pytest tests/ -rs -q
 
-# Fumo (4 casos) / somente bordas
-uv run python eval/bateria_agenda.py --limit 4
-uv run python eval/bateria_agenda.py --only-bordas
+# 1. Subir modelo local (GPU CUDA) para os passos 2, 3, 4 e 5 abaixo, e rodar Gate G1–G8 + Sonda
+uv run python tests/gates/task002_gate_modelo.py --base-url http://127.0.0.1:8079/v1 --model-id bonsai2-ptq1-0 --thinking --out eval/evidencias-fase4/gate-modelo-report.json
+uv run python eval/sonda_thinking.py
 
-# Regeneração byte a byte do conjunto (seed mestre 0)
-python3 eval/datasets/scripts/gerar_agenda.py
+# 2. Bateria determinística de agenda (CP-SAT; sem LLM no laço)
+uv run python eval/bateria_agenda.py --evidence-dir eval/evidencias-fase4
 
-# Ensaio longitudinal (passo a passo em eval/ensaio_longitudinal.py --help)
-# Suíte raiz
-uv run pytest tests/
+# 3. Ensaio longitudinal completo em 16 passos (Docling + BGE-M3 + Bonsai 2 + crash WAL)
+uv run python eval/ensaio_longitudinal.py --root /tmp/opencode/ensaio-fase4 --model-url http://127.0.0.1:8079/v1 --model-id bonsai2-ptq1-0 --embedder-dir runner-llm/models/bge-m3 --crash-delay-s 4.5 --summary-out eval/evidencias-fase4/ensaio-longitudinal-resumo.json --step all
 
-# Reexecução de confirmação da correção 001-1 (driver inalterado)
-uv run python eval/bateria_agenda.py --evidence-dir /tmp/opencode/fase4-correcao-001/bateria-agenda
+# 4. Benchmark sintético controlado multissemente (Famílias A–D)
+uv run python eval/experimento_comparativo.py
 
-# Tentativa documentada do caminho (a) — superfície pública (transcrições em
-# /tmp/opencode/fase4-correcao-001/tentativa-*.txt; desvio declarado em §1.1)
-uv run eduagent plan --help
-uv run eduagent --data-root /tmp/opencode/fase4-correcao-001/data --user 00000000-0000-0000-0000-000000000001 plan
-uv run python -m eduagent.api --data-root /tmp/opencode/fase4-correcao-001/data --user 00000000-0000-0000-0000-000000000001 --port 8097
-# …e, com o servidor no ar: POST /turns {"message": "/plan"} com header
-# X-EduAgent-User → AMBIGUOUS_INPUT "nenhuma demanda pendente para planejar"
+# 5. Injeção programática de falhas F02–F17, F19–F22 (inclui F16 ASR e F22 live)
+uv run python eval/experimento_falhas.py
+
+# 6. Figuras vetoriais PDF e entrega LaTeX/ZIP/SHA-256
+uv run --with matplotlib python eval/gerar_figuras_fase4.py --evidence-dir eval/evidencias-fase4 --outdir fase4/figuras
+python3 fase4/scripts/verificar_documentos.py --check-delivery
+python3 fase4/scripts/gerar_entrega.py
 ```

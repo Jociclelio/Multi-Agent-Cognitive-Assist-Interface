@@ -2,8 +2,8 @@
   "status": "passed",
   "scope": "relatório experimental da Fase 4",
   "bibliography_unique": 14,
-  "cited_unique": 11,
-  "uncited_unique": 3,
+  "cited_unique": 14,
+  "uncited_unique": 0,
   "missing_citations": [],
   "required_sections": 4,
   "appendix_present": true,
@@ -15,8 +15,8 @@
     "Resultados Experimentais"
   ],
   "pending_sections": [],
-  "local_links_checked": 13,
+  "local_links_checked": 14,
   "delivery_pending": [],
   "compilation": "pdflatex + bibtex + pdflatex ×2; sem referência indefinida ou overfull",
-  "total_pages": 12
+  "total_pages": 13
 }

@@ -36,8 +36,10 @@ from eduagent.graph import EduAgentGraph, _turn_operation_id
 from eduagent.services.assessment import AssessmentService
 from eduagent.services.calendar import CalendarService
 from eduagent.services.effects import EffectsService
+from eduagent.runtime import load_config
 from eduagent.services.ingestion import (
     DoclingExtractor,
+    IngestionLimits,
     IngestionService,
     docling_available,
 )
@@ -191,9 +193,11 @@ def test_g5_smoke_real_docling_texto_nativo():
         f"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
     )
 
-    doc = DoclingExtractor().extract(
-        bytes(out), "application/pdf", max_pages=10
-    )
+    limits = IngestionLimits.from_mapping(load_config())
+    doc = DoclingExtractor(
+        mem_gib=limits.subprocess_mem_gib,
+        timeout_s=limits.timeout_s,
+    ).extract(bytes(out), "application/pdf", max_pages=10)
     assert doc.total_pages == 1
     texts = [b.text for page in doc.pages for b in page.blocks if b.text]
     assert any("deduplicacao por operation_id" in t for t in texts)

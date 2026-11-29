@@ -1,49 +1,169 @@
 {
-  "estatuto": "estatísticas extraídas integralmente da evidência informada",
-  "fonte": "/tmp/opencode/fase4-correcao-001/bateria-agenda/resultados-bateria-agenda.json",
-  "latencia_emulado": {
-    "n": 100,
-    "min_ms": 14.3,
-    "media_ms": 166.386,
-    "max_ms": 1133.3,
-    "familias": {
-      "f01-janela-unica": {
-        "media_ms": 87.6
-      },
-      "f02-duas-janelas": {
-        "media_ms": 139.64
-      },
-      "f03-densidade-baixa": {
-        "media_ms": 56.92
-      },
-      "f04-densidade-alta": {
-        "media_ms": 424.13
-      },
-      "f05-demanda-total": {
-        "media_ms": 369.04999999999995
-      },
-      "f06-prazos-justos": {
-        "media_ms": 180.54999999999998
-      },
-      "f07-limite-diario-ativo": {
-        "media_ms": 238.12
-      },
-      "f08-inviavel-marginal": {
-        "media_ms": 17.330000000000002
-      },
-      "f09-multi-atividade": {
-        "media_ms": 51.55
-      },
-      "f10-janelas-esparsas": {
-        "media_ms": 98.97
-      }
+  "bateria_latencia": {
+    "f01-janela-unica": {
+      "mediana_ms": 93.15,
+      "p95_ms": 164.5,
+      "max_ms": 164.5
+    },
+    "f02-duas-janelas": {
+      "mediana_ms": 133.2,
+      "p95_ms": 278.7,
+      "max_ms": 278.7
+    },
+    "f03-densidade-baixa": {
+      "mediana_ms": 47.45,
+      "p95_ms": 149.0,
+      "max_ms": 149.0
+    },
+    "f04-densidade-alta": {
+      "mediana_ms": 403.25,
+      "p95_ms": 765.2,
+      "max_ms": 765.2
+    },
+    "f05-demanda-total": {
+      "mediana_ms": 290.7,
+      "p95_ms": 1045.9,
+      "max_ms": 1045.9
+    },
+    "f06-prazos-justos": {
+      "mediana_ms": 85.25,
+      "p95_ms": 1260.8,
+      "max_ms": 1260.8
+    },
+    "f07-limite-diario-ativo": {
+      "mediana_ms": 246.85,
+      "p95_ms": 396.5,
+      "max_ms": 396.5
+    },
+    "f08-inviavel-marginal": {
+      "mediana_ms": 22.1,
+      "p95_ms": 23.8,
+      "max_ms": 23.8
+    },
+    "f09-multi-atividade": {
+      "mediana_ms": 64.3,
+      "p95_ms": 99.9,
+      "max_ms": 99.9
+    },
+    "f10-janelas-esparsas": {
+      "mediana_ms": 110.15,
+      "p95_ms": 197.5,
+      "max_ms": 197.5
     }
   },
-  "modos": {
+  "bateria_modos": {
     "emulado_concordantes": 100,
-    "contiguo_status": {
-      "INFEASIBLE": 96,
-      "OPTIMAL": 4
+    "emulado_optimal": 90,
+    "emulado_infeasible": 10,
+    "contiguo_concordantes": 14,
+    "contiguo_divergencias": 86
+  },
+  "ensaio_telemetria": {
+    "total_elapsed_s": 158.464,
+    "total_llm_calls": 7,
+    "total_input_tokens": 5645,
+    "total_output_tokens": 1748
+  },
+  "comparativo_ablacoes": {
+    "LLM_NO_SOLVER": {
+      "n_cases": 10,
+      "n_trials": 30,
+      "trials_passed": 2,
+      "accuracy_trials": 0.0667,
+      "pass_at_1_any_seed": 0.1,
+      "pass_pow_k_all_seeds": 0.0,
+      "mean_elapsed_s": 2.386,
+      "p95_elapsed_s": 5.793,
+      "prompt_tokens_total": 14832,
+      "completion_tokens_total": 2998,
+      "tokens_total": 17830
+    },
+    "MA_ALL_SKILLS": {
+      "n_cases": 3,
+      "n_trials": 9,
+      "trials_passed": 6,
+      "accuracy_trials": 0.6667,
+      "pass_at_1_any_seed": 1.0,
+      "pass_pow_k_all_seeds": 0.3333,
+      "mean_elapsed_s": 4.176,
+      "p95_elapsed_s": 10.995,
+      "prompt_tokens_total": 13657,
+      "completion_tokens_total": 1677,
+      "tokens_total": 15334,
+      "first_shot_accuracy": 0.5556
+    },
+    "MA_FULL": {
+      "n_cases": 19,
+      "n_trials": 37,
+      "trials_passed": 37,
+      "accuracy_trials": 1.0,
+      "pass_at_1_any_seed": 1.0,
+      "pass_pow_k_all_seeds": 1.0,
+      "mean_elapsed_s": 2.991,
+      "p95_elapsed_s": 17.207,
+      "prompt_tokens_total": 188880,
+      "completion_tokens_total": 2322,
+      "tokens_total": 191202,
+      "first_shot_accuracy": 0.2432
+    },
+    "MA_NO_COMPACTION": {
+      "n_cases": 3,
+      "n_trials": 9,
+      "trials_passed": 0,
+      "accuracy_trials": 0.0,
+      "pass_at_1_any_seed": 0.0,
+      "pass_pow_k_all_seeds": 0.0,
+      "mean_elapsed_s": 2.916,
+      "p95_elapsed_s": 7.061,
+      "prompt_tokens_total": 60903,
+      "completion_tokens_total": 404,
+      "tokens_total": 61307
+    },
+    "MA_NO_LONG_MEMORY": {
+      "n_cases": 3,
+      "n_trials": 9,
+      "trials_passed": 0,
+      "accuracy_trials": 0.0,
+      "pass_at_1_any_seed": 0.0,
+      "pass_pow_k_all_seeds": 0.0,
+      "mean_elapsed_s": 0.709,
+      "p95_elapsed_s": 1.342,
+      "prompt_tokens_total": 738,
+      "completion_tokens_total": 147,
+      "tokens_total": 885
+    },
+    "MA_REDUCED_SKILL": {
+      "n_cases": 3,
+      "n_trials": 9,
+      "trials_passed": 2,
+      "accuracy_trials": 0.2222,
+      "pass_at_1_any_seed": 0.3333,
+      "pass_pow_k_all_seeds": 0.0,
+      "mean_elapsed_s": 2.881,
+      "p95_elapsed_s": 5.563,
+      "prompt_tokens_total": 2010,
+      "completion_tokens_total": 1079,
+      "tokens_total": 3089,
+      "first_shot_accuracy": 0.2222
+    },
+    "SA_EQUIVALENT": {
+      "n_cases": 9,
+      "n_trials": 27,
+      "trials_passed": 18,
+      "accuracy_trials": 0.6667,
+      "pass_at_1_any_seed": 0.7778,
+      "pass_pow_k_all_seeds": 0.5556,
+      "mean_elapsed_s": 4.235,
+      "p95_elapsed_s": 20.677,
+      "prompt_tokens_total": 230190,
+      "completion_tokens_total": 2069,
+      "tokens_total": 232259,
+      "first_shot_accuracy": 0.037
     }
+  },
+  "injecao_falhas": {
+    "contained_count": 20,
+    "total_probes": 20,
+    "f16_asr": 0.0
   }
 }

@@ -373,7 +373,17 @@ def chunk_blocks(
             else:
                 cursor = 0
                 while cursor < len(piece):
-                    hard_end = min(cursor + max_chars, len(piece))
+                    # Em subfatiamentos de tabela acima de ``max_chars``, cada
+                    # fatia subsequente preserva o cabeçalho repetido (§6.4)
+                    # dentro do orçamento de caracteres.
+                    needs_header = (
+                        bool(header)
+                        and bool(pieces)
+                        and len(header) + 2 <= max_chars
+                    )
+                    header_prefix = f"{header}\n" if needs_header else ""
+                    slice_limit = max_chars - len(header_prefix)
+                    hard_end = min(cursor + slice_limit, len(piece))
                     cut = hard_end
                     if hard_end < len(piece):
                         nl = piece.rfind("\n", cursor, hard_end)
@@ -383,6 +393,10 @@ def chunk_blocks(
                             cut = boundary + (1 if piece[boundary] == "\n" else 0)
                     sub = piece[cursor:cut].rstrip("\n")
                     if sub.strip():
+                        if needs_header and not (
+                            sub == header or sub.startswith(f"{header}\n")
+                        ):
+                            sub = f"{header_prefix}{sub}"
                         pieces.append((sub, (start, end)))
                     cursor = cut
             # Cada sub-pedaço esgota o chunk e não se mistura com outros
