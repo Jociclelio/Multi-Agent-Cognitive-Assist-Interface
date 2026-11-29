@@ -40,13 +40,13 @@ Restrições: `eduagent/` INTOCADO (injeção via adapter/ambiente controlado); 
 6/10 — O volume do contrato é grande (24 famílias × mecanismo + crashpoints + concorrência + compostas + pares), mas o mapa §7 e o esqueleto da task 001 dão o desenho; a parte mais sensível foi o crashpoint (acumulação de ledger entre execuções no mesmo diretório foi detectada em smoke test e corrigida com subdiretório por execução) e a semântica de UNKNOWN_EFFECT vs. recuperação guiada pelo ledger, resolvida com estados tipados e regra "sem retry cego". Risco de contaminação evitado por construção: toda injeção vive em `eval/faults/` (adapter/ambiente), o SIGKILL só acontece no worker isolado e os temporários ficam em `/tmp/opencode`. Não houve resultado medido: a campanha permanece task posterior.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega `81b79e1`; registro revisado `2256b10` (base `47e60ce`)
+- Avaliações: GLM-5.3-Flash (sd2): 9/10 (aprovada); GPT-6 Luna (openai): 8/10 (corrigir — somente pela proveniência da suíte raiz, sem atribuir falhas à entrega) — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only; testes de crash usam subprocesso isolado + `/tmp/opencode`, sem disputa com o fluxo paralelo).
+- Nota final: 9/10 — contrato §7 fiel (10 campos literais), severidades F01–F24 conferidas uma a uma contra o doc 05, SIGKILL real (−9) nos 7 CPs com semântica correta e ledger íntegro pós-crash, UNKNOWN_EFFECT sem retry cego, compostas com fórmula exata e exposição por causa, pares com pareamento verificado e censura nunca zerada; mtime de `data/` prova nenhuma escrita no banco real; desconto por A1/A2 abaixo
+- Parecer: divergência C3 resolvida por evidência acumulada: ambas as rodadas obtiveram 956 passed/7 failed (padrão exato: 6 pré-existentes Docling/chunking + `test_rlimit_applied_to_subprocess` sob carga), rlimit confirmada passando isolada por executor, revisor glm e master (`1 passed in 0,15s`) — flacidez de ambiente conhecida e documentada desde a task 08-002; nenhuma falha nova. Achados do glm: A1 (baixo/médio) `eval/faults/concurrency.py:188-253` — checker de linearizabilidade quase incondicional (só reprova commit aceito duplicado; não valida conflitos contra estado nem ordem real-time) → DÍVIDA REGISTRADA para a task de campanha (008/010): apresentar histórico negativo ao checker ou reconstruir estado de revisão antes de reutilizar em históricos ricos; a propriedade em si está provada por construção (`CommitLocal` serializado + barreira de clientes) e o §7 exige apenas "linearizabilidade ensaiada só do commit local". A2 (baixo) `catalog.py:301` — `intensity` recebe a severidade (campos distintos confluindo); renomear semântica ou usar nível concreto se a campanha variar intensidade.
+- Decisão: fechar — todos os critérios C1–C3 verificados; A1 documentado como dívida da campanha; A2 opcional
+- Reversão: não se aplica
+- Próximo passo: task 006 liberada (meta-avaliação dos oráculos)
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
