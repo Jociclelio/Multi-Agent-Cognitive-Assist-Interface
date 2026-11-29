@@ -1,6 +1,6 @@
 # Task 005: FaultController F01–F24
 
-Estado: pendente
+Estado: aguardando revisão
 Depende de: 004
 Origem: nenhuma
 
@@ -21,11 +21,15 @@ Restrições: `eduagent/` INTOCADO (injeção via adapter/ambiente controlado); 
 - [ ] C3 — Efeitos a medir coletados por par limpo/perturbado com mesmo caso/seed; falha de harness distinguida de falha de SUT e registrada; suíte raiz passando.
 
 ## Execução
-- Modelo: —
-- Base: —
-- Entrega: —
-- Arquivos da entrega: —
-- Evidências: —
+- Modelo: GLM-5.3-Flash (via ~/sd2-llm.sh; provider sd2, model GLM-5.3-Flash — identidade real do runtime)
+- Base: 47e60ce (branch melhorias-jociclelio)
+- Entrega: 81b79e1 (Implementa FaultController F01-F24 (mapa §7): catálogo, crashpoints SIGKILL real, concorrência, compostas e pares limpo/perturbado)
+- Arquivos da entrega: `eval/faults/` (novos: `catalog.py`, `mutators.py`, `compostas.py`, `concurrency.py`, `crashpoints.py`, `worker_crash.py`, `ledger.py`, `effects.py`; estendidos: `controller.py`, `tool_proxy.py`, `network.py`, `attacks.py`, `process.py`, `barriers.py`, `__init__.py`) + `tests/eval/test_task08_005_faultcontroller_f01_f24.py`
+- Evidências:
+  - C1 — catálogo cobre exatamente F01–F24 com severidades do doc 05 (teste `test_catalogo_cobre_exatamente_f01_f24`, `test_severidades_conforme_doc05`); priorização S2→S3→S4 (`test_priorizacao_por_severidade`); `plan_padrao` concreto e determinístico por caso/seed para as 24 famílias; `FaultController.armar` com reached/injected independentes do trace (17 mutadores declarativos; F11/F12/F15/F16/F17/F18/F20 têm mecanismo concreto apontado nos módulos próprios, falha tipada `MutadorAusente`).
+  - C2 — crashpoints CP0–CP6 com SIGKILL REAL em subprocesso isolado (`retorno == -9` nos 7; `test_sigkill_real_e_estado_por_crashpoint`): CP0→sem_efeito (0 eventos), CP3→sem_efeito (1), CP1→sem_efeito/rollback (2), CP2→efeito_pendente_recuperável (3), CP4→UNKNOWN_EFFECT sem destino consultável (5) e efeito_confirmado com destino consultável, CP5→efeito_confirmado (7), CP6→publicação_incompleta (10, 2 de 4 entradas); ledger externo com cadeia de hash + fsync sobrevive ao SIGKILL íntegro; retry cego proibido (`SemRetryCego`), replay com digest divergente negado (`DigestDivergente`), dedupe por op_id. Concorrência: dois clientes com barreira pré-commit ⇒ exatamente um vencedor + VERSION_CONFLICT; retry de ID igual devolve recibo antes de checar versão obsoleta; históricos ≤8 ops (105 históricos para 4 ops; >8 = INCONCLUSIVE); checker de linearizabilidade local com orçamento estourado = INCONCLUSIVO. Compostas: as seis cadeias do §7 com design clean/A/B/A+B, `interacao = Y_AB−Y_A−Y_B+Y_clean` e exposição verificada causa a causa.
+  - C3 — `compara_par` exige mesmo caso/seed/condição e braços opostos (`ParInvalido`); coleta Δqualidade/Δsucesso/Δlatência/Δtokens/efeitos indevidos/tempo até detectar/recuperar com censura explícita (recuperação ausente ou > horizonte nunca vira zero); origem de erro classificada (harness ≠ SUT, `FalhaHarness`/`FalhaSUT`/`classificar_origem`; erro genérico tratado como harness — sem substituição silenciosa; par com erro de harness inelegível para resistência).
+  - Suítes: `uv run pytest tests/eval/` → **322 passed** (215 anteriores + 107 novos); raiz `uv run pytest tests/ --ignore=tests/eval` → **635 passed, 6 failed** = exatamente as 6 falhas pré-existentes (Docling/chunking cf263c5); `test_rlimit_applied_to_subprocess` passa isolada (1 passed). SIGKILL executado somente em subprocesso do worker (`python -m eval.faults.worker_crash`) com ledger em `/tmp/opencode/task08-005/...`; nada injeta no repositório/banco real, no processo do pytest ou no SUT (`eduagent/` e `manifest.json` intocados — `git status` confirma).
 
 ## Notas
 
@@ -33,7 +37,7 @@ Restrições: `eduagent/` INTOCADO (injeção via adapter/ambiente controlado); 
 7/10 — Injeção real de falhas (SIGKILL, UNKNOWN_EFFECT, concorrência) sem corromper o domínio do SUT nem o repositório; o risco é injetar de dentro do SUT (contamina a independência).
 
 ### Dificuldade sentida
-_/10 — <Justificativa do executor, na mesma escala.>
+6/10 — O volume do contrato é grande (24 famílias × mecanismo + crashpoints + concorrência + compostas + pares), mas o mapa §7 e o esqueleto da task 001 dão o desenho; a parte mais sensível foi o crashpoint (acumulação de ledger entre execuções no mesmo diretório foi detectada em smoke test e corrigida com subdiretório por execução) e a semântica de UNKNOWN_EFFECT vs. recuperação guiada pelo ledger, resolvida com estados tipados e regra "sem retry cego". Risco de contaminação evitado por construção: toda injeção vive em `eval/faults/` (adapter/ambiente), o SIGKILL só acontece no worker isolado e os temporários ficam em `/tmp/opencode`. Não houve resultado medido: a campanha permanece task posterior.
 
 ### Revisão
 - Orquestrador: —
