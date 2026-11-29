@@ -44,5 +44,6 @@ Restrições: `eduagent/` INTOCADO; mapa §9 como fonte (valores B/seed/margem s
 - Decisão: corrigir — subtask 007-1: (1) semântica de flip/decisão do juiz normalizada para identidade com testes corrigidos; (2) probabilidade de inclusão realizada por estrato no export cego
 - Reversão: não se aplica — entrega preservada
 - Próximo passo: executar 007-1; task 008 liberada após resolução da família 007
+- Acompanhamento da família: **resolvida por subtasks** — 007-1 fechada (glm 9/10 + luna 9/10, entrega `bad614a`, registro `660a23e`); nota original desta task (8/10) e decisão (corrigir) preservadas como histórico; A-1 (length bias simbólico) anotado como docstring opcional antes da campanha
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)

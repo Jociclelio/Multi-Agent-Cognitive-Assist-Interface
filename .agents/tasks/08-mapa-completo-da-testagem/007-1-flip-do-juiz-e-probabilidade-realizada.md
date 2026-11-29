@@ -44,13 +44,13 @@ Restrições: preservar a entrega `73307ac` (não reverter nada); fail-closed do
 4/10 — Correções pontuais bem delimitadas pela sonda da revisão, mas com duas armadilhas: (i) a identidade do vencedor não pode ser o conteúdo textual do item (a versão alongada do controle de length mudaria de "identidade" e geraria falso length_effect) — adotou-se identidade simbólica por par comparado (`item_a`/`item_b`); (ii) três testes existentes consagravam a semântica invertida com dados que, sob a semântica correta, descrevem juiz com viés de posição — reescrever os dados mantendo a intenção de cada teste exigiu recalcular os rótulos esperados por ordem.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega `bad614a`; registro revisado `660a23e` (base `b88b3d0`)
+- Avaliações: GLM-5.3-Flash (sd2): 9/10; GPT-6 Luna (openai): 9/10 — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only, testes usam tmp dirs).
+- Nota final: 9/10 — ambos os itens verificados com sondas próprias independentes (réplica da lógica antiga confirma a inversão corrigida: juiz consistente flip=False, viés posicional flip=True; probabilidade realizada n/N com fracao_alvo separada); fail-closed em três camadas; 433 passed em tests/eval/; isolamento perfeito; desconto por A-1 baixo
+- Parecer: GLM-5.3-Flash (aprovada, 9/10): A-1 (baixo) `judge.py:250-272` — sub-detecção teórica de length bias num subcaso com identidade simbólica (escolha deliberada documentada: identidade por conteúdo geraria falso length_effect); nota de docstring antes da campanha, não bloqueia. GPT-6 Luna (aprovada, 9/10): sem achados; C1/C2 verificados. Divergência essencial: nenhuma; ambos recomendam fechar. Suíte raiz: 1067 passed/7 failed (padrão conhecido do piso + rlimit, que passa isolada — reconfirmada). Nota do master: imports de `eduagent/` em `eval/adapters.py` são por desenho (o adapter opera o SUT); a regra de independência vale para `eval/oracles/` e `eval/annotation/`.
+- Decisão: fechar — família 007 resolvida por subtasks (007 preservada com nota 8/10 e decisão corrigir como histórico); A-1 anotado como nota de docstring opcional antes da campanha
+- Reversão: não se aplica
+- Próximo passo: família 007 fechada; task 008 liberada (CLI, freeze e gates)
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
