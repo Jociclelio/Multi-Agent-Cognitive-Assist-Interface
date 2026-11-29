@@ -36,8 +36,10 @@ Regras do mapa §10 implementadas:
 - ``report`` só emite relatório a partir de runs + análise EXISTENTES —
   nunca preenche resultados antes da execução;
 - ``pilot`` roda end-to-end com MockLLM/dados sintéticos e recusa-se a
-  rodar sem configuração completa; a execução real do piloto (backend de
-  campanha) é da task 009.
+  rodar sem configuração completa; a task 009 executou o piloto com
+  MockLLM (modelo real indisponível no ambiente — impedimento registrado)
+  e wall time/calls ficam NÃO representativos para orçamento até a
+  reexecução com o backend de campanha real.
 
 Backend de execução nesta task: ``MockLLM`` (lógica determinística do
 harness — NÃO é condição comparativa de qualidade real, mapa §1). O
@@ -500,8 +502,9 @@ def _cmd_pilot(args: argparse.Namespace) -> int:
         return 1
     print(
         f"[pilot] {relatorio['n_runs_executadas']} runs em "
-        f"{relatorio['wall_time_s']}s (MockLLM, ensaio de planejamento — "
-        "execução real do piloto é a task 009)"
+        f"{relatorio['wall_time_s']}s (MockLLM: wall time/calls NÃO são "
+        "representativos para orçamento sem LLM real; aprovação humana dos "
+        "autores pendente — mapa §12.1)"
     )
     return 0
 

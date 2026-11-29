@@ -41,6 +41,13 @@ data/*.sqlite
 data/*.sqlite-shm
 data/*.sqlite-wal
 
+# Harness (mapa etapa 8): scratch de runtime das runs — sandbox por run e
+# snapshot base são regenerados a cada execução (eval/runner.py) e NÃO fazem
+# parte do layout de preservação runs/<id>/{records,artifacts,ledger,traces,
+# annotations,metrics,reports} do mapa §2.
+eval/runs/**/base/
+eval/runs/**/sandboxes/
+
 # Etapa 6 (task 001 do plano 06): corpus restrito nunca versionado nem
 # redistribuído (protocolo §2/§7; registro em eval/corpus/README.md)
 eval/corpus/originais/

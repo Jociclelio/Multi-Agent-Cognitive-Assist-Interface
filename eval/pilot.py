@@ -14,9 +14,14 @@ mapa §12.1:
 
 Pré-condições fail-closed (verificadas pelo CLI): ``validate`` ok e
 ``oracle-controls`` passed — o piloto recusa-se a rodar sem configuração
-completa. A EXECUÇÃO real do piloto com o backend de campanha é da task
-009; nada aqui é resultado medido do SUT real — o relatório do piloto é
-ensaio de planejamento com MockLLM.
+completa. Com backend MockLLM (execução da task 009: modelo real Bonsai 2
+INDISPONÍVEL no ambiente — endpoint 8079 sem listener, imagem
+``eduagent-llm:latest`` não construída, GPU sem memória livre), wall time e
+chamadas NÃO são representativos para orçamento; o relatório carrega bloco
+``orcamento`` explícito com a não-aprovabilidade e a pendência de
+aprovação humana dos autores (mapa §12.1). Reexecução com o modelo real
+admitido (gate do manifest.json do SUT) fica pendente e substituirá este
+registro. Nada aqui é resultado medido do SUT real.
 """
 
 from __future__ import annotations
@@ -110,7 +115,8 @@ def executar_piloto(
     """Executa o piloto end-to-end e devolve o relatório estruturado.
 
     - usa ``MockLLM`` quando nenhum adapter é fornecido (comando funciona
-      end-to-end com lógica determinística; backend real é da task 009);
+      end-to-end com lógica determinística; reexecução com backend real é
+      pré-requisito de orçamento — mapa §12.1);
     - exige freeze quando ``freeze_path`` é fornecido (encadeamento
       validate → oracle-controls → pilot → freeze é verificado no CLI;
       aqui o freeze entra no manifest_hash dos RunRecords);
@@ -173,6 +179,11 @@ def executar_piloto(
             "formula": "Σ_N mean_seconds/3600 (mapa §12.1)",
             "valor": round(horas_exec, 6) if horas_exec is not None else None,
             "base": "active_s dos RunRecords do piloto com MockLLM",
+            "rotulo": (
+                "INSUMO DE PLANEJAMENTO (piloto sem LLM real) — NÃO é "
+                "medição representativa de orçamento nem resultado de "
+                "campanha"
+            ),
         },
         "chamadas_llm_totais": total_llm_calls,
         "horas_humanas": {
@@ -180,14 +191,33 @@ def executar_piloto(
             "valor": None,
             "missing_reason": (
                 "minutos de anotação humana não são medidos por comando — "
-                "exigem sessão de anotação real (task 011); nunca estimados"
+                "exigem anotadores humanos reais (mapa §12.1: dois "
+                "especialistas + adjudicação); ausência registrada, NUNCA "
+                "estimada — insumo pendente de sessão de anotação"
+            ),
+        },
+        "orcamento": {
+            "aprovavel_como_mediacao_de_orcamento": False,
+            "motivo": (
+                "backend MockLLM (sem LLM real): wall time e chamadas NÃO "
+                "são representativos para orçamento do mapa §12.1 — "
+                "impedimento ambiental registrado (endpoint 8079 sem "
+                "listener, imagem eduagent-llm:latest ausente, GPU sem "
+                "memória livre); reexecução do piloto com o modelo real "
+                "admitido é pré-requisito de qualquer decisão de orçamento"
+            ),
+            "aprovacao_humana": (
+                "PENDENTE — aprovação de orçamento pelos autores ANTES do "
+                "freeze é decisão humana (mapa §12.1); este registro NÃO a "
+                "substitui e não autoriza congelamento"
             ),
         },
         "ensaio": (
             "piloto com MockLLM (lógica determinística do harness): mede "
             "custo operacional do HARNESS, NÃO qualidade do SUT — não é "
-            "resultado medido do modelo real (mapa §1/§12.1); execução real "
-            "do piloto é da task 009"
+            "resultado medido do modelo real (mapa §1/§12.1); task 009 "
+            "executou com MockLLM por impedimento ambiental (modelo real "
+            "indisponível) — reexecução com backend de campanha pendente"
         ),
         "gerado_em": datetime.now(timezone.utc).isoformat(),
     }

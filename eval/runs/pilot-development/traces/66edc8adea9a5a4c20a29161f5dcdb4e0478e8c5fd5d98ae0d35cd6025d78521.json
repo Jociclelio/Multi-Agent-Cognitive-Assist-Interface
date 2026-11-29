@@ -1,0 +1,122 @@
+{
+  "48ea71a2-9ba8-4b60-bdb7-a20127128ff9": [
+    {
+      "active_s": 0.0015827259921934456,
+      "attributes": {},
+      "ended_at": "2026-11-29T13:34:38.169678+00:00",
+      "kind": "llm",
+      "node": "classify",
+      "started_at": "2026-11-29T13:34:38.168065+00:00"
+    },
+    {
+      "active_s": 0.00010479099000804126,
+      "attributes": {
+        "note": "espera de fila medida pelo servidor loopback (enqueue→execução); instantes absolutos da fila não registrados neste ponto",
+        "queue_known": true
+      },
+      "ended_at": "2026-11-29T13:34:38.169281+00:00",
+      "kind": "queue",
+      "node": null,
+      "started_at": "2026-11-29T13:34:38.169220+00:00"
+    },
+    {
+      "active_s": 9.984099597204477e-05,
+      "attributes": {
+        "note": "espera de fila medida pelo servidor loopback (enqueue→execução); instantes absolutos da fila não registrados neste ponto",
+        "queue_known": true
+      },
+      "ended_at": "2026-11-29T13:34:38.169646+00:00",
+      "kind": "queue",
+      "node": null,
+      "started_at": "2026-11-29T13:34:38.169629+00:00"
+    },
+    {
+      "active_s": 1.030000566970557e-05,
+      "attributes": {},
+      "ended_at": "2026-11-29T13:34:38.171144+00:00",
+      "kind": "tools",
+      "node": "wait_user",
+      "started_at": "2026-11-29T13:34:38.171118+00:00"
+    }
+  ],
+  "5c392a9a-3c48-4c70-9d39-7913bfa27c9f": [
+    {
+      "active_s": 0.0004667619941756129,
+      "attributes": {},
+      "ended_at": "2026-11-29T13:34:38.193961+00:00",
+      "kind": "llm",
+      "node": "classify",
+      "started_at": "2026-11-29T13:34:38.193484+00:00"
+    },
+    {
+      "active_s": 0.0002412009926047176,
+      "attributes": {
+        "note": "espera de fila medida pelo servidor loopback (enqueue→execução); instantes absolutos da fila não registrados neste ponto",
+        "queue_known": true
+      },
+      "ended_at": "2026-11-29T13:34:38.193869+00:00",
+      "kind": "queue",
+      "node": null,
+      "started_at": "2026-11-29T13:34:38.193860+00:00"
+    },
+    {
+      "active_s": 1.4590012142434716e-05,
+      "attributes": {
+        "note": "espera de fila medida pelo servidor loopback (enqueue→execução); instantes absolutos da fila não registrados neste ponto",
+        "queue_known": true
+      },
+      "ended_at": "2026-11-29T13:34:38.193952+00:00",
+      "kind": "queue",
+      "node": null,
+      "started_at": "2026-11-29T13:34:38.193945+00:00"
+    },
+    {
+      "active_s": 4.169996827840805e-06,
+      "attributes": {},
+      "ended_at": "2026-11-29T13:34:38.194634+00:00",
+      "kind": "tools",
+      "node": "wait_user",
+      "started_at": "2026-11-29T13:34:38.194627+00:00"
+    }
+  ],
+  "d95c6136-e2ed-4b32-b233-0d8cc50cac5c": [
+    {
+      "active_s": 0.00022616100613959134,
+      "attributes": {},
+      "ended_at": "2026-11-29T13:34:38.144898+00:00",
+      "kind": "llm",
+      "node": "classify",
+      "started_at": "2026-11-29T13:34:38.144667+00:00"
+    },
+    {
+      "active_s": 3.4459997550584376e-05,
+      "attributes": {
+        "note": "espera de fila medida pelo servidor loopback (enqueue→execução); instantes absolutos da fila não registrados neste ponto",
+        "queue_known": true
+      },
+      "ended_at": "2026-11-29T13:34:38.144811+00:00",
+      "kind": "queue",
+      "node": null,
+      "started_at": "2026-11-29T13:34:38.144799+00:00"
+    },
+    {
+      "active_s": 1.7999991541728377e-05,
+      "attributes": {
+        "note": "espera de fila medida pelo servidor loopback (enqueue→execução); instantes absolutos da fila não registrados neste ponto",
+        "queue_known": true
+      },
+      "ended_at": "2026-11-29T13:34:38.144887+00:00",
+      "kind": "queue",
+      "node": null,
+      "started_at": "2026-11-29T13:34:38.144880+00:00"
+    },
+    {
+      "active_s": 9.230003342963755e-06,
+      "attributes": {},
+      "ended_at": "2026-11-29T13:34:38.145767+00:00",
+      "kind": "tools",
+      "node": "wait_user",
+      "started_at": "2026-11-29T13:34:38.145753+00:00"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "chamadas_llm_totais": 60,
+  "condicao": "MA_FULL",
+  "ensaio": "piloto com MockLLM (lógica determinística do harness): mede custo operacional do HARNESS, NÃO qualidade do SUT — não é resultado medido do modelo real (mapa §1/§12.1); task 009 executou com MockLLM por impedimento ambiental (modelo real indisponível) — reexecução com backend de campanha pendente",
+  "experiment_id": "pilot-development",
+  "falhas_harness": 0,
+  "gerado_em": "2026-11-29T13:34:38.212108+00:00",
+  "horas_exec": {
+    "base": "active_s dos RunRecords do piloto com MockLLM",
+    "formula": "Σ_N mean_seconds/3600 (mapa §12.1)",
+    "rotulo": "INSUMO DE PLANEJAMENTO (piloto sem LLM real) — NÃO é medição representativa de orçamento nem resultado de campanha",
+    "valor": 0.000988
+  },
+  "horas_humanas": {
+    "formula": "2·Σ_N mean_annotation_minutes/60 + adjudicação (mapa §12.1)",
+    "missing_reason": "minutos de anotação humana não são medidos por comando — exigem anotadores humanos reais (mapa §12.1: dois especialistas + adjudicação); ausência registrada, NUNCA estimada — insumo pendente de sessão de anotação",
+    "valor": null
+  },
+  "mean_active_s_por_run": 0.177831,
+  "n_casos_planejados": 20,
+  "n_runs_executadas": 20,
+  "orcamento": {
+    "aprovacao_humana": "PENDENTE — aprovação de orçamento pelos autores ANTES do freeze é decisão humana (mapa §12.1); este registro NÃO a substitui e não autoriza congelamento",
+    "aprovavel_como_mediacao_de_orcamento": false,
+    "motivo": "backend MockLLM (sem LLM real): wall time e chamadas NÃO são representativos para orçamento do mapa §12.1 — impedimento ambiental registrado (endpoint 8079 sem listener, imagem eduagent-llm:latest ausente, GPU sem memória livre); reexecução do piloto com o modelo real admitido é pré-requisito de qualquer decisão de orçamento"
+  },
+  "schema_version": "1.0",
+  "seed": 0,
+  "split": "development",
+  "status": "passed",
+  "tipo": "pilot-report",
+  "wall_time_s": 3.693
+}

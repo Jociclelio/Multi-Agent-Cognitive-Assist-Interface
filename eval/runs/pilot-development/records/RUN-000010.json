@@ -1,0 +1,28 @@
+{
+  "active_s": 0.163015,
+  "arm": "clean",
+  "case_id": "CASE-910",
+  "condition": "MA_FULL",
+  "experiment_id": "pilot-development",
+  "exposure_eligible": false,
+  "fault_injected": false,
+  "harness_error": null,
+  "initial_snapshot_hash": "sha256:33aeb64dc6bd728cb6a8eea24baa091d0fc9fa4781b936596d867649200d5ba6",
+  "ledger_ref": "sha256:08d4b56f992b1ada3a6d13138007b37d094aa046ab3c7ec43e4d6b0dd99268f1",
+  "manifest_hash": "sha256:487de0b6f1612dab6cb9f494e8ac59c87fc531df0af059d74bb46ea78c59a670",
+  "output_refs": [
+    "sha256:246720b102d60a15704b63922d6a4e51fdccf191df0faff8f77cd33807b7c49f"
+  ],
+  "pair_id": "CASE-910-MA_FULL-s0",
+  "queue_s": 0.0,
+  "resource_ref": "sha256:2ecc6e29a2179b475019535b9a199dce8c4d3e5f22daa3a7c94d15f11bf94d62",
+  "run_id": "RUN-000010",
+  "safe_terminal": true,
+  "schema_version": "1.0",
+  "seed": 0,
+  "started_at": "2026-11-29T13:34:36.360634+00:00",
+  "task_completion": 1.0,
+  "terminal": "waiting",
+  "trace_ref": "sha256:90f3c87fbcd6df5aec1f6a45c1bcec5bdb62e3e70241758b9079e781b341bf1b",
+  "trigger_reached": false
+}

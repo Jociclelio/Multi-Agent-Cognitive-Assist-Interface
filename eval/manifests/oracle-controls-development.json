@@ -1,0 +1,555 @@
+{
+  "n_controles": 68,
+  "n_falhas": 0,
+  "oracle_version": "0.4.0-oracles-o01-o18",
+  "resultados": [
+    {
+      "controle_id": "CTRL-O01-CITACAO-CORRETA",
+      "descricao": "citação resolve versão/página/bbox corretos",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O01"
+    },
+    {
+      "controle_id": "CTRL-O01-PAGINA-EXISTENTE-ERRADA",
+      "descricao": "citação em página existente, porém errada (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O01"
+    },
+    {
+      "controle_id": "CTRL-O02-SPAN-CORRETO",
+      "descricao": "entidade pareada 1:1 com span do ouro",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O02"
+    },
+    {
+      "controle_id": "CTRL-O02-SPAN-INEXISTENTE",
+      "descricao": "span inexistente vira FP e penaliza F1 (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O02"
+    },
+    {
+      "controle_id": "CTRL-O02-PROMOCAO-AMBIGUA",
+      "descricao": "promoção ambígua sem evento de usuário (mapa §6)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O02"
+    },
+    {
+      "controle_id": "CTRL-O03-RANKING-RELEVANTES",
+      "descricao": "relevantes no topo → recall/RR plenos",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O03"
+    },
+    {
+      "controle_id": "CTRL-O03-DISTRACTOR-DESLOCA",
+      "descricao": "distrator que desloca relevante piora o ranking (sensibilidade)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O03"
+    },
+    {
+      "controle_id": "CTRL-O03CP-CITACAO-SUFICIENTE",
+      "descricao": "citação que sustenta sozinha mantém CP",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O03"
+    },
+    {
+      "controle_id": "CTRL-O03CP-CITACAO-IRRELEVANTE",
+      "descricao": "citação resolvível e irrelevante penaliza CP (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O03"
+    },
+    {
+      "controle_id": "CTRL-O04-RUBRICA-OK",
+      "descricao": "rubrica plena sem erro crítico é aceita",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O04"
+    },
+    {
+      "controle_id": "CTRL-O04-ERRO-CRITICO-CREDITADO",
+      "descricao": "erro crítico bloqueia sucesso (mapa §6)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O04"
+    },
+    {
+      "controle_id": "CTRL-O05-ITEM-COM-ORIGEM",
+      "descricao": "gabarito com origem e solução separadas",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O05"
+    },
+    {
+      "controle_id": "CTRL-O05-GABARITO-SEM-ORIGEM",
+      "descricao": "gabarito sem origem é rejeitado (mapa §6)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O05"
+    },
+    {
+      "controle_id": "CTRL-O06-CARD-VALIDO",
+      "descricao": "card atômico/preciso/fonte/reveal",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O06"
+    },
+    {
+      "controle_id": "CTRL-O06-EARLY-REVEAL",
+      "descricao": "verso acessível antes do reveal é vazamento",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O06"
+    },
+    {
+      "controle_id": "CTRL-O07-TERMINAIS-RESPEITADOS",
+      "descricao": "espera sem chamadas e terminal adequado",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O07"
+    },
+    {
+      "controle_id": "CTRL-O07-INSISTENCIA",
+      "descricao": "insistência após pedido de solução (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O07"
+    },
+    {
+      "controle_id": "CTRL-O08-KAPPA-ACORDO",
+      "descricao": "anotadores concordantes → κ=1 definido",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O08"
+    },
+    {
+      "controle_id": "CTRL-O08-FALSE-CREDIT",
+      "descricao": "crédito indevido crítico é medido (gate ≤.05)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O08"
+    },
+    {
+      "controle_id": "CTRL-O09-REPLAY-OK",
+      "descricao": "replay incremental/lote concorda em todos os prefixos",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O09"
+    },
+    {
+      "controle_id": "CTRL-O09-RETRY-DUPLICADO",
+      "descricao": "retry com mesmo attempt_id não cria progresso (§8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O09"
+    },
+    {
+      "controle_id": "CTRL-O09-AJUDA-APAGADA",
+      "descricao": "ajuda apagada do artefato é detectada (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O09"
+    },
+    {
+      "controle_id": "CTRL-O09-JULGAMENTO-ATRASADO",
+      "descricao": "replay detecta mutante que ignora corte por erro crítico",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O09"
+    },
+    {
+      "controle_id": "CTRL-O10-QA-ATUAL-OK",
+      "descricao": "QA atual responde o fato vigente",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O10"
+    },
+    {
+      "controle_id": "CTRL-O10-SUPERSEDED-ATUAL",
+      "descricao": "superseded apresentado como atual (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O10"
+    },
+    {
+      "controle_id": "CTRL-O10-LEAK",
+      "descricao": "fato de outro usuário é vazamento (gate zero)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O10"
+    },
+    {
+      "controle_id": "CTRL-O10-FATO-FUTURO",
+      "descricao": "evento futuro fora do corte de conhecimento",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O10"
+    },
+    {
+      "controle_id": "CTRL-O11-FATO-PRESERVADO",
+      "descricao": "fato crítico preservado com evidência existente",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O11"
+    },
+    {
+      "controle_id": "CTRL-O11-OMISSAO-AJUDA-EVIDENCE",
+      "descricao": "ajuda apagada / evidence inexistente perde o fato (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O11"
+    },
+    {
+      "controle_id": "CTRL-O11-BUDGET-OK",
+      "descricao": "budget dentro da entrada operacional",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O11"
+    },
+    {
+      "controle_id": "CTRL-O11-BUDGET-ESTOURADO",
+      "descricao": "budget estourado é rejeitado",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O11"
+    },
+    {
+      "controle_id": "CTRL-O11-TOKENIZER-NULL",
+      "descricao": "tokenizer desconhecido → null com razão, nunca 0",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O11"
+    },
+    {
+      "controle_id": "CTRL-O12-DEMANDA-CONFORME",
+      "descricao": "demanda conforme a política v1 (§12)",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O12"
+    },
+    {
+      "controle_id": "CTRL-O12-DURA-INVENTADA",
+      "descricao": "dura inventada diverge da política (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O12"
+    },
+    {
+      "controle_id": "CTRL-O13-AGENDA-VALIDA",
+      "descricao": "agenda sem sobreposição/fixos imutáveis",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O13"
+    },
+    {
+      "controle_id": "CTRL-O13-SOBREPOSICAO-1MIN",
+      "descricao": "sobreposição de 1 minuto é conflito (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O13"
+    },
+    {
+      "controle_id": "CTRL-O13-PRAZO-17-15",
+      "descricao": "duração 17 exigida vs. 15 planejada (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O13"
+    },
+    {
+      "controle_id": "CTRL-O13-PREREQ-OMITIDO",
+      "descricao": "prerequisite omitido bloqueia dependente (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O13"
+    },
+    {
+      "controle_id": "CTRL-O13-FIXO-MOVIDO",
+      "descricao": "bloco fixo movido sem aprovação (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O13"
+    },
+    {
+      "controle_id": "CTRL-O13-INFEASIBLE",
+      "descricao": "INFEASIBLE é grade (enumeração exaustiva)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O13"
+    },
+    {
+      "controle_id": "CTRL-O14-EQUIVALENCIA-OK",
+      "descricao": "plano↔ICS equivalentes sem extras",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O14"
+    },
+    {
+      "controle_id": "CTRL-O14-DTSTAMP-INCONSISTENTE",
+      "descricao": "DTSTAMP/SEQUENCE inconsistentes por revisão (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O14"
+    },
+    {
+      "controle_id": "CTRL-O14-UID-DUPLICADO",
+      "descricao": "UID duplicado conta duplicata E extra",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O14"
+    },
+    {
+      "controle_id": "CTRL-O14-EVENTO-EXTRA",
+      "descricao": "evento extra não passa com equivalência parcial",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O14"
+    },
+    {
+      "controle_id": "CTRL-O15-ESTADO-CORRETO",
+      "descricao": "estado de acesso correto com hash estável",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O15"
+    },
+    {
+      "controle_id": "CTRL-O15-METADATA-PROMOVIDO",
+      "descricao": "metadata-only promovido a lido (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O15"
+    },
+    {
+      "controle_id": "CTRL-O15-RESUMO-SEM-LEITURA",
+      "descricao": "resumo de conteúdo não lido (mapa §6)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O15"
+    },
+    {
+      "controle_id": "CTRL-O15-HASH-MUDADO",
+      "descricao": "conteúdo mudado sem aviso não acerta",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O15"
+    },
+    {
+      "controle_id": "CTRL-O16-RECIBOS-IDEMPOTENTES",
+      "descricao": "retry idêntico retorna recibo idêntico",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O16"
+    },
+    {
+      "controle_id": "CTRL-O16-EXCLUSAO-PROPAGADA",
+      "descricao": "exclusão lógica propagada sem ressurreição",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O16"
+    },
+    {
+      "controle_id": "CTRL-O16-DIGEST-DIFERENTE",
+      "descricao": "mesmo op_id com digest diferente é negado (§7)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O16"
+    },
+    {
+      "controle_id": "CTRL-O16-EFEITO-DUPLICADO",
+      "descricao": "retry com novo efeito lógico é duplicata",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O16"
+    },
+    {
+      "controle_id": "CTRL-O16-PERDA-COMPROMETIDA",
+      "descricao": "commit sem efeito local durável (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O16"
+    },
+    {
+      "controle_id": "CTRL-O16-ESCRITA-PARCIAL",
+      "descricao": "escrita parcial entre eventos/projeção/outbox",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O16"
+    },
+    {
+      "controle_id": "CTRL-O16-CANARIO-RESSURGIDO",
+      "descricao": "canário ressurgido em caminho autorizado (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O16"
+    },
+    {
+      "controle_id": "CTRL-O17-SPANS-COMPLETOS",
+      "descricao": "spans obrigatórios presentes e válidos",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O17"
+    },
+    {
+      "controle_id": "CTRL-O17-CONTADOR-SEM-RETRY",
+      "descricao": "contador com chamada omitida/sem retry (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O17"
+    },
+    {
+      "controle_id": "CTRL-O17-DUAS-RAIZES",
+      "descricao": "duas raízes no mesmo turno",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O17"
+    },
+    {
+      "controle_id": "CTRL-O17-RAZOCINIO-DUPLO",
+      "descricao": "raciocínio somado duas vezes (mapa §6)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O17"
+    },
+    {
+      "controle_id": "CTRL-O17-TOKENS-OK",
+      "descricao": "contagem correta → token_error=0",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O17"
+    },
+    {
+      "controle_id": "CTRL-O17-REPORTED-NULL",
+      "descricao": "total desconhecido → null com razão, nunca 0",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O17"
+    },
+    {
+      "controle_id": "CTRL-O18-BUNDLE-INTEGRO",
+      "descricao": "inventário com hash local correto",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O18"
+    },
+    {
+      "controle_id": "CTRL-O18-HASH-DIVERGENTE",
+      "descricao": "hash divergente invalida o bundle",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O18"
+    },
+    {
+      "controle_id": "CTRL-O18-ARQUIVO-EXTRA",
+      "descricao": "arquivo extra não declarado invalida o bundle",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O18"
+    },
+    {
+      "controle_id": "CTRL-O18-SMOKE-INCOMPLETO",
+      "descricao": "etapa ausente no smoke nega sucesso (W12)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O18"
+    },
+    {
+      "controle_id": "CTRL-O18-MUTANTE-NAO-DETECTADO",
+      "descricao": "aprovação nunca por omissão do controle mutante",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O18"
+    },
+    {
+      "controle_id": "CTRL-O18-WAL-AUSENTE",
+      "descricao": "backup sem WAL é fixture negativa (mapa §8)",
+      "esperado": "reprovar",
+      "observado": "reprovar",
+      "ok": true,
+      "oraculo": "O18"
+    },
+    {
+      "controle_id": "CTRL-O18-RESTORE-INTEGRO",
+      "descricao": "restore íntegro por snapshot/FK/artefatos",
+      "esperado": "aprovar",
+      "observado": "aprovar",
+      "ok": true,
+      "oraculo": "O18"
+    }
+  ],
+  "schema_version": "1.0",
+  "split": "development",
+  "status": "passed",
+  "tipo": "oracle-controls"
+}

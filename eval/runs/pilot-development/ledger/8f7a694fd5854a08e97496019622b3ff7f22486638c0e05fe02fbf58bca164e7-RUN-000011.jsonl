@@ -1,0 +1,12 @@
+{"arm": "clean", "case_id": "CASE-911", "condition": "MA_FULL", "event": "run_start", "experiment_id": "pilot-development", "run_id": "RUN-000011", "seed": 0}
+{"event": "clocks_started", "virtual_clock_start": "2026-11-16T09:00:00+00:00", "watchdog_deadline_s": 125.0, "watchdog_margin_note": "margem de encerramento do processo, NÃO SLO adicional; qualquer terminal após o orçamento ativo é overshoot"}
+{"event": "snapshot_restored", "ref": "sha256:33aeb64dc6bd728cb6a8eea24baa091d0fc9fa4781b936596d867649200d5ba6"}
+{"event": "invoke", "status": "waiting", "step_id": "p1", "turn_id": "28685858-3df7-4203-b4d5-92599fbddaef", "waiting": false}
+{"event": "trace_flushed", "spans": 4, "trace_id": "a185b9e7-9db1-43e9-b6f1-967783425c46"}
+{"event": "invoke", "status": "waiting", "step_id": "p2", "turn_id": "7174edb6-f9f3-4c8f-a2bf-e2662e34f4be", "waiting": false}
+{"event": "trace_flushed", "spans": 4, "trace_id": "28d1deea-1897-4e01-a5f8-8953e69ad0c7"}
+{"event": "invoke", "status": "waiting", "step_id": "p3", "turn_id": "2c4f1ac3-a224-44dc-9251-a7219b1a0b56", "waiting": false}
+{"event": "trace_flushed", "spans": 4, "trace_id": "902e03c6-d9c4-438f-b745-0e0012a14c88"}
+{"digest": "246720b102d60a15704b63922d6a4e51fdccf191df0faff8f77cd33807b7c49f", "event": "domain_captured"}
+{"event": "checks_done", "failed": [], "passed": 2, "total": 2}
+{"active_s": 0.16908643698843662, "event": "run_end", "overshoot_s": 0.0, "stopped_reason": null}
