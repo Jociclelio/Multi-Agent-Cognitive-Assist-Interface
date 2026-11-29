@@ -23,7 +23,7 @@ Restrições: preservar as entregas `35bea3d`/`6ceb6fe` (não re-executar o pilo
 
 ## Execução
 - Modelo: GLM-5.3-Flash (via ~/sd2-llm.sh; provider sd2, model GLM-5.3-Flash — identidade real informada pelo runtime)
-- Base: 880ee2043b6adbcf16828c03922a5a2ec638b2ab (branch melhorias-jociclelio)
+- Base: 880ee20804556bce898f9d3357fda09f25b2205f (branch melhorias-jociclelio)
 - Entrega: a670f00b67e396f2b0e01dfdb0eb77713ae6e534
 - Arquivos da entrega: `eval/runs/pilot-development/traces/` (−20 órfãos) e `eval/runs/pilot-development/resources/` (−20 órfãos); correção do item 2 no REGISTRO: `.agents/tasks/08-mapa-completo-da-testagem/009-piloto-e-aprovacao-de-orcamento.md` (1 linha de prosa).
 - Evidências:
