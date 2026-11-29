@@ -53,5 +53,6 @@ Restrições: execução restrita ao split `development`; `eduagent/` INTOCADO; 
 - Decisão: corrigir — subtask 009-1 de higiene: estender a limpeza aos 40 órfãos (ou rotulá-los como históricos) e corrigir o valor de horas_exec na prosa. Pendências humanas (aprovação de orçamento; reexecução do piloto com Bonsai 2 admitido; só então freeze) permanecem EXPLÍCITAS e não são decididas neste ciclo
 - Reversão: não se aplica
 - Próximo passo: executar 009-1; após fechamento, ciclo para antes da 010 (aprovação humana) — 011 avalia consolidação do existente
+- Acompanhamento da família: **resolvida por subtasks (parte executável)** — 009-1 fechada (glm 9/10 + luna 9/10, entrega `a670f00`, registro `c5ac0f4`); nota original desta task (8/10) e decisão (corrigir) preservadas como histórico. Pendências para retomada (decisão humana, fora de ciclo): (1) aprovação do orçamento pelos autores; (2) reexecução do piloto com Bonsai 2 real admitido; (3) decisões de congelamento (orçamentos §5, IC, margem .03, N) — todas registradas INCONCLUSIVAS no relatório do piloto; só então `freeze` (010) e campanha.
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)

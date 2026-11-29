@@ -41,13 +41,13 @@ Restrições: preservar as entregas `35bea3d`/`6ceb6fe` (não re-executar o pilo
 2/10 — Execução direta e conforme o esperado. O único ponto que exigiu cuidado foi a extração programática da lista de órfãos (o primeiro nome de arquivo de cada grupo saía colado ao marcador `ORPHAN:` no output do script; o parser inicial perdeu 2 paths e o `git rm` foi abortado antes de remover qualquer coisa — nada foi deletado incorretamente). A decisão de escopo sobre `experiment-preflight-0000.jsonl` (único arquivo de ledger/ sem record apontando para ele) foi tomada a favor de PRESERVAR: a mensagem de `6ceb6fe` explica que é o preflight acumulado com linhas idênticas entre execuções (plano determinístico), não um órfão da primeira tentativa — removê-lo excederia o escopo dos 40 órfãos de traces/resources e contradiria a entrega preservada.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega `a670f00`; registro revisado `c5ac0f4` (com correções documentais `60f5e69`/`699dfdc`; base `880ee20`)
+- Avaliações: GLM-5.3-Flash (sd2): 9/10; GPT-6 Luna (openai): 9/10 — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only, sondas em /tmp/opencode).
+- Nota final: 9/10 — sonda própria do glm: 63 hashes da união conservadora dos records, 0 órfãos em traces/resources/ledger, 0 falhas de resolução 1-a-1; luna confirmou zero refs inválidas e 462 passed + raiz 1096/7 (padrão conhecido); prosa da 009 alinhada ao artefato (0,000988 h = Σ active_s 3,5566 s); rotulagem do piloto inalterada; desconto por F1 e ruído de processo dos commits de transcrição
+- Parecer: GLM-5.3-Flash (aprovada, 9/10): F1 (baixo) extensão da limpeza registrada só no registro da 009-1, não na task 009 (letra da instrução; rastreabilidade preservada) — 1 linha opcional na próxima edição documental; F2 (informativo) correções de transcrição de SHA transparentes e auditáveis, sem ocultação. GPT-6 Luna (aprovada, 9/10): sem achados; C3 concluída ao final da sessão dela (462 passed; raiz 1096/7). Divergência essencial: nenhuma; ambos recomendam fechar.
+- Decisão: fechar — família 009 resolvida por subtasks (009 preservada com nota 8/10 e decisão corrigir como histórico); F1 anotado como correção documental opcional
+- Reversão: não se aplica
+- Próximo passo: família 009 fechada; ciclo PARA antes da 010 (aprovação humana de orçamento — fora do escopo); 011 avalia consolidação do existente
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
