@@ -36,13 +36,13 @@ Restrições: `eduagent/` INTOCADO; mapa §9 como fonte (valores B/seed/margem s
 5/10 — O volume normativo do §9 é alto (oito blocos com regras de denominador/censura que interagem), mas os esqueletos da task 001 e a camada de acordo/adjudicação já pronta da task 002 reduziram a ambiguidade. Os pontos que exigiram mais cuidado: (a) identificabilidade de quantil sob censura (a regra `n_concluidos >= ceil(q·N)` precisou ser derivada e testada nos dois lados do limiar); (b) fail-closed do juiz exigiu calibração como pré-condição de toda operação, com registro global por judge_id; (c) resistir à tentação de fundir níveis de tool-use ou task_completion/safe_terminal, que o mapa manda manter separados. Risco clássico (bootstrap por caso) foi neutralizado com teste que verifica a cardinalidade da unidade em cada reamostragem.
 
 ### Revisão
-- Orquestrador: —
-- Alvo: —
-- Avaliações: <modelo A: _/10; modelo B: _/10; modelo C: _/10>
-- Nota final: _/10
-- Parecer: —
-- Decisão: —
-- Reversão: —
-- Próximo passo: —
+- Orquestrador: task-master (GLM-5.3-Flash, sd2)
+- Alvo: entrega `73307ac`; registro revisado `5a938a3` (base `60e0cf8`)
+- Avaliações: GLM-5.3-Flash (sd2): 8/10 (requer correções); GPT-6 Luna (openai): 7/10 (requer correções) — quórum de 2 conforme configuração explícita do ciclo (exceção registrada ao quórum de 3 do protocolo). Modo da rodada: paralelo (revisão read-only, testes usam tmp dirs).
+- Nota final: 8/10 — guardas de vazamento reais, juiz fail-closed, bootstrap por cluster com unidade provada em teste, regras de denominador/censura corretas, regra conjunta/Holm/margem/bound conformes, valores marcados como propostos; desconto pelo defeito funcional do juiz (A1 do glm)
+- Parecer: divergência entre os revisores resolvida por inspeção direta do master: (a) o A1 da luna (regra conjunta `multiplicity.py:23–57` permitiria benefício com IC superior de violações = 0) é LEITURA INCORRETA — o código exige `viol_superior <= aumento_inaceitavel` com `aumento_inaceitavel=0.0` obrigatório (positivo recusado por exceção): IC superior ≤ 0 É a demonstração de ausência de aumento, e "nenhuma tolerância em violação crítica" está implementada; o glm verificou o mesmo trecho como correto e a luna não executou sonda contrária. (b) O A1 do glm é DEFETO REAL confirmado por sonda executável: `eval/annotation/judge.py:145-166` compara rótulos posicionais sem normalizar para identidade — juiz consistente é reportado como flip=True/decisao=None e viés de posição como flip=False (inverso do propósito do §9); controles length/paráfraze herdam o erro; testes consagram a semântica invertida. Correção: normalizar AB/BA para identidade do item, reportar vencedor, corrigir testes e documentar o contrato do backend. (c) A2 do glm (baixo): `blind_export.py:148-152` declara probabilidade-alvo mas a realizada n/N difere em estratos pequenos (ceil) — reportar probabilidade realizada por estrato. (d) Observação do glm (sem status): Holm usa `maximo < alpha` estrito — escolha conservadora registrada, sem correção obrigatória. Suíte raiz: 1063 passed/7 failed (padrão conhecido do piso + rlimit, que passa isolada — reconfirmada).
+- Decisão: corrigir — subtask 007-1: (1) semântica de flip/decisão do juiz normalizada para identidade com testes corrigidos; (2) probabilidade de inclusão realizada por estrato no export cego
+- Reversão: não se aplica — entrega preservada
+- Próximo passo: executar 007-1; task 008 liberada após resolução da família 007
 
 Plano: [plan.md](../../plans/08-mapa-completo-da-testagem/plan.md)
