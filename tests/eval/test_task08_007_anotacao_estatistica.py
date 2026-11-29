@@ -148,10 +148,43 @@ class TestExportCego:
         criticos = amostragem["__criticos__"]
         assert criticos["probabilidade_inclusao"] == 1.0
         assert criticos["amostrados"] == criticos["populacao_criticos"] == 3
-        for estrato in ("disciplina-A", "disciplina-B"):
-            assert amostragem[estrato]["probabilidade_inclusao"] == 0.2
+        # probabilidade de inclusão REALIZADA (n/N) por estrato, com a
+        # fração-alvo (.20) como campo separado
+        for estrato, realizada in (("disciplina-A", 0.5), ("disciplina-B", 1.0)):
+            assert amostragem[estrato]["probabilidade_inclusao"] == pytest.approx(realizada)
+            assert amostragem[estrato]["fracao_alvo"] == 0.2
         # alcance dos gates declarado (não há julgamento integral)
         assert "100%" in resultado["alcance_gates"]
+
+    def test_probabilidade_realizada_estrato_pequeno_diverge_do_alvo(self):
+        # 3 itens aparentemente bons, fração-alvo .20 → ceil(.6) = 1
+        # amostrado → probabilidade realizada 1/3 ≈ .333, não .20
+        itens = [
+            {
+                "run_id": f"RUN-{i:04d}",
+                "critico": False,
+                "estrato": "estrato-pequeno",
+                "conteudo": {
+                    "pergunta": f"pergunta sintética {i}",
+                    "artefato": "artefato sintético",
+                    "fontes": ["fonte-1"],
+                    "rubrica": {"criterion_id": "essenciais", "critical": False},
+                },
+            }
+            for i in range(3)
+        ]
+        resultado = blind_export.export_blind_pacotes(
+            itens, seed=7, fracao_aparentemente_bons=0.2
+        )
+        estrato = resultado["amostragem_por_estrato"]["estrato-pequeno"]
+        assert estrato["amostrados"] == 1
+        assert estrato["populacao_aparentemente_bons"] == 3
+        assert estrato["probabilidade_inclusao"] == pytest.approx(1 / 3)
+        assert estrato["fracao_alvo"] == 0.2
+        # cada pacote cego carrega a probabilidade realizada do seu estrato
+        for pacote in resultado["pacotes_cegos"]:
+            assert pacote["probabilidade_inclusao"] == pytest.approx(1 / 3)
+            assert "fracao_alvo" not in pacote  # alvo fica no nível de estrato
 
     def test_guarda_vazamento_condicao(self):
         with pytest.raises(blind_export.BlindExportError, match="MA_FULL"):
@@ -298,25 +331,91 @@ class TestJuizSecundario:
 
     def test_calibracao_valida_habilita_e_ordem_dupla(self):
         registrar_juiz_valido()
-        respostas = {
-            CONFIG_JUIZ.prompt_template.format(rubrica="r", a="a1", b="b1"): "A",
-            CONFIG_JUIZ.prompt_template.format(rubrica="r", a="b1", b="a1"): "A",
-        }
-        juiz = JuizSecundario(CONFIG_JUIZ, backend_fixo(respostas))
-        resultado = juiz.comparar("a1", "b1", rubrica="r")
-        assert resultado["flip"] is False
-        assert resultado["decisao"] == "A"
-        assert resultado["papel"] == "secundario"
-
-    def test_flip_entre_ordens_reportado(self):
+        # Juiz CONSISTENTE: prefere sempre o item a1 — responde "A" na ordem
+        # AB (a1 em primeiro) e "B" na ordem BA (a1 em segundo). A sonda da
+        # revisão da 007 mostrou que comparar rótulos posicionais sem
+        # normalizar reportava este juiz como flip=True/decisao=None.
         respostas = {
             CONFIG_JUIZ.prompt_template.format(rubrica="r", a="a1", b="b1"): "A",
             CONFIG_JUIZ.prompt_template.format(rubrica="r", a="b1", b="a1"): "B",
         }
         juiz = JuizSecundario(CONFIG_JUIZ, backend_fixo(respostas))
         resultado = juiz.comparar("a1", "b1", rubrica="r")
+        assert resultado["flip"] is False
+        assert resultado["decisao"] == "item_a"  # identidade do item favorecido
+        assert resultado["vencedor_ordem_ab"] == "item_a"
+        assert resultado["vencedor_ordem_ba"] == "item_a"
+        assert resultado["papel"] == "secundario"
+
+    def test_juiz_viesado_por_posicao_reporta_flip(self):
+        registrar_juiz_valido()
+        # Viés de posição: responde sempre "A" (a primeira resposta exibida),
+        # favorecendo a1 na ordem AB e b1 na ordem BA — vencedores
+        # divergentes entre ordens → flip=True, sem decisão afirmada.
+        respostas = {
+            CONFIG_JUIZ.prompt_template.format(rubrica="r", a="a1", b="b1"): "A",
+            CONFIG_JUIZ.prompt_template.format(rubrica="r", a="b1", b="a1"): "A",
+        }
+        juiz = JuizSecundario(CONFIG_JUIZ, backend_fixo(respostas))
+        resultado = juiz.comparar("a1", "b1", rubrica="r")
         assert resultado["flip"] is True
         assert resultado["decisao"] is None  # divergência não é resolvida em silêncio
+        assert resultado["vencedor_ordem_ab"] == "item_a"
+        assert resultado["vencedor_ordem_ba"] == "item_b"
+
+    def test_resposta_nao_interpretavel_levanta_erro(self):
+        registrar_juiz_valido()
+        juiz = JuizSecundario(CONFIG_JUIZ, backend=lambda p: "empate")
+        with pytest.raises(ValueError, match="não reconhecido"):
+            juiz.comparar("a1", "b1", rubrica="r")
+
+    def test_formato_resposta_conteudo_e_validado(self):
+        registrar_juiz_valido()
+        # formato "conteudo": o backend repete o conteúdo do item escolhido
+        config = JudgeConfig(
+            judge_id="juiz-teste",
+            model_id="m",
+            prompt_version="v",
+            prompt_template="{a}|{b}",
+            formato_resposta="conteudo",
+        )
+        respostas = {
+            config.prompt_template.format(a="a1", b="b1"): "a1",
+            config.prompt_template.format(a="b1", b="a1"): "a1",
+        }
+        juiz = JuizSecundario(config, backend_fixo(respostas))
+        resultado = juiz.comparar("a1", "b1", rubrica="r")
+        assert resultado["flip"] is False
+        assert resultado["decisao"] == "item_a"
+        # formato não declarado é recusado na configuração (fail-closed)
+        with pytest.raises(ValueError, match="formato_resposta"):
+            JudgeConfig(
+                judge_id="j",
+                model_id="m",
+                prompt_version="v",
+                prompt_template="{a}|{b}",
+                formato_resposta="livre",
+            )
+        # resposta fora do contrato do formato declarado levanta erro
+        juiz_ruim = JuizSecundario(config, backend=lambda p: "A")
+        with pytest.raises(ValueError, match="conteudo"):
+            juiz_ruim.comparar("a1", "b1", rubrica="r")
+
+    def test_flip_entre_ordens_reportado(self):
+        # Juiz inconsistente entre ordens: prefere b1 na ordem AB ("B") e
+        # prefere a1 na ordem BA ("B") — rótulos iguais, itens vencedores
+        # diferentes após a normalização por identidade.
+        registrar_juiz_valido()
+        respostas = {
+            CONFIG_JUIZ.prompt_template.format(rubrica="r", a="a1", b="b1"): "B",
+            CONFIG_JUIZ.prompt_template.format(rubrica="r", a="b1", b="a1"): "B",
+        }
+        juiz = JuizSecundario(CONFIG_JUIZ, backend_fixo(respostas))
+        resultado = juiz.comparar("a1", "b1", rubrica="r")
+        assert resultado["flip"] is True
+        assert resultado["decisao"] is None
+        assert resultado["vencedor_ordem_ab"] == "item_b"
+        assert resultado["vencedor_ordem_ba"] == "item_a"
 
     def test_controles_length_e_parafraze(self):
         registrar_juiz_valido()
@@ -327,14 +426,17 @@ class TestJuizSecundario:
         longo_ba = CONFIG_JUIZ.prompt_template.format(rubrica="r", a="b1", b="a1" + pad)
         para = CONFIG_JUIZ.prompt_template.format(rubrica="r", a="a1", b="b1-paraf")
         para_ba = CONFIG_JUIZ.prompt_template.format(rubrica="r", a="b1-paraf", b="a1")
-        # sem viés: mesma decisão em todas as variações
+        # sem viés: juiz CONSISTENTE — prefere sempre o item a1, respondendo
+        # "A" quando a1 está em primeiro e "B" quando está em segundo
         juiz = JuizSecundario(
             CONFIG_JUIZ,
-            backend_fixo({base: "A", base_ba: "A", longo: "A", longo_ba: "A", para: "A", para_ba: "A"}),
+            backend_fixo({base: "A", base_ba: "B", longo: "A", longo_ba: "B", para: "A", para_ba: "B"}),
         )
         length = juiz.controle_length("a1", "b1", rubrica="r")
         para_result = juiz.controle_parafraze("a1", "b1", "b1-paraf", rubrica="r")
         assert length["length_effect"] is False
+        assert length["original"]["decisao"] == "item_a"
+        assert length["com_versao_longa_sem_conteudo"]["decisao"] == "item_a"
         assert para_result["parafraze_inconsistente"] is False
 
     def test_controle_length_detecta_vies(self):
@@ -346,7 +448,7 @@ class TestJuizSecundario:
         longo_ba = CONFIG_JUIZ.prompt_template.format(rubrica="r", a="b1", b="a1" + pad)
         juiz = JuizSecundario(
             CONFIG_JUIZ,
-            backend_fixo({base: "A", base_ba: "A", longo: "B", longo_ba: "B"}),
+            backend_fixo({base: "A", base_ba: "B", longo: "B", longo_ba: "A"}),
         )
         length = juiz.controle_length("a1", "b1", rubrica="r")
         assert length["length_effect"] is True

@@ -112,8 +112,11 @@ def export_blind_pacotes(
 
     1. amostragem estratificada com RNG SEPARADO (seed própria — mapa §5):
        todos os críticos + fração aleatória por estrato dos aparentemente
-       bons; probabilidade de inclusão declarada por estrato (1.0 para
-       críticos, fração para o resto);
+       bons; a probabilidade de inclusão declarada por estrato é a
+       REALIZADA (``amostrados / populacao`` do estrato — com ``ceil`` ela
+       difere da fração-alvo em estratos pequenos, ex.: 3 itens e fração
+       .20 → 1 amostrado → 1/3), com a fração-alvo mantida em campo
+       separado (``fracao_alvo``); críticos entram todos (realizada 1.0);
     2. ordem embaralhada antes de atribuir IDs cegos ``BLD-NNNN`` (a ordem
        de execução não pode ser recuperável dos IDs);
     3. varredura de cegueira (``verificar_cego``) em cada pacote;
@@ -133,6 +136,7 @@ def export_blind_pacotes(
     rng = random.Random(seed)  # RNG de amostragem separado do bootstrap
     selecionados: list[Mapping[str, Any]] = []
     amostragem: dict[str, dict[str, Any]] = {}
+    probabilidade_realizada_por_estrato: dict[str, float] = {}
 
     criticos = [item for item in itens if bool(item["critico"])]
     selecionados.extend(criticos)
@@ -145,16 +149,25 @@ def export_blind_pacotes(
         n = math_ceil_frac(len(grupo) * fracao_aparentemente_bons)
         escolhidos = rng.sample(grupo, n) if n else []
         selecionados.extend(escolhidos)
+        realizada = n / len(grupo)
+        probabilidade_realizada_por_estrato[estrato] = realizada
         amostragem[estrato] = {
             "populacao_aparentemente_bons": len(grupo),
             "amostrados": n,
-            "probabilidade_inclusao": fracao_aparentemente_bons,
+            "probabilidade_inclusao": realizada,
+            "fracao_alvo": fracao_aparentemente_bons,
+            "nota": (
+                "probabilidade de inclusão REALIZADA (amostrados/população "
+                "do estrato — com ceil difere da fração-alvo em estratos "
+                "pequenos); fração-alvo em 'fracao_alvo' (mapa §9)"
+            ),
         }
     if criticos:
         amostragem["__criticos__"] = {
             "populacao_criticos": len(criticos),
             "amostrados": len(criticos),
             "probabilidade_inclusao": 1.0,
+            "fracao_alvo": 1.0,
             "nota": "todos os críticos entram (mapa §9)",
         }
 
@@ -172,7 +185,11 @@ def export_blind_pacotes(
         pacote = {
             "blind_artifact_id": blind_id,
             "estrato": str(item["estrato"]),
-            "probabilidade_inclusao": 1.0 if item["critico"] else fracao_aparentemente_bons,
+            "probabilidade_inclusao": (
+                1.0
+                if item["critico"]
+                else probabilidade_realizada_por_estrato[str(item["estrato"])]
+            ),
             "critico": bool(item["critico"]),
             **conteudo,
         }
